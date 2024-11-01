@@ -107,4 +107,6 @@ _renv_ installs the packages into a folder in its directly. `renv/.gitignore` en
 If you switch to a branch that removes this file, the package and data files appear ready to be staged. You can delete these files safely and reinstall them next time you need to run the R code.
 
 
-# Free
+# `prepare_fsm_data.R`: Free School Meals percentages
+
+This is the percentage of pupils eligible for free school meals on the date of the School Census.
