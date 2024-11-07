@@ -112,6 +112,37 @@ If you switch to a branch that removes this file, the package and data files app
 
 This is the percentage of pupils eligible for free school meals on the date of the School Census.
 
+## Introduction
+
+This data can be downloaded from the Department for Education's [Explore education statistics page on Schools, pupils and their characteristics](https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics).
+
+We use the percentage of pupils eligible for free school meals in local authority and Ofsted regions.
+
+Ofsted combines the North East and Yorkshire & the Humber into a single region. These values must be calculated. We use the placeholder code E12000099 for this region.
+
+In our calculations, we use the columns suffixed '(used for FSM in Performance Tables)'. These should match the values on Compare School and College Performance. Values are calculated as:
+
+$$
+\%\textrm{FSM} = \frac{\textrm{pupils known to be eligible for FSM}}{\textrm{number of pupils}}.
+$$
+
+## Data sources
+
+Data should be downloaded from [Explore education statistics](https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics). Download all the data and use the file `data/spc_pupils_fsm.csv`.
+
+Place this into the directory `R-data-preparation/data`.
+
+## Running the code
+
+1. Open an R terminal.
+2. Set the working directory to be `R-data-preparation`.
+3. Load _renv_ with `source(".Rprofile")`. This should install and activate renv. You might need to restart your terminal afterwards.
+4. Install the required packages with `renv::restore()`.
+5. Download the data and put it into the `data/` directory.
+6. In the R script, change the time_period on line 13, if necessary. This is the year of the census.
+7. Run through the script, line by line.
+8. The script will output a file `fsm_table.csv` that can be used for QA or to upload.
+
 
 # `prepare_geometry_data.R`: Preparing geometries for the Area Insights database
 
@@ -138,7 +169,7 @@ The code in this repo prepares these GeoJSON files for our data base by doing th
 ## Using the script
 
 1. Open an R terminal.
-2. Set the working directory to be `geometry-preparation`.
+2. Set the working directory to be `R-data-preparation`.
 3. Load _renv_ with `source(".Rprofile")`. This should install and activate renv. You might need to restart your terminal afterwards.
 4. Install the required packages with `renv::restore()`.
 5. Download the relevant geometries file from the ONS Open Geography Portal into the script directory. We use the following:
