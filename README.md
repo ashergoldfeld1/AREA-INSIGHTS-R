@@ -3,7 +3,8 @@
 ## Contents
 
 * `prepare_idaci_data.R`: preparing IDACI values for MSOAs.
-* `XXX.R`: preparing free school meal data for LAs and regions.
+* `prepare_fsm_data.R`: preparing free school meal data for LAs and regions.
+* `prepare_geometru_data.R`: preparing geographical boundaries for LAs and MSOAs.
 
 # `prepare_idaci_data.R`: Income Deprivation Affecting Children Index (IDACI) data
 
@@ -110,3 +111,62 @@ If you switch to a branch that removes this file, the package and data files app
 # `prepare_fsm_data.R`: Free School Meals percentages
 
 This is the percentage of pupils eligible for free school meals on the date of the School Census.
+
+
+# `prepare_geometry_data.R`: Preparing geometries for the Area Insights database
+
+This repository contains code to help prepare geographical geometries for upload to our Area Insights SQL database.
+
+## Introduction
+
+Geographical outlines of countries, regions, local authorities and Middle-layer Super Output Areas (MSOA) (generally called geometries) can be downloaded from the [ONS Open Geography Portal](https://geoportal.statistics.gov.uk/). We use the outlines provided as GeoJSON files, but these have some issues:
+
+* The files are long streams of JSON data, whereas we want tabular data.
+* The files often contain geometries for all of the UK or Great Britain, while we need only the geometries for England.
+* The precision of the geometries is high (15+ digits, roughly equal micrometres), so we can reduce the amount of data sent by reducing this precision without losing any visible or meaningful information.
+* There are extra bits of data that we don't need because we use a standardised format for LeafletJS.
+
+The code in this repo prepares these GeoJSON files for our data base by doing the following steps:
+
+1. Read in a GeoJSON file.
+2. Remove unneeded metadata.
+3. Write a reduced precision GeoJSON file, with one geometry on each line.
+4. Produce a data table ready for writing.
+5. Read in the new GeoJSON as text data and add that to the data table as a new column.
+6. Write the data table to a CSV file that can then be imported to the data base.
+
+## Using the script
+
+1. Open an R terminal.
+2. Set the working directory to be `geometry-preparation`.
+3. Load _renv_ with `source(".Rprofile")`. This should install and activate renv. You might need to restart your terminal afterwards.
+4. Install the required packages with `renv::restore()`.
+5. Download the relevant geometries file from the ONS Open Geography Portal into the script directory. We use the following:
+   * Local authorities: [https://geoportal.statistics.gov.uk/datasets/1d8e75f9179b4048ab1d7cbf712edc4e_0/explore] Use the BSC set (super-generalised and clipped to the coastline). The link will update when LA boundaries change.
+   * MSOAs: [https://geoportal.statistics.gov.uk/datasets/61ff711e89ba4c24ae5dc8a487e422a8_0/] Use the BSC set (super-generalised and clipped to the coastline).
+6. Change the file name in line 11 to the relevant file.
+7. Change the destination database table in line 70.
+8. Run through the script. This will output a file called `boundaries.csv`. (The file `outfile.geojson` is a temporary file and can be removed.)
+
+### Note on using _renv_
+
+_renv_ tracks the packages used and installs them into the `renv` directory. These are ignored by Git by being included in the file `renv/.gitignore`.
+
+If you switch to a different branch without this .gitignore file, the package files will appear ready to  be staged. At this point, you can delete all these files safely as they can be installed again later.
+
+## Uploading the CSV the SQL Server
+
+NB There will be a way to do this in R, but I haven't looked into this yet.
+
+1. Copy the `boundaries.csv` file to your Documents directory. This is not OneDrive, but the Documents folder is synced to *term3hq*.
+2. Open SQL Server Management Studio 18 and connect to *daisql1hq*.
+3. Expand Databases, then right click on *area_insights* > Tasks > Import Data…. This will bring up the SQL Server Import and Export Wizard.
+4. In the Wizard, click Next. Select 'Flat File Source' for the data source. Then find the file using Browse beside File name.
+5. Set the Code page to '1252 (ANSI - Latin I)' and the Text qualifier to `"`. Under Advanced, set the `id` and `oustanding` columns to an big integer DataType. Change `geometry` to a text stream DataType. Then click Next.
+6. Set the Destination to 'Microsoft OLE DB Provider for SQL Server' and check the Server name and Database are correct. Click Next.
+7. Double click under the Destination column to change the table to add the data to, e.g. `[dbo].[_localauthority] or `[dbo].[_msoa]`.
+8. Click 'Edit Mappings' and make the Source and Destination columns are correctly mapped. You can also select 'Delete rows in destination table'. Click Next.
+9. The next page will warn you of any incompatibilities or changes that might need to be made. Review these then click Next.
+10. Make sure 'Run immediately' is checked and click Next.
+11. Check through the actions to be performed then click 'Finish'. This will run the import and give you any errors or messages. Check the table has the correct data.
+
