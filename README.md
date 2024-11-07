@@ -19,7 +19,7 @@ These statistics are prepared at LSOA level and are intended to provide a high-r
 
 The research report ([available here](https://www.gov.uk/government/publications/english-indices-of-deprivation-2019-research-report)) describes the three-step process to calculate the statistics for higher geographies:
 
-1. Get the relevant look up tables to convert the 2019 LSOA geography to 2021 MSOA geography.
+1. Get the relevant look up tables to convert the 2019 LSOA geography to 2021 LSOA geography.
 2. Sum the population-weighted scores from the 2021 LSOA geography to 2021 MSOA geography.
 3. Rank the resulting scores across the 2021 MSOAs.
 
@@ -51,7 +51,7 @@ As LSOA 2 has the larger population, it 'pulls' the MSOA score closer to 0.4 tha
 
 Our full method implemented in R is:
 
-1. Load the data and filter to only areas in England.
+1. Load the IDACI data and filter to only areas in England.
 2. Join the IDACI 2011 LSOA data to the LSOA 2011-2021 lookup table.
 3. Calculate the population-weighted average IDACI score in the 2021 LSOAs using the 2019 IDACI score and population data.
 4. Join the IDACI 2021 data from step 3 to the 2021 LSOA-MSOA lookup table.
