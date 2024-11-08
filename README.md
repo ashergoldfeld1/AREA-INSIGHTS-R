@@ -4,7 +4,14 @@
 
 * `prepare_idaci_data.R`: preparing IDACI values for MSOAs.
 * `prepare_fsm_data.R`: preparing free school meal data for LAs and regions.
-* `prepare_geometru_data.R`: preparing geographical boundaries for LAs and MSOAs.
+* `prepare_la_geometru_data.R` and `prepare_msoa_geometry_data.R`: preparing geographical boundaries for LAs and MSOAs.
+
+## Note on using _renv_
+
+_renv_ tracks the packages used and installs them into the `renv` directory. These are ignored by Git by being included in the file `renv/.gitignore`.
+
+If you switch to a different branch without this .gitignore file, the package files will appear ready to  be staged. At this point, you can delete all these files safely as they can be installed again later.
+
 
 # `prepare_idaci_data.R`: Income Deprivation Affecting Children Index (IDACI) data
 
@@ -144,9 +151,11 @@ Place this into the directory `R-data-preparation/data`.
 8. The script will output a file `fsm_table.csv` that can be used for QA or to upload.
 
 
-# `prepare_geometry_data.R`: Preparing geometries for the Area Insights database
+# `prepare_la_geometry_data.R` and `prepare_msoa_geometry_data.R`: Preparing geometries for the Area Insights database
 
 This repository contains code to help prepare geographical geometries for upload to our Area Insights SQL database.
+
+There are two files: one for the local authorities and one for middle-layer super output areas (MSOAs). This is because the two geometries require different joins and code.
 
 ## Introduction
 
@@ -159,12 +168,30 @@ Geographical outlines of countries, regions, local authorities and Middle-layer 
 
 The code in this repo prepares these GeoJSON files for our data base by doing the following steps:
 
-1. Read in a GeoJSON file.
-2. Remove unneeded metadata.
+1. Read in a GeoJSON file as a simple features object.
+2. Remove unneeded metadata and join to lookup tables.
 3. Write a reduced precision GeoJSON file, with one geometry on each line.
 4. Produce a data table ready for writing.
 5. Read in the new GeoJSON as text data and add that to the data table as a new column.
 6. Write the data table to a CSV file that can then be imported to the data base.
+
+## Data required
+
+Data files are placed in the `R-data-preparation/data` directory. Current files are located there already. The data files required are:
+
+* [Counties and unitary authorities geographical boundaries](https://geoportal.statistics.gov.uk/datasets/ons::counties-and-unitary-authorities-december-2023-boundaries-uk-bsc-2/about) from the ONS Open Geography Portal. Use the clipped, super-generalised version.
+* [MSOA geographical boundaries](https://geoportal.statistics.gov.uk/datasets/ons::middle-layer-super-output-areas-december-2021-boundaries-ew-bsc-v3-2/about) from the ONS Open Geography Portal. Use the clipped, super-generalised version.
+* [MSOA to UTLA lookup](https://geoportal.statistics.gov.uk/datasets/ons::msoa-2021-to-upper-tier-local-authorities-2023-best-fit-lookup-in-ew/about) from the ONS Open Geography Portal.
+* `CTYUA_to_ofsted_region_lookup_2024.csv` in the `data/` directory. This is a handmade lookup table.
+
+The links above provide the most recent data as of 2024-11-08.
+
+Changes to Census geographies (MSOA, LSOA etc) likely occur every decade with the census.
+
+Changes to local authority and region boundaries are infrequent but irregular.
+
+We work with upper tier local authorities (UTLA), which are the same as the combined counties and unitary authorities boundaries. ONS do not provide all of the boundaries in the UTA file.
+
 
 ## Using the script
 
@@ -179,15 +206,11 @@ The code in this repo prepares these GeoJSON files for our data base by doing th
 7. Change the destination database table in line 70.
 8. Run through the script. This will output a file called `boundaries.csv`. (The file `outfile.geojson` is a temporary file and can be removed.)
 
-### Note on using _renv_
+Two temporary files, `boundaries.csv` and `outfile.geojson`, both of these are ignored by Git in the `.gitignore` file.
 
-_renv_ tracks the packages used and installs them into the `renv` directory. These are ignored by Git by being included in the file `renv/.gitignore`.
+## Manually uploading the CSV the SQL Server
 
-If you switch to a different branch without this .gitignore file, the package files will appear ready to  be staged. At this point, you can delete all these files safely as they can be installed again later.
-
-## Uploading the CSV the SQL Server
-
-NB There will be a way to do this in R, but I haven't looked into this yet.
+The R code provides a direct upload option to the area insights database. If needed, the data can also be uploaded manually.
 
 1. Copy the `boundaries.csv` file to your Documents directory. This is not OneDrive, but the Documents folder is synced to *term3hq*.
 2. Open SQL Server Management Studio 18 and connect to *daisql1hq*.
