@@ -1,0 +1,154 @@
+CTYUA23CD,CTYUA23NM,region,region_code
+E06000001,Hartlepool,"North East, Yorkshire and The Humber",E12000099
+E06000002,Middlesbrough,"North East, Yorkshire and The Humber",E12000099
+E06000003,Redcar and Cleveland,"North East, Yorkshire and The Humber",E12000099
+E06000004,Stockton-on-Tees,"North East, Yorkshire and The Humber",E12000099
+E06000005,Darlington,"North East, Yorkshire and The Humber",E12000099
+E06000006,Halton,North West,E12000002
+E06000007,Warrington,North West,E12000002
+E06000008,Blackburn with Darwen,North West,E12000002
+E06000009,Blackpool,North West,E12000002
+E06000010,"Kingston upon Hull, City of","North East, Yorkshire and The Humber",E12000099
+E06000011,East Riding of Yorkshire,"North East, Yorkshire and The Humber",E12000099
+E06000012,North East Lincolnshire,"North East, Yorkshire and The Humber",E12000099
+E06000013,North Lincolnshire,"North East, Yorkshire and The Humber",E12000099
+E06000014,York,"North East, Yorkshire and The Humber",E12000099
+E06000015,Derby,East Midlands,E12000004
+E06000016,Leicester,East Midlands,E12000004
+E06000017,Rutland,East Midlands,E12000004
+E06000018,Nottingham,East Midlands,E12000004
+E06000019,"Herefordshire, County of",West Midlands,E12000005
+E06000020,Telford and Wrekin,West Midlands,E12000005
+E06000021,Stoke-on-Trent,West Midlands,E12000005
+E06000022,Bath and North East Somerset,South West,E12000009
+E06000023,"Bristol, City of",South West,E12000009
+E06000024,North Somerset,South West,E12000009
+E06000025,South Gloucestershire,South West,E12000009
+E06000026,Plymouth,South West,E12000009
+E06000027,Torbay,South West,E12000009
+E06000030,Swindon,South West,E12000009
+E06000031,Peterborough,East of England,E12000006
+E06000032,Luton,East of England,E12000006
+E06000033,Southend-on-Sea,East of England,E12000006
+E06000034,Thurrock,East of England,E12000006
+E06000035,Medway,South East,E12000008
+E06000036,Bracknell Forest,South East,E12000008
+E06000037,West Berkshire,South East,E12000008
+E06000038,Reading,South East,E12000008
+E06000039,Slough,South East,E12000008
+E06000040,Windsor and Maidenhead,South East,E12000008
+E06000041,Wokingham,South East,E12000008
+E06000042,Milton Keynes,South East,E12000008
+E06000043,Brighton and Hove,South East,E12000008
+E06000044,Portsmouth,South East,E12000008
+E06000045,Southampton,South East,E12000008
+E06000046,Isle of Wight,South East,E12000008
+E06000047,County Durham,"North East, Yorkshire and The Humber",E12000099
+E06000049,Cheshire East,North West,E12000002
+E06000050,Cheshire West and Chester,North West,E12000002
+E06000051,Shropshire,West Midlands,E12000005
+E06000052,Cornwall,South West,E12000009
+E06000053,Isles of Scilly,South West,E12000009
+E06000054,Wiltshire,South West,E12000009
+E06000055,Bedford,East of England,E12000006
+E06000056,Central Bedfordshire,East of England,E12000006
+E06000057,Northumberland,"North East, Yorkshire and The Humber",E12000099
+E06000058,"Bournemouth, Christchurch and Poole",South West,E12000009
+E06000059,Dorset,South West,E12000009
+E06000060,Buckinghamshire,South East,E12000008
+E06000061,North Northamptonshire,East Midlands,E12000004
+E06000062,West Northamptonshire,East Midlands,E12000004
+E06000063,Cumberland,North West,E12000002
+E06000064,Westmorland and Furness,North West,E12000002
+E06000065,North Yorkshire,"North East, Yorkshire and The Humber",E12000099
+E06000066,Somerset,South West,E12000009
+E08000001,Bolton,North West,E12000002
+E08000002,Bury,North West,E12000002
+E08000003,Manchester,North West,E12000002
+E08000004,Oldham,North West,E12000002
+E08000005,Rochdale,North West,E12000002
+E08000006,Salford,North West,E12000002
+E08000007,Stockport,North West,E12000002
+E08000008,Tameside,North West,E12000002
+E08000009,Trafford,North West,E12000002
+E08000010,Wigan,North West,E12000002
+E08000011,Knowsley,North West,E12000002
+E08000012,Liverpool,North West,E12000002
+E08000013,St. Helens,North West,E12000002
+E08000014,Sefton,North West,E12000002
+E08000015,Wirral,North West,E12000002
+E08000016,Barnsley,"North East, Yorkshire and The Humber",E12000099
+E08000017,Doncaster,"North East, Yorkshire and The Humber",E12000099
+E08000018,Rotherham,"North East, Yorkshire and The Humber",E12000099
+E08000019,Sheffield,"North East, Yorkshire and The Humber",E12000099
+E08000021,Newcastle upon Tyne,"North East, Yorkshire and The Humber",E12000099
+E08000022,North Tyneside,"North East, Yorkshire and The Humber",E12000099
+E08000023,South Tyneside,"North East, Yorkshire and The Humber",E12000099
+E08000024,Sunderland,"North East, Yorkshire and The Humber",E12000099
+E08000025,Birmingham,West Midlands,E12000005
+E08000026,Coventry,West Midlands,E12000005
+E08000027,Dudley,West Midlands,E12000005
+E08000028,Sandwell,West Midlands,E12000005
+E08000029,Solihull,West Midlands,E12000005
+E08000030,Walsall,West Midlands,E12000005
+E08000031,Wolverhampton,West Midlands,E12000005
+E08000032,Bradford,"North East, Yorkshire and The Humber",E12000099
+E08000033,Calderdale,"North East, Yorkshire and The Humber",E12000099
+E08000034,Kirklees,"North East, Yorkshire and The Humber",E12000099
+E08000035,Leeds,"North East, Yorkshire and The Humber",E12000099
+E08000036,Wakefield,"North East, Yorkshire and The Humber",E12000099
+E08000037,Gateshead,"North East, Yorkshire and The Humber",E12000099
+E09000001,City of London,London,E12000007
+E09000002,Barking and Dagenham,London,E12000007
+E09000003,Barnet,London,E12000007
+E09000004,Bexley,London,E12000007
+E09000005,Brent,London,E12000007
+E09000006,Bromley,London,E12000007
+E09000007,Camden,London,E12000007
+E09000008,Croydon,London,E12000007
+E09000009,Ealing,London,E12000007
+E09000010,Enfield,London,E12000007
+E09000011,Greenwich,London,E12000007
+E09000012,Hackney,London,E12000007
+E09000013,Hammersmith and Fulham,London,E12000007
+E09000014,Haringey,London,E12000007
+E09000015,Harrow,London,E12000007
+E09000016,Havering,London,E12000007
+E09000017,Hillingdon,London,E12000007
+E09000018,Hounslow,London,E12000007
+E09000019,Islington,London,E12000007
+E09000020,Kensington and Chelsea,London,E12000007
+E09000021,Kingston upon Thames,London,E12000007
+E09000022,Lambeth,London,E12000007
+E09000023,Lewisham,London,E12000007
+E09000024,Merton,London,E12000007
+E09000025,Newham,London,E12000007
+E09000026,Redbridge,London,E12000007
+E09000027,Richmond upon Thames,London,E12000007
+E09000028,Southwark,London,E12000007
+E09000029,Sutton,London,E12000007
+E09000030,Tower Hamlets,London,E12000007
+E09000031,Waltham Forest,London,E12000007
+E09000032,Wandsworth,London,E12000007
+E09000033,Westminster,London,E12000007
+E10000003,Cambridgeshire,East of England,E12000006
+E10000007,Derbyshire,East Midlands,E12000004
+E10000008,Devon,South West,E12000009
+E10000011,East Sussex,South East,E12000008
+E10000012,Essex,East of England,E12000006
+E10000013,Gloucestershire,South West,E12000009
+E10000014,Hampshire,South East,E12000008
+E10000015,Hertfordshire,East of England,E12000006
+E10000016,Kent,South East,E12000008
+E10000017,Lancashire,North West,E12000002
+E10000018,Leicestershire,East Midlands,E12000004
+E10000019,Lincolnshire,East Midlands,E12000004
+E10000020,Norfolk,East of England,E12000006
+E10000024,Nottinghamshire,East Midlands,E12000004
+E10000025,Oxfordshire,South East,E12000008
+E10000028,Staffordshire,West Midlands,E12000005
+E10000029,Suffolk,East of England,E12000006
+E10000030,Surrey,South East,E12000008
+E10000031,Warwickshire,West Midlands,E12000005
+E10000032,West Sussex,South East,E12000008
+E10000034,Worcestershire,West Midlands,E12000005
