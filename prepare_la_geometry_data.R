@@ -5,7 +5,8 @@
 library(sf)
 library(dplyr)
 library(readr)
-library(readxl)
+# library(readxl)
+library(stringr)
 
 # 1. Read the data into sf format
 bound_file <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson" # INSERT PATH TO FILE HERE
@@ -21,6 +22,21 @@ filtered_dat <- dat |>
         CTYUA23CD, CTYUA23NM,
         LAT, LONG,
         region, region_code
+    ) |>
+    # Replace some LA names to match those used by Ofsted data for joining in SQL
+    mutate(
+        CTYUA23NM = str_replace_all(
+            CTYUA23NM,
+            c(
+                "^Bournemouth,.+" = "Bournemouth, Christchurch & Poole",
+                "^Bristol,.+" = "Bristol",
+                ".+Durham$" = "Durham",
+                "^Herefordshire,.+" = "Herefordshire",
+                "^(Kingston upon Hull),.+" = "\\1",
+                "Southend-on-Sea" = "Southend on Sea",
+                "St. Helens" = "St Helens"
+            )
+        )
     ) |>
     # st_set_precision sets the 'rounding' of the coordinates and reduces the
     # amount of numbers (data) sent.
