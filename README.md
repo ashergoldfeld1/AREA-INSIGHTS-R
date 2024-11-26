@@ -123,7 +123,7 @@ This is the percentage of pupils eligible for free school meals on the date of t
 
 This data can be downloaded from the Department for Education's [Explore education statistics page on Schools, pupils and their characteristics](https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics).
 
-We use the percentage of pupils eligible for free school meals in local authority and Ofsted regions.
+We use the percentage of pupils eligible for free school meals in local authorities, Ofsted regions, and schools.
 
 Ofsted combines the North East and Yorkshire & the Humber into a single region. These values must be calculated. We use the placeholder code E12000099 for this region.
 
@@ -135,9 +135,12 @@ $$
 
 ## Data sources
 
-Data should be downloaded from [Explore education statistics](https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics). Download all the data and use the file `data/spc_pupils_fsm.csv`.
+Data should be downloaded from [Explore education statistics](https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics). Download all the data and use the following files:
 
-Place this into the directory `R-data-preparation/data`.
+* `data/spc_pupils_fsm.csv`, and
+* `supporting-files/spc_school_level_underlying_data.csv`.
+
+Place these files into the directory `R-data-preparation/data`.
 
 ## Running the code
 

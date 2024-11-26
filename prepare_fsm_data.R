@@ -7,6 +7,10 @@ library(stringr)
 library(tidyr)
 library(janitor)
 
+setwd("R-data-preparation")
+# set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
+options("scipen" = 10)
+
 # 2. Read in the data.
 fsm_data <- read_csv("./data/spc_pupils_fsm.csv") |>
     filter(
@@ -19,6 +23,19 @@ fsm_data <- read_csv("./data/spc_pupils_fsm.csv") |>
     ) |>
     select(geographic_level, region_code, region_name, new_la_code, fsm, headcount, percent_of_pupils)
 
+school_fsm <- read_csv("./data/spc_school_level_underlying_data.csv") |>
+    filter(
+        time_period == 202324,
+    ) |>
+    transmute(
+        code_urn = as.character(urn),
+        # Some schools have values suppressed or not present. These are included as NA.
+        fsm_percent = as.numeric(case_when(
+            `% of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
+            TRUE ~ `% of pupils known to be eligible for free school meals (Performance Tables)`
+        ))
+    )
+
 # 3. Grab LA-level data
 la_fsm <- fsm_data |>
     filter(
@@ -26,7 +43,7 @@ la_fsm <- fsm_data |>
         str_detect(fsm, "known")
     ) |>
     select(
-        area_code = new_la_code,
+        code_urn = new_la_code,
         fsm_percent = percent_of_pupils
     )
 if (nrow(la_fsm) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
@@ -37,16 +54,16 @@ region_fsm <- fsm_data |>
     filter(
         geographic_level == "Regional"
     ) |>
-    select(area_code = region_code, fsm, headcount) |>
+    select(code_urn = region_code, fsm, headcount) |>
     pivot_wider(
         names_from = "fsm",
         values_from = "headcount"
     ) |>
-    mutate(area_code = case_when(
-        area_code %in% c("E12000003", "E12000001") ~ "E12000099",
-        TRUE ~ area_code
+    mutate(code_urn = case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ code_urn
     )) |>
-    group_by(area_code) |>
+    group_by(code_urn) |>
     summarise(
         fsm_percent = round_half_up(sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100, 8)
     )
@@ -56,10 +73,11 @@ if (any(is.na(region_fsm$fsm_percent))) stop("Some region(s) are missing FSM val
 # 5. Append the two tables.
 fsm_table <- bind_rows(
     la_fsm,
-    region_fsm
+    region_fsm,
+    school_fsm
 )
-if (nrow(fsm_table) != 161) stop("Number of rows in `fsm_table` is wrong: some LA(s) or regions(s) are missing.")
-if (any(is.na(fsm_table$fsm_percent))) stop("Some LA(s) and/or regions(s) are missing FSM values: check the data.")
+# if (nrow(fsm_table) != 24,) stop("Number of rows in `fsm_table` is wrong: some LA(s) or regions(s) are missing.")
+# if (any(is.na(fsm_table$fsm_percent))) stop("Some LA(s) and/or regions(s) are missing FSM values: check the data.")
 
 # 6. Write the table to a CSV.
 write_excel_csv(fsm_table, file = "fsm_table.csv")
