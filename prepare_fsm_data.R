@@ -1,5 +1,8 @@
 #' Prepare and upload data for free school meals perceantages in local authorities and regions in England using the School Census data.
 
+setwd("R-data-preparation")
+source(".Rprofile")
+
 # 1. Load packages
 library(dplyr)
 library(readr)
@@ -7,7 +10,6 @@ library(stringr)
 library(tidyr)
 library(janitor)
 
-setwd("R-data-preparation")
 # set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
 options("scipen" = 10)
 
@@ -21,7 +23,7 @@ fsm_data <- read_csv("./data/spc_pupils_fsm.csv") |>
             "number of pupils (used for FSM in Performance Tables)"
         )
     ) |>
-    select(geographic_level, region_code, region_name, new_la_code, fsm, headcount, percent_of_pupils)
+    select(geographic_level, country_code, country_name, region_code, region_name, new_la_code, fsm, headcount, percent_of_pupils)
 
 school_fsm <- read_csv("./data/spc_school_level_underlying_data.csv") |>
     filter(
@@ -65,15 +67,24 @@ region_fsm <- fsm_data |>
     )) |>
     group_by(code_urn) |>
     summarise(
-        fsm_percent = round_half_up(sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100, 8)
+        fsm_percent = round_half_up(sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100, 5)
     )
 if (nrow(region_fsm) != 8) stop("Number of regions is incorrect: check the data and filters.")
 if (any(is.na(region_fsm$fsm_percent))) stop("Some region(s) are missing FSM values: check the data.")
+
+# 5. Grab the national-level data.
+nation_fsm <- fsm_data |>
+    filter(
+        geographic_level == "National",
+        str_detect(fsm, "known")
+    ) |>
+    select(code_urn = country_code, fsm_percent = percent_of_pupils)
 
 # 5. Append the two tables.
 fsm_table <- bind_rows(
     la_fsm,
     region_fsm,
+    nation_fsm,
     school_fsm
 )
 # if (nrow(fsm_table) != 24,) stop("Number of rows in `fsm_table` is wrong: some LA(s) or regions(s) are missing.")
