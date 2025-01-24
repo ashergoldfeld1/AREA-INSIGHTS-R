@@ -1,0 +1,78 @@
+---
+title: "Area insights data QA report"
+date: "`r Sys.Date()`"
+---
+
+QA the uploaded geometry data to ensure that it matches expectations.
+
+```{r setup, echo=FALSE}
+# setwd("R-data-preparation")
+source(".Rprofile")
+source("functions.R")
+
+# Load packages
+library(dplyr)
+# library(readr)
+library(stringr)
+library(tidyr)
+library(odbc)
+library(dbplyr)
+```
+
+
+# 2. Set up assumptions
+
+This includes things to test against, such as the number of areas we expect to find.
+
+```{r assumptions, echo=FALSE}
+number_of_areas <- list(
+    regions = 8,
+    local_authorities = 152,
+    msoas = 6200
+)
+```
+
+# 3. Connect to the Area Insights database
+
+```{r local_authorities, echo=FALSE}
+daisy_area_insights <- dbConnect(
+    odbc::odbc(),
+    "daisy",
+    database = "area_insights",
+    driver = "ODBC Driver 17 for SQL Server"
+)
+
+local_authority_data <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_la_agg")
+) |>
+    select(
+        code,
+        name,
+        within_region,
+        centre_lat,
+        centre_lon,
+        all_schools,
+        primary_schools,
+        secondary_schools,
+        special_schools,
+        nursery_schools,
+        PRUs,
+        faith_schools,
+        non_faith_schools,
+        schools_in_a_MAT,
+        schools_not_in_a_MAT,
+        fsm_percent,
+        all_childrens_homes,
+        geometry, # put this column last otherwise there's an error reading in the data
+    ) |>
+    collect()
+```
+
+```{r check_las}
+result <- check_row_numbers(local_authority_data, number_of_areas$local_authorities)
+```
+
+```{r print_la_results, class.output=ifelse(result$pass == FALSE, "bg-warning", ""), echo=FALSE}
+print(result$message)
+```

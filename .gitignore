@@ -6,3 +6,6 @@ fsm_table.csv
 # Do not track these data files
 data/spc_pupils_fsm.csv
 data/spc_school_level_underlying_data.csv
+
+# Don't track output HTML files
+*.html
