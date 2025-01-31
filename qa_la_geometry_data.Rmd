@@ -3,9 +3,22 @@ title: "Area insights data QA report"
 date: "`r Sys.Date()`"
 ---
 
+```{r}
+#| label: knitr-settings
+#| include: false
+
+# Settings hide most things, for clarity.
+knitr::opts_chunk$set(
+    include = FALSE,
+    echo = FALSE
+)
+```
+
 QA the uploaded geometry data to ensure that it matches expectations.
 
-```{r setup, echo=FALSE}
+```{r}
+#| label: setup
+
 # setwd("R-data-preparation")
 source(".Rprofile")
 source("functions.R")
@@ -18,63 +31,180 @@ library(tidyr)
 library(odbc)
 library(dbplyr)
 library(purrr)
-```
 
-
-# 2. Set up assumptions
-
-This includes things to test against, such as the number of areas we expect to find.
-
-```{r assumptions, echo=FALSE}
-number_of_areas <- list(
-    regions = 8,
-    local_authorities = 152,
-    msoas = 6200 # need to change this
-)
-```
-
-# 3. Connect to the Area Insights database
-
-```{r local_authorities, echo=FALSE}
+# Use ODBC to connect to the database
 daisy_area_insights <- dbConnect(
     odbc::odbc(),
     "daisy",
     database = "area_insights",
     driver = "ODBC Driver 17 for SQL Server"
 )
+```
+
+<!-- Assumptions: change these values. -->
+
+```{r}
+#| label: assumptions
+
+number_of_areas <- list(
+    regions = 8,
+    local_authorities = 153,
+    msoas = 6856
+)
+
+# put geometry column last otherwise there's an error reading in the data
+column_names <- list(
+    regions = c("region_code", "name", "all_schools", "primary_schools", "secondary_schools", "special_schools", "nursery_schools", "PRUs", "faith_schools", "non_faith_schools", "schools_in_a_MAT", "schools_not_in_a_MAT", "geometry"),
+    local_authorities = c("code", "name", "within_region", "centre_lat", "centre_lon", "all_schools", "primary_schools", "secondary_schools", "special_schools", "nursery_schools", "PRUs", "faith_schools", "non_faith_schools", "schools_in_a_MAT", "schools_not_in_a_MAT", "fsm_percent", "all_childrens_homes", "geometry"),
+    msoas = c("region_code", "name", "within_region", "within_region_code", "within_la_code", "centre_lat", "centre_lon", "all_schools", "primary_schools", "secondary_schools", "special_schools", "nursery_schools", "prus", "faith_schools", "non_faith_schools", "schools_in_a_MAT", "schools_not_in_a_MAT", "idaci_score", "msoa_hc_name", "geometry")
+)
+```
+
+
+# 1. Table `[_la_agg]`
+
+```{r}
+#| label: local-authorities-data
 
 local_authority_data <- tbl(
     daisy_area_insights,
     in_schema(sql("dbo"), "_la_agg")
 ) |>
     select(
-        code,
-        name,
-        within_region,
-        centre_lat,
-        centre_lon,
-        all_schools,
-        primary_schools,
-        secondary_schools,
-        special_schools,
-        nursery_schools,
-        PRUs,
-        faith_schools,
-        non_faith_schools,
-        schools_in_a_MAT,
-        schools_not_in_a_MAT,
-        fsm_percent,
-        all_childrens_homes,
-        geometry, # put this column last otherwise there's an error reading in the data
+        # put geometry column last otherwise there's an error reading in the data
+        column_names$local_authorities
     ) |>
     collect()
 ```
 
-```{r check_las}
+```{r}
+#| label: check_las
+
 la_row_result <- check_row_numbers(local_authority_data, number_of_areas$local_authorities)
-la_blank_result <- check_no_blanks_nulls(local_authority_data, "~all")
+la_blank_result <- check_no_nulls(local_authority_data, "~all")
 ```
 
-```{r print_la_results, class.output=chunk_pass(la_row_result), echo=FALSE}
-print(la_row_result$message)
+1. Does the number of records match the expected number of local authorities?
+
+    This assumes there are `r number_of_areas$local_authorities` local authorities.
+
+```{r class.output=chunk_pass(la_row_result)}
+#| label: print_la_row_results
+#| include: TRUE
+
+cat(la_row_result$message)
+```
+
+2. Are there are unexpected Null values in the table?
+
+```{r class.output=chunk_pass(la_blank_result)}
+#| label: print_la_blank_results
+#| include: TRUE
+
+cat(la_blank_result$message)
+```
+
+
+# 2. Table `[_regions_agg]`
+
+```{r}
+#| label: regions-data
+
+region_data <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_regions_agg")
+) |>
+    select(
+        # put geometry column last otherwise there's an error reading in the data
+        column_names$regions
+    ) |>
+    collect()
+```
+
+```{r}
+#| label: check_regions
+
+region_row_result <- check_row_numbers(region_data, number_of_areas$regions)
+region_blank_result <- check_no_nulls(region_data, "~all")
+```
+
+1. Does the number of records match the expected number of Ofsted regions?
+
+    This assumes there are `r number_of_areas$regions` Ofsted regions.
+
+```{r class.output=chunk_pass(region_row_result)}
+#| label: region_row_results
+#| include: TRUE
+
+cat(region_row_result$message)
+```
+
+2. Are there are unexpected Null values in the table?
+
+```{r class.output=chunk_pass(region_blank_result)}
+#| label: region_blank_results
+#| include: TRUE
+
+cat(region_blank_result$message)
+```
+
+
+
+# 3. Table `[_msoa_agg]`
+
+```{r}
+#| label: msoas-data
+
+msoa_data <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_msoa_agg")
+) |>
+    select(
+        # put this column last otherwise there's an error reading in the data
+        column_names$msoas
+    ) |>
+    collect()
+
+msoa_colnames <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_msoa_agg")
+) |>
+    colnames()
+```
+
+```{r}
+#| label: check_msoas
+
+msoa_row_result <- check_row_numbers(msoa_data, number_of_areas$msoas)
+msoa_null_result <- check_no_nulls(msoa_data, "~all")
+msoa_colnames_result <- check_column_names(msoa_colnames, column_names$msoas)
+```
+
+1. Does the number of records match the expected number of MSOAs?
+
+    This assumes there are `r number_of_areas$msoas` MSOAs (neighbourhoods).
+
+```{r class.output=chunk_pass(msoa_row_result)}
+#| label: msoa_row_results
+#| include: true
+
+cat(msoa_row_result$message)
+```
+
+2. Are there are unexpected Null values in the table?
+
+```{r class.output=chunk_pass(msoa_null_result)}
+#| label: msoa_null_results
+#| include: true
+
+display_check_no_nulls_result(msoa_null_result)
+```
+
+3. Do the column names match those expected?
+
+```{r class.output=chunk_pass(msoa_colnames_result)}
+#| label: msoa_column_names
+#| include: true
+
+display_check_column_names_result(msoa_colnames_result)
 ```
