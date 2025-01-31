@@ -6,7 +6,7 @@ date: "`r Sys.Date()`"
 QA the uploaded geometry data to ensure that it matches expectations.
 
 ```{r setup, echo=FALSE}
-setwd("R-data-preparation")
+# setwd("R-data-preparation")
 source(".Rprofile")
 source("functions.R")
 
@@ -17,6 +17,7 @@ library(stringr)
 library(tidyr)
 library(odbc)
 library(dbplyr)
+library(purrr)
 ```
 
 
@@ -71,9 +72,9 @@ local_authority_data <- tbl(
 
 ```{r check_las}
 la_row_result <- check_row_numbers(local_authority_data, number_of_areas$local_authorities)
-la_blank_result <- check_no_blanks_nulls()
+la_blank_result <- check_no_blanks_nulls(local_authority_data, "~all")
 ```
 
-```{r print_la_results, class.output=ifelse(result$pass == FALSE, "bg-warning", ""), echo=FALSE}
-print(result$message)
+```{r print_la_results, class.output=chunk_pass(la_row_result), echo=FALSE}
+print(la_row_result$message)
 ```

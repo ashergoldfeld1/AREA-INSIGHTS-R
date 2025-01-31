@@ -36,12 +36,12 @@ check_row_numbers <- function(dat, expected_rows) {
 }
 
 
-check_no_blanks_nulls <- function(dat, columns) {
-    #' Check that there are no blank or null values in the selected columns.
+check_no_nulls <- function(dat, columns) {
+    #' Check that there are no null values in the selected columns.
     #'
     #' Args:
     #'   dat: (data.frame) a data table.
-    #'   columns: (character) a vector of column names to check.
+    #'   columns: (character) a vector of column names to check. Use '~all' for all columns.
     #'
     #' Returns:
     #'   A list of values.
@@ -49,10 +49,46 @@ check_no_blanks_nulls <- function(dat, columns) {
     #'   Else, a warning is returned showing the difference.
     stopifnot(
         is.data.frame(dat),
-        is.character(columns),
+        is.character(columns)
     )
-    missing_columns <- !columns %in% colnames(dat)
-    if (missing_columns) stop("Columns missing from the ")
-    data_to_check <- dat |>
-        select(columns)
+    if (columns != "~all") {
+        missing_columns <- !columns %in% colnames(dat)
+        if (missing_columns) stop("Columns missing from the ")
+        dat <- dat |>
+            select(columns)
+    }
+    missing_cells <- dat |>
+        map(\(x) which(is.na(x)))
+    n_missing <- sapply(missing_cells, length)
+    if (any(n_missing > 0)) {
+        na_rows <- dat |>
+            filter(if_any(everything(), is.na))
+        list(
+            input = deparse(substitute(dat)),
+            pass = FALSE,
+            message = "some records have unexpected Null values",
+            variables = missing_cells,
+            table = na_rows
+        )
+    } else {
+        list(
+            input = deparse(substitute(dat)),
+            pass = TRUE,
+            message = "no unexpected Null values found"
+        )
+    }
+}
+
+
+chunk_pass <- function(result) {
+    #' Styles the chunk depending on whether a check passes. To be used with the chunk option
+    #' 'class.output'.
+    #'
+    #' Args:
+    #'   result: (list) the results of a check with a boolean pass item.
+    #'
+    #' Returns:
+    #'   If the check fails (`pass = FALSE`), returns "bg-warning" to style the chunk output.
+    #'   Otherwise returns "".
+    ifelse(result$pass == FALSE, "bg-warning", "")
 }
