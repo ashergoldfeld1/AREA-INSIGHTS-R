@@ -6,7 +6,7 @@ date: "`r Sys.Date()`"
 QA the uploaded geometry data to ensure that it matches expectations.
 
 ```{r setup, echo=FALSE}
-# setwd("R-data-preparation")
+setwd("R-data-preparation")
 source(".Rprofile")
 source("functions.R")
 
@@ -28,7 +28,7 @@ This includes things to test against, such as the number of areas we expect to f
 number_of_areas <- list(
     regions = 8,
     local_authorities = 152,
-    msoas = 6200
+    msoas = 6200 # need to change this
 )
 ```
 
@@ -70,7 +70,8 @@ local_authority_data <- tbl(
 ```
 
 ```{r check_las}
-result <- check_row_numbers(local_authority_data, number_of_areas$local_authorities)
+la_row_result <- check_row_numbers(local_authority_data, number_of_areas$local_authorities)
+la_blank_result <- check_no_blanks_nulls()
 ```
 
 ```{r print_la_results, class.output=ifelse(result$pass == FALSE, "bg-warning", ""), echo=FALSE}

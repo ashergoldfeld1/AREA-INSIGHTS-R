@@ -34,3 +34,25 @@ check_row_numbers <- function(dat, expected_rows) {
         )
     }
 }
+
+
+check_no_blanks_nulls <- function(dat, columns) {
+    #' Check that there are no blank or null values in the selected columns.
+    #'
+    #' Args:
+    #'   dat: (data.frame) a data table.
+    #'   columns: (character) a vector of column names to check.
+    #'
+    #' Returns:
+    #'   A list of values.
+    #'   If the check passes (i.e. no blank/null rows), a confirmation message is returned.
+    #'   Else, a warning is returned showing the difference.
+    stopifnot(
+        is.data.frame(dat),
+        is.character(columns),
+    )
+    missing_columns <- !columns %in% colnames(dat)
+    if (missing_columns) stop("Columns missing from the ")
+    data_to_check <- dat |>
+        select(columns)
+}
