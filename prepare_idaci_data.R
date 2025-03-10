@@ -93,7 +93,7 @@ idaci_msoa <-
     mutate(weighted_score = idaci_score * child_population) |>
     group_by(MSOA21CD) |>
     summarise(
-        idaci_score = round(sum(weighted_score) / unique(child_population_msoa), 4)
+        idaci_score = round(sum(weighted_score) / unique(child_population_msoa)*100, 2)
     )
 # Automate or change the number of MSOAs.
 if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
