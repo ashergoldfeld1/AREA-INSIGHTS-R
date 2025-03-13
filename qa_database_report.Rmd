@@ -39,6 +39,20 @@ daisy_area_insights <- dbConnect(
     database = "area_insights",
     driver = "ODBC Driver 17 for SQL Server"
 )
+
+clu7_datamart_schools <- dbConnect(
+    odbc::odbc(),
+    "clu7",
+    database = "DATAMART_SCHOOLS",
+    driver = "ODBC Driver 17 for SQL Server"
+)
+
+clu7_report <- dbConnect(
+    odbc::odbc(),
+    "clu7",
+    database = "REPORT",
+    driver = "ODBC Driver 17 for SQL Server"
+)
 ```
 
 <!-- Assumptions: change these values. -->
@@ -207,4 +221,116 @@ display_check_no_nulls_result(msoa_null_result)
 #| include: true
 
 display_check_column_names_result(msoa_colnames_result)
+```
+
+
+# 4. Table `[_schools_context]`
+
+```{r}
+#| label: schools_context-data
+
+schools_context_data <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_schools_context")
+) |>
+    collect()
+
+datamart_table <- tbl(
+    clu7_datamart_schools,
+    in_schema(sql("wme"), "vw_SFS_Monthly_SON_Latest")
+) |>
+    select(
+        urn = URN,
+        ofsted_phase = `Ofsted phase`,
+        type_of_education = `Type of education`,
+        sixth_form = `Sixth form`,
+        provider_faith_grouping = `Provider Faith Grouping`,
+        provider_religious_ethos = `Provider Religious Ethos`,
+        single_academy_trust_name = `Standalone trust Name`,
+        multi_academy_trust_name = `Multi-academy trust name`,
+        ofsted_region = `Ofsted region`,
+        local_authority = `Local authority`,
+        paliamentary_constituency = `Parliamentary constituency`,
+        `address_line_1`,
+        `address_line_2`,
+        `town`,
+        `county`,
+        postcode = `Postcode`,
+        single_academy_trust_uid = `Standalone trust UID`, # Place these three at end to fix driver bug
+        multi_academy_trust_uid = `Multi-academy trust UID`,
+        school_name = `School name`,
+    ) |>
+    collect()
+
+postcode_table <- tbl(
+    clu7_report,
+    in_schema(sql("ref"), "tbl_ONS_Postcode_Listings")
+) |>
+    select(
+        postcode,
+        msoa_region_code = super_output_area_mid_2021,
+        latitude,
+        longitude = longditude
+    ) |>
+    # filter(
+    #     postcode %in% unique(schools_context_data$postcode)
+    # ) |>
+    collect()
+
+postcode_table <- postcode_table |>
+    filter(
+        postcode %in% unique(datamart_table$postcode),
+        !is.null(latitude)
+    )
+
+fsm_table <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_fsm_percent") 
+) |>
+    collect()
+
+source_tables_joined <-
+    datamart_table |>
+    left_join(postcode_table, by = "postcode") |>
+    left_join(fsm_table, by = c("urn" = "code_urn"))
+```
+
+```{r}
+#| label: schools_context_checks
+
+number_of_schools <- nrow(datamart_table)
+schools_context_row_result <- check_row_numbers(schools_context_data, number_of_schools)
+
+schools_context_colnames <- colnames(schools_context_data)
+schools_context_colnames <- schools_context_colnames[which(schools_context_colnames != "fsm_percent")]
+schools_context_blank_result <- check_no_nulls(schools_context_data, schools_context_colnames)
+
+schools_context_data_match <- check_data_tables_match(schools_context_data, source_tables_joined, "urn")
+```
+
+1. Does the number of records match the expected number of schools?
+
+```{r class.output=chunk_pass(schools_context_row_result)}
+#| label: print_schools_context_row_result
+#| include: TRUE
+
+cat(schools_context_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(schools_context_blank_result)}
+#| label: print_schools_context_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(schools_context_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(schools_context_data_match)}
+#| label: print_schools_context_data_matching
+#| include: TRUE
+
+display_table_mismatches(schools_context_data_match)
 ```
