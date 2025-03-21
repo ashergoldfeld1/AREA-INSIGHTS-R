@@ -263,7 +263,10 @@ datamart_table <- tbl(
         multi_academy_trust_name = `Multi-academy trust name`,
         school_name = `School name`,
     ) |>
-    collect()
+    collect() |>
+    mutate(
+        sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form")
+    )
 
 postcode_table <- tbl(
     clu7_report,
