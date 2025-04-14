@@ -245,19 +245,22 @@ datamart_table <- tbl(
         type_of_education = `Type of education`,
         sixth_form = `Sixth form`,
         provider_faith_grouping = `Provider Faith Grouping`,
-        provider_religious_ethos = `Provider Religious Ethos`,
-        single_academy_trust_name = `Standalone trust Name`,
-        multi_academy_trust_name = `Multi-academy trust name`,
         ofsted_region = `Ofsted region`,
         local_authority = `Local authority`,
-        paliamentary_constituency = `Parliamentary constituency`,
+        parliamentary_constituency = `Parliamentary constituency`,
         `address_line_1`,
         `address_line_2`,
+        `address_line_3`,
         `town`,
         `county`,
         postcode = `Postcode`,
-        single_academy_trust_uid = `Standalone trust UID`, # Place these three at end to fix driver bug
+        # Place these below at end to fix driver bug
+        # `nvarchar(max)` fields at the end
+        provider_faith_ethos = `Provider Faith - Ethos`,
+        single_academy_trust_uid = `Standalone trust UID`,
         multi_academy_trust_uid = `Multi-academy trust UID`,
+        single_academy_trust_name = `Standalone trust Name`,
+        multi_academy_trust_name = `Multi-academy trust name`,
         school_name = `School name`,
     ) |>
     collect()
