@@ -85,11 +85,12 @@ check_no_nulls <- function(dat, columns) {
         is.data.frame(dat),
         is.character(columns)
     )
-    if (columns != "~all") {
+    input_name <- deparse(substitute(dat))
+    if (length(columns) > 1 | all(columns != "~all")) {
         missing_columns <- !columns %in% colnames(dat)
-        if (missing_columns) stop("Columns missing from the ")
+        if (any(missing_columns)) stop(paste("Columns missing from the data table:", paste(missing_columns, collapse = ", ")))
         dat <- dat |>
-            select(columns)
+            select(any_of(columns))
     }
     missing_cells <- dat |>
         map(\(x) which(is.na(x)))
@@ -98,7 +99,7 @@ check_no_nulls <- function(dat, columns) {
         na_rows <- dat |>
             filter(if_any(everything(), is.na))
         list(
-            input = deparse(substitute(dat)),
+            input = input_name,
             pass = FALSE,
             message = "FAIL: some records have unexpected Null values",
             variables = missing_cells,
@@ -106,7 +107,7 @@ check_no_nulls <- function(dat, columns) {
         )
     } else {
         list(
-            input = deparse(substitute(dat)),
+            input = input_name,
             pass = TRUE,
             message = "PASS: no unexpected Null values found"
         )
@@ -181,4 +182,91 @@ display_check_column_names_result <- function(results) {
             "These column(s) are expected by not in the data:", paste(results$expected_not_in_dat), ""
         )
     }
+}
+
+
+check_data_tables_match <- function(area_insights_table, source_table, id_col) {
+    #' Checks the data matches between the area insights table and an equivalent
+    #' table assembled from relevant parts (e.g. by replicating the stored precedure).
+    #'
+    #' Args:
+    #'   area_insights_table, source_table: (data.frame) data.frames of the the area
+    #'     insights table and an equivalent to compare against.
+    #'   id_col: (string) the name of the unique ID column to match the tables.
+    #'
+    #' Returns:
+    #'   A list with the same lengths as columns. This will show whether the columns match
+    #'   or provide information about where they don't.
+    join_table <- full_join(
+        area_insights_table,
+        source_table,
+        by = id_col
+    )
+
+    results <- map(
+        colnames(area_insights_table),
+        function(.x) {
+            columns <- list(
+                ai = paste0(.x, ".x"),
+                source = paste0(.x, ".y")
+            )
+            if (columns$ai %in% colnames(join_table)) {
+                results <- join_table |>
+                    select(any_of(c(id_col)), !!sym(columns$ai), !!sym(columns$source)) |>
+                    filter(!!sym(columns$ai) != !!sym(columns$source))
+            } else {
+                results <- data.frame()
+            }
+            if(nrow(results) > 0) {
+                list(
+                    column = .x,
+                    pass = FALSE,
+                    message = "FAIL: some records differ between the data tables.",
+                    table = results
+                )
+            } else {
+                list(
+                    column = .x,
+                    pass = TRUE,
+                    message = "PASS: all records match."
+                )
+            }
+        }
+    )
+    list(
+        pass = all(sapply(results, "[[", "pass")),
+        results = results
+    )
+}
+
+
+display_table_mismatches <- function(results) {
+    #' Organizes the results of `check_data_tables_match` for the report.
+    #'
+    #' If the check passes, simply returns a message.
+    #' 
+    #' If the check fails it shows where the data didn't match.
+    #' 
+    #' Args:
+    #'   results: (list) the results from a call to `check_data_tables_match`.
+    #'
+    #' Returns:
+    #'   A set of text to be displayed in the report.
+    results <- results$results
+    map(
+        results,
+        function(result) {
+            if (result$pass == TRUE) {
+                cat(result$column, "\n\t", result$message, "\n")
+            } else {
+                n_mismatched <- nrow(result$table)
+                cat(
+                    result$column, "\n\t",
+                    result$message,
+                    n_mismatched, "columns are mismatched. Please check through these.\n"
+                )
+                knitr::kable(result$table)
+            }
+        }
+    )
 }
