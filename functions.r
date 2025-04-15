@@ -200,15 +200,16 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
     join_table <- full_join(
         area_insights_table,
         source_table,
-        by = id_col
+        by = id_col,
+        suffix = c(".ai", ".source")
     )
 
     results <- map(
         colnames(area_insights_table),
         function(.x) {
             columns <- list(
-                ai = paste0(.x, ".x"),
-                source = paste0(.x, ".y")
+                ai = paste0(.x, ".ai"),
+                source = paste0(.x, ".source")
             )
             if (columns$ai %in% colnames(join_table)) {
                 results <- join_table |>

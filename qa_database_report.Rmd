@@ -26,6 +26,7 @@ source("functions.R")
 # Load packages
 library(dplyr)
 # library(readr)
+use("readxl", "read_excel") # requires R 4.4
 library(stringr)
 library(tidyr)
 library(odbc)
@@ -339,4 +340,96 @@ display_check_no_nulls_result(schools_context_blank_result)
 #| include: TRUE
 
 display_table_mismatches(schools_context_data_match)
+```
+
+
+# 5. Table `[_health_index]`
+
+```{r}
+#| label: health_index-data
+
+health_index_data <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_health_index")
+) |>
+    collect()
+
+health_download <- read_excel(
+    "data/healthindexscoresengland.xlsx",
+    sheet = 5,
+    skip = 2
+) |>
+    select(
+        area_code = `Area Code`,
+        area_name = `Area Name`,
+        area_type = `Area Type [Note 3]`,
+        health_index_2021 = `2021`
+    ) |>
+    mutate(
+        area_name = case_when(
+            area_name == "ENGLAND" ~ "England",
+            TRUE ~ area_name
+        )
+    )
+
+# Duplicate data for Cumbria and apply to Cumberland and Westmorland and Furness
+cumbria <- health_download |>
+    filter(area_name == "Cumbria")
+
+cumberland <- cumbria |>
+    mutate(
+        area_code = "E06000063",
+        area_name = "Cumberland"
+    )
+
+westmorland_and_furness <- cumbria |>
+    mutate(
+        area_code = "E06000064",
+        area_name = "Westmorland and Furness"
+    )
+
+health_download <-
+    bind_rows(
+        health_download,
+        cumberland,
+        westmorland_and_furness
+    )
+```
+
+```{r}
+#| label: health_index_checks
+
+number_health_index <- nrow(health_download)
+health_index_row_result <- check_row_numbers(health_index_data, number_health_index)
+
+health_index_blank_result <- check_no_nulls(health_index_data, "~all")
+
+health_index_data_match <- check_data_tables_match(health_index_data, health_download, "area_code")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(health_index_row_result)}
+#| label: print_health_index_row_result
+#| include: TRUE
+
+cat(health_index_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(health_index_blank_result)}
+#| label: print_health_index_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(health_index_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(health_index_data_match)}
+#| label: print_health_index_data_matching
+#| include: TRUE
+
+display_table_mismatches(health_index_data_match)
 ```
