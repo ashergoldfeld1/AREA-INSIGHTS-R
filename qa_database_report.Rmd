@@ -312,7 +312,12 @@ schools_context_colnames <- colnames(schools_context_data)
 schools_context_colnames <- schools_context_colnames[which(schools_context_colnames != "fsm_percent")]
 schools_context_blank_result <- check_no_nulls(schools_context_data, schools_context_colnames)
 
-schools_context_data_match <- check_data_tables_match(schools_context_data, source_tables_joined, "urn")
+schools_context_data_match <-
+    check_data_tables_match(
+        select(schools_context_data, -longitude),
+        select(source_tables_joined, -longitude),
+        "urn"
+    )
 ```
 
 1. Does the number of records match the expected number of schools?
@@ -334,6 +339,8 @@ display_check_no_nulls_result(schools_context_blank_result)
 ```
 
 3. Does the data match between tables?
+
+NB We don't check longitude as this column has some jitter added.
 
 ```{r class.output=chunk_pass(schools_context_data_match)}
 #| label: print_schools_context_data_matching
