@@ -1,4 +1,15 @@
-# Data preparation and QA functions.
+#' Data preparation and QA functions.
+#'
+#' Contents
+#'
+#' * check_column_names
+#' * check_data_tables_match
+#' * check_row_numbers
+#' * check_no_nulls
+#' * chunk_pass
+#' * display_check_no_nulls_result
+#' * display_check_column_names_result
+#' * display_table_mismatches
 
 check_column_names <- function(dat_colnames, expected_colnames) {
     #' Check that the number and names of columns matches the expected number and
@@ -32,6 +43,62 @@ check_column_names <- function(dat_colnames, expected_colnames) {
             expected_not_in_dat = expected_colnames[!expected_colnames %in% dat_colnames]
         )
     }
+}
+
+
+check_data_tables_match <- function(area_insights_table, source_table, id_col) {
+    #' Checks the data matches between the area insights table and an equivalent
+    #' table assembled from relevant parts (e.g. by replicating the stored precedure).
+    #'
+    #' Args:
+    #'   area_insights_table, source_table: (data.frame) data.frames of the the area
+    #'     insights table and an equivalent to compare against.
+    #'   id_col: (string) the name of the unique ID column to match the tables.
+    #'
+    #' Returns:
+    #'   A list with the same lengths as columns. This will show whether the columns match
+    #'   or provide information about where they don't.
+    join_table <- full_join(
+        area_insights_table,
+        source_table,
+        by = id_col,
+        suffix = c(".ai", ".source")
+    )
+
+    results <- map(
+        colnames(area_insights_table),
+        function(.x) {
+            columns <- list(
+                ai = paste0(.x, ".ai"),
+                source = paste0(.x, ".source")
+            )
+            if (columns$ai %in% colnames(join_table)) {
+                results <- join_table |>
+                    select(any_of(c(id_col)), !!sym(columns$ai), !!sym(columns$source)) |>
+                    filter(!!sym(columns$ai) != !!sym(columns$source))
+            } else {
+                results <- data.frame()
+            }
+            if(nrow(results) > 0) {
+                list(
+                    column = .x,
+                    pass = FALSE,
+                    message = "FAIL: some records differ between the data tables.",
+                    table = results
+                )
+            } else {
+                list(
+                    column = .x,
+                    pass = TRUE,
+                    message = "PASS: all records match."
+                )
+            }
+        }
+    )
+    list(
+        pass = all(sapply(results, "[[", "pass")),
+        results = results
+    )
 }
 
 
@@ -182,62 +249,6 @@ display_check_column_names_result <- function(results) {
             "These column(s) are expected by not in the data:", paste(results$expected_not_in_dat), ""
         )
     }
-}
-
-
-check_data_tables_match <- function(area_insights_table, source_table, id_col) {
-    #' Checks the data matches between the area insights table and an equivalent
-    #' table assembled from relevant parts (e.g. by replicating the stored precedure).
-    #'
-    #' Args:
-    #'   area_insights_table, source_table: (data.frame) data.frames of the the area
-    #'     insights table and an equivalent to compare against.
-    #'   id_col: (string) the name of the unique ID column to match the tables.
-    #'
-    #' Returns:
-    #'   A list with the same lengths as columns. This will show whether the columns match
-    #'   or provide information about where they don't.
-    join_table <- full_join(
-        area_insights_table,
-        source_table,
-        by = id_col,
-        suffix = c(".ai", ".source")
-    )
-
-    results <- map(
-        colnames(area_insights_table),
-        function(.x) {
-            columns <- list(
-                ai = paste0(.x, ".ai"),
-                source = paste0(.x, ".source")
-            )
-            if (columns$ai %in% colnames(join_table)) {
-                results <- join_table |>
-                    select(any_of(c(id_col)), !!sym(columns$ai), !!sym(columns$source)) |>
-                    filter(!!sym(columns$ai) != !!sym(columns$source))
-            } else {
-                results <- data.frame()
-            }
-            if(nrow(results) > 0) {
-                list(
-                    column = .x,
-                    pass = FALSE,
-                    message = "FAIL: some records differ between the data tables.",
-                    table = results
-                )
-            } else {
-                list(
-                    column = .x,
-                    pass = TRUE,
-                    message = "PASS: all records match."
-                )
-            }
-        }
-    )
-    list(
-        pass = all(sapply(results, "[[", "pass")),
-        results = results
-    )
 }
 
 
