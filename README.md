@@ -227,3 +227,25 @@ The R code provides a direct upload option to the area insights database. If nee
 10. Make sure 'Run immediately' is checked and click Next.
 11. Check through the actions to be performed then click 'Finish'. This will run the import and give you any errors or messages. Check the table has the correct data.
 
+# `prepapre_health-index_scores.R`: health index for country, region and local authorities
+
+## Introduction
+
+We use the 2021 Health Index statistics produced for national, regional and local authority (upper and lower tiers), which can be downloaded from the [ONS](https://www.ons.gov.uk/peoplepopulationandcommunity/healthandsocialcare/healthandwellbeing/datasets/healthindexscoresengland).
+
+This data has the Health Index score in 2021 and was last updated in 2023. We will revisit this if there are not going to be any further updates of this data.
+
+## Data required
+
+Download the data required from the [ONS website](https://www.ons.gov.uk/peoplepopulationandcommunity/healthandsocialcare/healthandwellbeing/datasets/healthindexscoresengland).
+
+Then place the XLSX file in the `data/` directory.
+
+## Using the script
+
+1. Open an R terminal in the `AREA-INSIGHTS-R` directory. This should install and activate _renv_. You may need to restart your terminal and follow the instructions there.
+2. If it's your first time, install the required packages with `renv::restore()`.
+3. Download the relevant health index data file and place into the `data` directory (see above).
+4. Run the script. This will output a file `output/health_index.csv`.
+
+By default, the script will upload and insert the data into a staging table `[daisql1hq].[area_insights].[dbo].[_health_index]`. Alternatively, the output CSV can be uploaded or used for quality assurance.
