@@ -501,7 +501,17 @@ display_table_mismatches(area_populations_data_match)
 
 ```{r}
 # grab AI staging table here
-# la_census <- 
+daisy_census <- dbConnect(
+    odbc::odbc(),
+    "daisy",
+    database = "ZZZ_BI_2024_census",
+    driver = "ODBC Driver 17 for SQL Server"
+)
+la_census <- tbl(
+    daisy_census,
+    in_schema(sql("dbo"), "ZZZPPBDEVAREAINSIGHTS_CENSUS_002")
+) |>
+    collect()
 
 # https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24
 area_fsm <-
