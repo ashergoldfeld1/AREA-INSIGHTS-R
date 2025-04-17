@@ -25,7 +25,7 @@ source("functions.R")
 
 # Load packages
 library(dplyr)
-use("readr", "read_csv")
+library(readr)
 use("readxl", "read_excel") # requires R 4.4
 library(stringr)
 library(tidyr)
@@ -494,4 +494,119 @@ display_check_no_nulls_result(area_populations_blank_result)
 #| include: TRUE
 
 display_table_mismatches(area_populations_data_match)
+```
+
+
+# Table `[_la_school_census]`
+
+```{r}
+# grab AI staging table here
+# la_census <- 
+
+# https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24
+area_fsm <-
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_fsm6.csv")) |>
+    filter(
+        time_period == 202324,
+        geographic_level == "Local authority",
+        phase_type_grouping == "Total",
+        breakdown_topic == "Total"
+    ) |>
+    select(
+        la_name, new_la_code,
+        fsm6_eligibility, percent_of_pupils
+    ) |>
+    pivot_wider(
+        names_from = fsm6_eligibility,
+        values_from = percent_of_pupils
+    ) |>
+    rename(
+        fsm_percent = FSM6,
+        non_fsm_percent = `Not FSM6`
+    )
+
+area_eal <-
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_ethnicity_and_language_.csv")) |>
+    filter(
+        time_period == 202324,
+        geographic_level == "Local authority",
+        phase_type_grouping == "Total",
+        ethnicity_minor == "Total",
+        language == "Known or believed to be other than English"
+    ) |>
+    pivot_wider(
+        names_from = language,
+        values_from = percent_of_pupils
+    ) |>
+    select(
+        new_la_code, la_name,
+        eal_percent = `Known or believed to be other than English`
+    )
+
+# https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24
+area_sen <-
+    read_csv(unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv")) |>
+    filter(
+        time_period == 202324,
+        geographic_level == "Local authority",
+        phase_type_grouping == "Total",
+        type_of_establishment == "Total",
+        hospital_school == "Total",
+    ) |>
+    select(
+        new_la_code, la_name,
+        sen_support_percent, ehc_plan_percent
+    )
+
+la_census_download <-
+    full_join(
+        area_fsm,
+        area_eal,
+        by = c("new_la_code", "la_name")
+    ) |>
+    full_join(
+        area_sen,
+        by = c("new_la_code", "la_name")
+    ) |>
+    mutate(
+        across(ends_with("_percent"), as.numeric)
+    )
+```
+
+```{r}
+#| label: la_census_checks
+
+number_la_census <- nrow(la_census_download)
+la_census_row_result <- check_row_numbers(la_census_data, number_la_census)
+
+la_census_blank_result <- check_no_nulls(la_census_data, "~all")
+
+la_census_data_match <- check_data_tables_match(la_census_data, la_census_download, "area_code")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(la_census_row_result)}
+#| label: print_la_census_row_result
+#| include: TRUE
+
+cat(la_census_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(la_census_blank_result)}
+#| label: print_la_census_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(la_census_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(la_census_data_match)}
+#| label: print_la_census_data_matching
+#| include: TRUE
+
+display_table_mismatches(la_census_data_match)
 ```
