@@ -3,6 +3,7 @@ boundaries.csv
 outfile.geojson
 fsm_table.csv
 tmp/*
+output/*.csv
 
 # Do not track the data files
 data/*
