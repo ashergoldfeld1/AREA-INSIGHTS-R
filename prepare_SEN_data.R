@@ -10,46 +10,60 @@ n_la <- 153
 n_region <- 9
 
 # 2. Read the data.
-population <-
+sen_la <-
     read_csv(
-        "./data/census-population-data.csv",
-        skip = 6,
-        n_max = 7452 # exclude tail notes
+        "./data/sen_phase_type_new.csv",
     ) |>
-    filter(str_detect(mnemonic, "^E"))
-if (any(is.na(population))) warning("Some records have NA values.")
-
-# 3. Calculate population of ages 18 and under
-young_population <- population |>
-    mutate(
-        area_level = case_when(
-            str_detect(Area, "^msoa") ~ "MSOA",
-            str_detect(Area, "^lacu") ~ "UTLA",
-            str_detect(Area, "^gor") ~ "RGN",
-            str_detect(Area, "^country") ~ "CTRY"
-        ),
-        young_population = rowSums(pick(starts_with("Aged")))
+    filter(
+        time_period == 202324,
+        geographic_level == 'Local authority',
+        phase_type_grouping == "Total",
+        type_of_establishment == "Total",
+        hospital_school == "Total",
     ) |>
     select(
-        area_level,
-        area_code = mnemonic,
-        total_population = `Total: All usual residents`,
-        young_population
+        code_urn = new_la_code, sen_support_percent, ehc_plan_percent
     )
-if (any(is.na(young_population))) warnings("Some records have NA values.")
 
-# 4. Quick data checks
-count_msoa <- nrow(filter(young_population, area_level == "MSOA"))
-count_la <- nrow(filter(young_population, area_level == "UTLA"))
-count_rgn <- nrow(filter(young_population, area_level == "RGN"))
-count_ctry <- nrow(filter(young_population, area_level == "CTRY"))
-if (count_msoa != n_msoa) stop("Number of MSOAs is incorrect.")
-if (count_la != n_la) stop("Number of LAs is incorrect.")
-if (count_rgn != n_region) stop("Number of regions is incorrect.")
-if (count_ctry != 1) stop("Number of countries is incorrect.")
+sen_regional <- 
+  read_csv(
+    "./data/sen_phase_type_new.csv",
+  ) |>
+  filter(
+    time_period == 202324,
+    geographic_level == 'Regional',
+    phase_type_grouping == "Total",
+    type_of_establishment == "Total",
+    hospital_school == "Total",
+  ) |>
+  select(
+    code_urn = region_code, sen_support_percent, ehc_plan_percent
+  )
+
+sen_national <-
+  read_csv(
+    "./data/sen_phase_type_new.csv",
+  ) |>
+  filter(
+    time_period == 202324,
+    geographic_level == 'National',
+    phase_type_grouping == "Total",
+    type_of_establishment == "Total",
+    hospital_school == "Total",
+  ) |>
+  select(
+    code_urn = country_code, sen_support_percent, ehc_plan_percent
+  )
+
+
+sen_table <- bind_rows(
+  sen_la,
+  sen_regional,
+  sen_national,
+)
 
 # 5. Write the data to a CSV file. This can be uploaded to the database into [dbo].[_population], or checked for QA, or go to step 5.
-write_csv(young_population, file = "output/young_population.csv")
+write_csv(sen_table, file = "output/sen_percent.csv")
 
 # 6. Write the table directly to the database
 library(odbc)
@@ -57,4 +71,4 @@ library(dbplyr)
 
 ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
 
-dbWriteTable(ai_db, "_area_populations", young_population, overwrite = TRUE)
+dbWriteTable(ai_db, "_sen_percent", "output/sen_percent.csv", overwrite = TRUE)
