@@ -22,6 +22,7 @@ QA the uploaded geometry data to ensure that it matches expectations.
 # setwd("R-data-preparation")
 source(".Rprofile")
 source("functions.R")
+source("qa_data_functions.r")
 
 # Load packages
 library(dplyr)
@@ -32,6 +33,7 @@ library(tidyr)
 library(odbc)
 library(dbplyr)
 library(purrr)
+use("janitor", "round_half_up")
 
 # Use ODBC to connect to the database
 daisy_area_insights <- dbConnect(
@@ -500,27 +502,32 @@ display_table_mismatches(area_populations_data_match)
 
 # Table `[_fsm_percent]`
 
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24> and place into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
 ```{r}
 fsm_percent <- tbl(
     daisy_area_insights,
     in_schema(sql("dbo"), "_fsm_percent")
 ) |>
-    collect() |>
-    filter(stringr::str_detect(code_urn, "^E")) |>
-    rename(area_code = code_urn)
+    collect()
 
-# https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24
-area_fsm <-
-    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_fsm.csv")) |>
-    filter(
-        time_period == 202324,
-        phase_type_grouping == "Total",
-        fsm %in% c("known to be eligible for free school meals (used for FSM in Performance Tables)")
-    ) |>
-    select(
-        la_name,
-        area_code = new_la_code,
-        fsm_percent = percent_of_pupils
+fsm_area_download <-
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_fsm.csv"))
+
+fsm_school_download <-
+    read_csv(
+        unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "supporting-files/spc_school_level_underlying_data.csv"),
+        col_types = list(
+            urn = col_character()
+        )
+    )
+
+area_fsm <- 
+    bind_rows(
+        prep_fsm_download(fsm_download),
+        prep_fsm_school_download(fsm_school_download)
     )
 ```
 
@@ -530,9 +537,16 @@ area_fsm <-
 number_fsm_percent <- nrow(area_fsm)
 fsm_percent_row_result <- check_row_numbers(fsm_percent, number_fsm_percent)
 
-fsm_percent_blank_result <- check_no_nulls(fsm_percent, "~all")
+# filter out NAs in the downloaded data
+fsm_percent_blank_result <-
+    check_no_nulls(
+        fsm_percent |>
+            filter(!code_urn %in%
+                pull(filter(area_fsm, is.na(fsm_percent)), code_urn)),
+            "~all"
+    )
 
-fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, "area_code")
+fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, "code_urn")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -562,26 +576,68 @@ display_check_no_nulls_result(fsm_percent_blank_result)
 display_table_mismatches(fsm_percent_data_match)
 ```
 
+
+# Table `[_eal_percent]`
+
+```{r}
+#| label: load_eal_data
+eal_data <-
+    tbl(
+        daisy_area_insights,
+        in_schema(sql("dbo"), "_eal_percent")
+    ) |>
+    collect()
+
+eal_download <-
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_ethnicity_and_language_.csv"))
+
+area_eal <- prep_eal_download(eal_download)
+```
+
+
+```{r}
+#| label: eal_percent_checks
+
+number_eal_percent <- nrow(area_eal)
+eal_percent_row_result <- check_row_numbers(eal_data, number_eal_percent)
+
+eal_percent_blank_result <- check_no_nulls(eal_data, "~all")
+
+eal_percent_data_match <- check_data_tables_match(eal_data, area_eal, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(eal_percent_row_result)}
+#| label: print_eal_percent_row_result
+#| include: TRUE
+
+cat(eal_percent_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(eal_percent_blank_result)}
+#| label: print_eal_percent_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(eal_percent_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(eal_percent_data_match)}
+#| label: print_eal_percent_data_matching
+#| include: TRUE
+
+display_table_mismatches(eal_percent_data_match)
+```
+
+
+# Table `[_sen_support]`
+
 ```{r}
 #| eval: false
-area_eal <-
-    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_ethnicity_and_language_.csv")) |>
-    filter(
-        time_period == 202324,
-        geographic_level == "Local authority",
-        phase_type_grouping == "Total",
-        ethnicity_minor == "Total",
-        language == "Known or believed to be other than English"
-    ) |>
-    pivot_wider(
-        names_from = language,
-        values_from = percent_of_pupils
-    ) |>
-    select(
-        new_la_code, la_name,
-        eal_percent = `Known or believed to be other than English`
-    )
-
 # https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24
 area_sen <-
     read_csv(unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv")) |>
