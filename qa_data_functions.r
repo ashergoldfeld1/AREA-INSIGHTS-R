@@ -170,3 +170,53 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
             ))
         )
 }
+
+prep_sen_area_download <- function(sen_data_area_dfe) {
+    sen_filtered <-
+        filter(
+            time_period == 202324,
+            phase_type_grouping == "Total",
+            type_of_establishment == "Total",
+            hospital_school == "Total",
+        ) |>
+        select(
+            code_urn = new_la_code, sen_support_percent, ehc_plan_percent
+        )
+
+    sen_regional <- 
+    read_csv(
+        "./data/sen_phase_type_new.csv",
+    ) |>
+    filter(
+        time_period == 202324,
+        geographic_level == 'Regional',
+        phase_type_grouping == "Total",
+        type_of_establishment == "Total",
+        hospital_school == "Total",
+    ) |>
+    select(
+        code_urn = region_code, sen_support_percent, ehc_plan_percent
+    )
+
+    sen_national <-
+    read_csv(
+        "./data/sen_phase_type_new.csv",
+    ) |>
+    filter(
+        time_period == 202324,
+        geographic_level == 'National',
+        phase_type_grouping == "Total",
+        type_of_establishment == "Total",
+        hospital_school == "Total",
+    ) |>
+    select(
+        code_urn = country_code, sen_support_percent, ehc_plan_percent
+    )
+
+
+    sen_table <- bind_rows(
+    sen_la,
+    sen_regional,
+    sen_national,
+    )
+}
