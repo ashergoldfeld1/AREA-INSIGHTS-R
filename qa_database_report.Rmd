@@ -583,6 +583,10 @@ display_table_mismatches(fsm_percent_data_match)
 
 # Table `[_eal_percent]`
 
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24> and place into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
 ```{r}
 #| label: load_eal_data
 eal_data <-
@@ -640,6 +644,10 @@ display_table_mismatches(eal_percent_data_match)
 
 # Table `[_sen_percent]`
 
+Download all the data in a ZIP file from <# https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
 ```{r}
 #| label: load_sen_data
 sen_data <- tbl(
@@ -648,20 +656,19 @@ sen_data <- tbl(
 ) |>
     collect()
 
-# https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24
+
 area_sen <-
-    read_csv(unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv")) |>
-    filter(
-        time_period == 202324,
-        geographic_level %in% c("Local authority", "Regional", "National"),
-        phase_type_grouping == "Total",
-        type_of_establishment == "Total",
-        hospital_school == "Total",
+    read_csv(
+        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv"),
+        col_types = list(
+            total_pupils = col_integer(),
+          sen_support = col_integer(),
+          ehc_plan = col_integer(),
+          sen_support_percent = col_number(),
+          ehc_plan_percent = col_number()
+        )
     ) |>
-    select(
-        code_urn = new_la_code, la_name,
-        sen_support_percent, ehc_plan_percent
-    )
+    prep_sen_area_download()
 ```
 
 

@@ -172,51 +172,40 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
 }
 
 prep_sen_area_download <- function(sen_data_area_dfe) {
-    sen_filtered <-
-        filter(
-            time_period == 202324,
-            phase_type_grouping == "Total",
-            type_of_establishment == "Total",
-            hospital_school == "Total",
-        ) |>
-        select(
-            code_urn = new_la_code, sen_support_percent, ehc_plan_percent
-        )
-
-    sen_regional <- 
-    read_csv(
-        "./data/sen_phase_type_new.csv",
-    ) |>
+    #' Filters the DfE SEN data from the
+    #' special-educational-needs-in-england data. It also combines
+    #' NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   sen_data_area_dfe: (data.frame) the data from  `sen_phase_type_new.csv`` file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes and SEN percentages.
+    sen_data_area_dfe |>
     filter(
         time_period == 202324,
-        geographic_level == 'Regional',
         phase_type_grouping == "Total",
         type_of_establishment == "Total",
         hospital_school == "Total",
     ) |>
-    select(
-        code_urn = region_code, sen_support_percent, ehc_plan_percent
-    )
-
-    sen_national <-
-    read_csv(
-        "./data/sen_phase_type_new.csv",
+    mutate(
+      code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+      ),
+      code_urn = case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ code_urn
+      )
     ) |>
-    filter(
-        time_period == 202324,
-        geographic_level == 'National',
-        phase_type_grouping == "Total",
-        type_of_establishment == "Total",
-        hospital_school == "Total",
+    group_by(code_urn) |>
+    summarise(
+      sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
+      ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
     ) |>
     select(
-        code_urn = country_code, sen_support_percent, ehc_plan_percent
-    )
-
-
-    sen_table <- bind_rows(
-    sen_la,
-    sen_regional,
-    sen_national,
-    )
+      code_urn, sen_support_percent, ehc_plan_percent
+    ) |>
+    filter(!code_urn %in% c("E12000003", "E12000001"))
 }
