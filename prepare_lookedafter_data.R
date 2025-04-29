@@ -6,54 +6,28 @@ library(dplyr)
 library(stringr)
 
 # 2. Read the data.
-lookedafter_la <-
+lookedafter_data <-
   read_csv(
-    "./data/looked_after.csv",
+    "./data/looked_after.csv"
   ) |>
   filter(
     time_period == 2024,
-    geographic_level == "Local authority",
     population_count == "Children looked after at 31 March each year",
   ) |>
-  select(
-    code_urn = new_la_code, rate_per_10000
+  mutate(
+    code_urn = case_when(
+      geographic_level == "Local authority" ~ new_la_code,
+      geographic_level == "Regional" ~ region_code,
+      geographic_level == "National" ~ country_code,
+    )
+  ) |>
+  group_by(code_urn) |>
+  summarise(
+    code_urn, rate_per_10000
   )
-
-lookedafter_regional <- 
-  read_csv(
-    "./data/looked_after.csv",
-  ) |>
-  filter(
-    time_period == 2024,
-    geographic_level == 'Regional',
-    population_count == "Children looked after at 31 March each year",
-  ) |>
-  select(
-    code_urn = region_code, rate_per_10000
-  )
-
-lookedafter_national <-
-  read_csv(
-    "./data/looked_after.csv",
-  ) |>
-  filter(
-    time_period == 2024,
-    geographic_level == 'National',
-    population_count == "Children looked after at 31 March each year"
-  ) |>
-  select(
-    code_urn = country_code, rate_per_10000
-  )
-
-
-lookedafter_table <- bind_rows(
-  lookedafter_la,
-  lookedafter_regional,
-  lookedafter_national,
-)
 
 # 5. Write the data to a CSV file. This can be uploaded to the database into [dbo].[_population], or checked for QA, or go to step 5.
-write_csv(sen_table, file = "output/looked_after.csv")
+write_csv(lookedafter_data, file = "output/looked_after.csv")
 
 # 6. Write the table directly to the database
 library(odbc)
@@ -61,4 +35,4 @@ library(dbplyr)
 
 ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
 
-dbWriteTable(ai_db, "_lookedafter_percent", lookedafter_table, overwrite = TRUE)
+dbWriteTable(ai_db, "_lookedafter_percent", lookedafter_data, overwrite = TRUE)
