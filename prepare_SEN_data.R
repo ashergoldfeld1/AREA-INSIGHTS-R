@@ -4,6 +4,7 @@
 library(readr)
 library(dplyr)
 library(stringr)
+library(janitor)
 
 n_msoa <- 6856
 n_la <- 153
