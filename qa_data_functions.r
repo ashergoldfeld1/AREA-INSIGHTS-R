@@ -209,3 +209,39 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     ) |>
     filter(!code_urn %in% c("E12000003", "E12000001"))
 }
+
+prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
+    #' Filters the DfE looked after data from the
+    #' special-educational-needs-in-england data. It also combines
+    #' NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   lookedafter_data_area_dfe: (data.frame) the data from  `lookedafter_phase_type_new.csv`` file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes and lookedafter percentages.
+    lookedafter_data_area_dfe |>
+    filter(
+        time_period == 2024,
+        population_count == "Children looked after at 31 March each year"
+    ) |>
+    mutate(
+      code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+      ),
+      code_urn = case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ code_urn
+      )
+    ) |>
+    group_by(code_urn) |>
+    summarise(
+      rate_per_10000 = round_half_up(sum(number) / sum(population_estimate) * 10000, 0),
+    ) |>
+    select(
+      code_urn, rate_per_10000
+    ) |>
+    filter(!code_urn %in% c("E12000003", "E12000001"))
+}
