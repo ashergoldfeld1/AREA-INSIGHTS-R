@@ -19,12 +19,18 @@ lookedafter_data <-
       geographic_level == "Local authority" ~ new_la_code,
       geographic_level == "Regional" ~ region_code,
       geographic_level == "National" ~ country_code,
+    ),
+    code_urn = case_when(
+      code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+      TRUE ~ code_urn
     )
   ) |>
   group_by(code_urn) |>
   summarise(
+    rate_per_10000 = (sum(population_estimate) / sum(number))
     code_urn, rate_per_10000
-  )
+  ) |>
+  filter(!code_urn %in% c("E12000003", "E12000001"))
 
 # 5. Write the data to a CSV file. This can be uploaded to the database into [dbo].[_population], or checked for QA, or go to step 5.
 write_csv(lookedafter_data, file = "output/looked_after.csv")
