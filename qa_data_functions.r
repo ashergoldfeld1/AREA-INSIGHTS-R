@@ -243,5 +243,5 @@ prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
     select(
       code_urn, rate_per_10000
     ) |>
-    filter(!code_urn %in% c("E12000003", "E12000001"))
+    filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021"))
 }
