@@ -61,4 +61,4 @@ library(dbplyr)
 
 ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
 
-dbWriteTable(ai_db, "_sen_percent", lookedafter_table, overwrite = TRUE)
+dbWriteTable(ai_db, "_lookedafter_percent", lookedafter_table, overwrite = TRUE)
