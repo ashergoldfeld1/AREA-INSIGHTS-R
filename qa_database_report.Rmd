@@ -448,7 +448,7 @@ display_table_mismatches(health_index_data_match)
 ```
 
 
-# 6. Table `[_area_populations]`
+# Table `[_area_populations]`
 
 ```{r}
 #| label: area_populations-data
