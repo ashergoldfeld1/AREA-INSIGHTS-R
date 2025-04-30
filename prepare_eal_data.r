@@ -68,7 +68,7 @@ eal_table <- bind_rows(
     region_eal,
     nation_eal
 )
-write_excel_csv(eal_table, file = "eal_table.csv")
+write_excel_csv(eal_table, file = "output/eal_table.csv")
 
 # 7. Write the table to the database.
 library(odbc)
