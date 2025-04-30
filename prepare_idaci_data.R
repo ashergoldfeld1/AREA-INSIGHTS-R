@@ -99,24 +99,75 @@ idaci_msoa <-
 if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
 if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
 
+# 7. Read LA Data
 
-# 7. Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_idaci_msoa_score], or go to step 8.
-write_csv(idaci_msoa, file = "idaci_msoa.csv")
+idacila_data <- 
+  read_csv(
+    "./data/idaci_la.csv",
+  ) |>
+  mutate(
+    code_urn = `Upper Tier Local Authority District code (2019)`,
+    idaci_score = `IDACI - Average score` * 100
+  ) |>
+  group_by(code_urn) |>
+  select(
+    idaci_score
+  )
+
+# 8. Break LA data out to current boundaries
+
+cumberland <- idacila_data |>
+  dplyr::filter(code_urn == "E10000006")|>
+  dplyr::mutate(
+    code_urn = "E06000063",
+  )
+
+westmorland_and_furness <- idacila_data |>
+  dplyr::filter(code_urn == "E10000006")|>
+  dplyr::mutate(
+    code_urn = "E06000064",
+  )
+
+north_northamptonshire <- idacila_data |>
+  dplyr::filter(code_urn == "E10000021") |>
+  dplyr::mutate(
+    code_urn = "E06000061",
+  )
+
+west_northamptonshire <- idacila_data |>
+  dplyr::filter(code_urn == "E10000021") |>
+  dplyr::mutate(
+    code_urn = "E06000062",
+  )
+
+# Rename columns to match those in the table already.
+df_to_write <-
+  idaci_msoa |>
+  rename(
+    code_urn = MSOA21CD,
+  )
+
+#Combine rows
+idaci_score <-
+  dplyr::bind_rows(
+    idacila_data,
+    west_northamptonshire,
+    north_northamptonshire,
+    westmorland_and_furness,
+    cumberland,
+    df_to_write
+  )
+
+# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_idaci_msoa_score], or go to step 8.
+write_csv(idaci_score, file = "idaci_score.csv")
 
 
-# 8. Write the table directly to the database.
+# Write the table directly to the database.
 library(odbc)
 library(dbplyr)
 
 # Must set up an ODBC connection to 'daisy' server.
 daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
 
-# Rename columns to match those in the table already.
-df_to_write <-
-    idaci_msoa |>
-    rename(
-        MSOA_2021 = MSOA21CD,
-        MSOA_IDACI_score = idaci_score
-    )
 
-dbWriteTable(daisy, "_idaci_msoa_score", df_to_write, overwrite = TRUE)
+dbWriteTable(daisy, "_idaci_score", idaci_score, overwrite = TRUE)
