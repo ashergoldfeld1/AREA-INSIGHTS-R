@@ -775,3 +775,57 @@ display_check_no_nulls_result(lookedafter_percent_blank_result)
 
 display_table_mismatches(lookedafter_percent_data_match)
 ```
+
+# Table `[_idaci_score]`
+
+
+
+```{r}
+#| label: load_idaci_data
+area_idaci <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_idaci_score")
+) |>
+    collect()
+
+
+idaci_downloaded <- read_csv("output/idaci_score.csv")
+```
+
+```{r}
+#| label: idaci_score_checks
+
+number_idaci_score <- nrow(area_idaci)
+idaci_score_row_result <- check_row_numbers(idaci_data, number_idaci_score)
+
+idaci_score_blank_result <- check_no_nulls(idaci_data, "~all")
+
+idaci_score_data_match <- check_data_tables_match(idaci_data, area_idaci, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(idaci_score_row_result)}
+#| label: print_idaci_score_row_result
+#| include: TRUE
+
+cat(idaci_score_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(idaci_score_blank_result)}
+#| label: print_idaci_score_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(idaci_score_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(idaci_score_data_match)}
+#| label: print_idaci_score_data_matching
+#| include: TRUE
+
+display_table_mismatches(idaci_score_data_match)
+```
