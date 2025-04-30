@@ -4,6 +4,8 @@
 library(readr)
 library(dplyr)
 library(stringr)
+library(readxl)
+library(janitor)
 
 n_lsoa <- 33755
 n_msoa <- 6856
@@ -93,7 +95,7 @@ idaci_msoa <-
     mutate(weighted_score = idaci_score * child_population) |>
     group_by(MSOA21CD) |>
     summarise(
-        idaci_score = round(sum(weighted_score) / unique(child_population_msoa)*100, 2)
+        idaci_score = round_half_up(sum(weighted_score) / unique(child_population_msoa)*100, 2)
     )
 # Automate or change the number of MSOAs.
 if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
@@ -101,40 +103,41 @@ if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI 
 
 # 7. Read LA Data
 
-idacila_data <- 
-  read_csv(
-    "./data/idaci_la.csv",
+idaci_la_data <-
+  read_excel(
+    "./data/File_11_-_IoD2019_Local_Authority_District_Summaries__upper-tier__.xlsx",
+    sheet = "IDACI"
   ) |>
   mutate(
     code_urn = `Upper Tier Local Authority District code (2019)`,
-    idaci_score = `IDACI - Average score` * 100
+    idaci_score = round_half_up(`IDACI - Average score` * 100, 2)
   ) |>
-  group_by(code_urn) |>
   select(
+    code_urn,
     idaci_score
   )
 
 # 8. Break LA data out to current boundaries
 
-cumberland <- idacila_data |>
+cumberland <- idaci_la_data |>
   dplyr::filter(code_urn == "E10000006")|>
   dplyr::mutate(
     code_urn = "E06000063",
   )
 
-westmorland_and_furness <- idacila_data |>
+westmorland_and_furness <- idaci_la_data |>
   dplyr::filter(code_urn == "E10000006")|>
   dplyr::mutate(
     code_urn = "E06000064",
   )
 
-north_northamptonshire <- idacila_data |>
+north_northamptonshire <- idaci_la_data |>
   dplyr::filter(code_urn == "E10000021") |>
   dplyr::mutate(
     code_urn = "E06000061",
   )
 
-west_northamptonshire <- idacila_data |>
+west_northamptonshire <- idaci_la_data |>
   dplyr::filter(code_urn == "E10000021") |>
   dplyr::mutate(
     code_urn = "E06000062",
@@ -150,7 +153,7 @@ df_to_write <-
 #Combine rows
 idaci_score <-
   dplyr::bind_rows(
-    idacila_data,
+    idaci_la_data,
     west_northamptonshire,
     north_northamptonshire,
     westmorland_and_furness,
@@ -159,7 +162,7 @@ idaci_score <-
   )
 
 # Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_idaci_msoa_score], or go to step 8.
-write_csv(idaci_score, file = "idaci_score.csv")
+write_csv(idaci_score, file = "output/idaci_score.csv")
 
 
 # Write the table directly to the database.
@@ -168,6 +171,5 @@ library(dbplyr)
 
 # Must set up an ODBC connection to 'daisy' server.
 daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
-
 
 dbWriteTable(daisy, "_idaci_score", idaci_score, overwrite = TRUE)
