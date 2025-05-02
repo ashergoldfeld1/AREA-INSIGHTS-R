@@ -789,18 +789,18 @@ area_idaci <- tbl(
     collect()
 
 
-idaci_downloaded <- read_csv("output/idaci_score.csv")
+idaci_download <- read_csv("output/idaci_score.csv")
 ```
 
 ```{r}
 #| label: idaci_score_checks
 
-number_idaci_score <- nrow(area_idaci)
-idaci_score_row_result <- check_row_numbers(idaci_data, number_idaci_score)
+number_idaci_score <- nrow(idaci_download)
+idaci_score_row_result <- check_row_numbers(area_idaci, number_idaci_score)
 
-idaci_score_blank_result <- check_no_nulls(idaci_data, "~all")
+idaci_score_blank_result <- check_no_nulls(area_idaci, "~all")
 
-idaci_score_data_match <- check_data_tables_match(idaci_data, area_idaci, "code_urn")
+idaci_score_data_match <- check_data_tables_match(area_idaci, idaci_download, "code_urn")
 ```
 
 1. Does the number of records match the expected number of records?
