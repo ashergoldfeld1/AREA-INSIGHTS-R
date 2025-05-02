@@ -114,7 +114,8 @@ idaci_la_data <-
   ) |>
   select(
     code_urn,
-    idaci_score
+    idaci_score,
+    `IDACI - Proportion  of LSOAs in most deprived 10% nationally`
   )
 
 # 8. Break LA data out to current boundaries
