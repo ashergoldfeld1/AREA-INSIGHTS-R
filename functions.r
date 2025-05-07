@@ -265,7 +265,7 @@ display_table_mismatches <- function(results) {
     #' Returns:
     #'   A set of text to be displayed in the report.
     results <- results$results
-    map(
+    walk(
         results,
         function(result) {
             if (result$pass == TRUE) {
@@ -277,7 +277,7 @@ display_table_mismatches <- function(results) {
                     result$message,
                     n_mismatched, "columns are mismatched. Please check through these.\n"
                 )
-                knitr::kable(result$table)
+                print(knitr::kable(result$table))
             }
         }
     )
