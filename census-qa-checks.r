@@ -4,6 +4,7 @@ library(dbplyr)
 library(tidyr)
 library(readr)
 library(stringr)
+library(purrr)
 
 daisy_census <- dbConnect(
     odbc::odbc(),
@@ -16,6 +17,12 @@ daisy_census <- dbConnect(
 la_census <- tbl(
     daisy_census,
     in_schema(sql("dbo"), "ZZZPPBDEVAREAINSIGHTS_CENSUS_002")
+) |>
+    collect()
+
+school_census <- tbl(
+    daisy_census,
+    in_schema(sql("dbo"), "ZZZPPBDEVAREAINSIGHTS_CENSUS_001")
 ) |>
     collect()
 
@@ -108,3 +115,102 @@ write_csv(
     fsm_headcount_diff,
     "output/fsm_headcount_diff.csv"
 )
+
+
+# school-level checks
+
+total_headcount_diff |>
+    slice_max(difference, n = 10)
+
+school_census |>
+    filter(LA_9CODE == "E06000017") |>
+    map_if(is.numeric, \(.x) sum(.x, na.rm = TRUE))
+
+total_headcount_diff |>
+    filter(LA_9CODE == "E06000017")
+
+
+dfe_school_data <-
+    read_csv(
+        unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "supporting-files/spc_school_level_underlying_data.csv")
+    ) |>
+    select(
+        urn, new_la_code, la_name, `full-time pupils`, `headcount of pupils`
+    )
+
+school_comparison <-
+    full_join(
+        school_census,
+        dfe_school_data,
+        by = c("URN" = "urn", "LA_9CODE" = "new_la_code")
+    ) |>
+        select(LA_9CODE, URN, ONROLL, Age5to15orFullTimePreCompulsory, `headcount of pupils`) |>
+        mutate(difference = ONROLL - `headcount of pupils`)
+
+school_comparison |>
+    filter(difference != 0) |>
+    arrange(difference)
+
+
+
+# pupil data
+pupil_data <- tbl(
+    daisy_census,
+    in_schema(sql("dbo"), "dsd_Census")
+) |>
+    filter(
+        (AGEATSTARTOFACADEMICYEAR >=5 & AGEATSTARTOFACADEMICYEAR <=15) |
+            (AGEATSTARTOFACADEMICYEAR < 5 & PARTTIME == 0),
+    ) |>
+    collect()
+
+pupil_data_stg <- tbl(
+    daisy_census,
+    in_schema(sql("dbo"), "stg_dsd_Census")
+) |>
+    filter(
+        (AGEATSTARTOFACADEMICYEAR >=5 & AGEATSTARTOFACADEMICYEAR <=15) |
+            (AGEATSTARTOFACADEMICYEAR < 5 & PARTTIME == 0),
+    ) |>
+    group_by(LA_9CODE) |>
+    count() |>
+    collect()
+
+nrow(pupil_data)
+nrow(pupil_data_stg)
+
+as.list(pupil_data_stg[!pupil_data_stg$PUPILMATCHINGREFANONYMOUS %in% pupil_data$PUPILMATCHINGREFANONYMOUS,])
+
+
+pupil_data |>
+    group_by(AGEATSTARTOFACADEMICYEAR) |>
+    count()
+
+
+pupil_data |>
+    filter(
+        URN %in% c(142544, 139858),
+    ) |>
+    group_by(PUPILMATCHINGREFANONYMOUS) |>
+    count()
+
+
+# Age5-15: db 5695      dfe 5697
+# ONROLL: 5709
+
+
+full_join(
+    total_headcount_diff,
+    pupil_data_stg,
+    by = "LA_9CODE"
+) |>
+    mutate(
+        stg_diff = n - dfe_headcount
+    ) |>
+    arrange(stg_diff) |>
+    print(n = Inf)
+
+
+
+
+# 147260
