@@ -1,4 +1,4 @@
-#' This code prepares a data file of population data for MSOAs, LAs and GORs for upload to the Area Insights database.
+#' This code prepares a data file of population data for, LAs and GORs for upload to the Area Insights database.
 
 # 1. Load the required libraries.
 library(readr)

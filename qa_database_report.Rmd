@@ -1,6 +1,11 @@
 ---
 title: "Area insights data QA report"
 date: "`r Sys.Date()`"
+output:
+    html_document:
+        number_sections: true
+        toc: true
+        toc_depth: 1
 ---
 
 ```{r}
@@ -19,19 +24,20 @@ QA the uploaded geometry data to ensure that it matches expectations.
 ```{r}
 #| label: setup
 
-# setwd("R-data-preparation")
 source(".Rprofile")
 source("functions.R")
+source("qa_data_functions.r")
 
 # Load packages
 library(dplyr)
-use("readr", "read_csv")
+library(readr)
 use("readxl", "read_excel") # requires R 4.4
 library(stringr)
 library(tidyr)
 library(odbc)
 library(dbplyr)
 library(purrr)
+use("janitor", "round_half_up")
 
 # Use ODBC to connect to the database
 daisy_area_insights <- dbConnect(
@@ -76,7 +82,7 @@ column_names <- list(
 ```
 
 
-# 1. Table `[_la_agg]`
+# Table `[_la_agg]`
 
 ```{r}
 #| label: local-authorities-data
@@ -120,7 +126,7 @@ cat(la_blank_result$message)
 ```
 
 
-# 2. Table `[_regions_agg]`
+# Table `[_regions_agg]`
 
 ```{r}
 #| label: regions-data
@@ -165,7 +171,7 @@ cat(region_blank_result$message)
 
 
 
-# 3. Table `[_msoa_agg]`
+# Table `[_msoa_agg]`
 
 ```{r}
 #| label: msoas-data
@@ -225,7 +231,7 @@ display_check_column_names_result(msoa_colnames_result)
 ```
 
 
-# 4. Table `[_schools_context]`
+# Table `[_schools_context]`
 
 ```{r}
 #| label: schools_context-data
@@ -350,7 +356,7 @@ display_table_mismatches(schools_context_data_match)
 ```
 
 
-# 5. Table `[_health_index]`
+# Table `[_health_index]`
 
 ```{r}
 #| label: health_index-data
@@ -442,7 +448,7 @@ display_table_mismatches(health_index_data_match)
 ```
 
 
-# 6. Table `[_area_populations]`
+# Table `[_area_populations]`
 
 ```{r}
 #| label: area_populations-data
@@ -494,4 +500,332 @@ display_check_no_nulls_result(area_populations_blank_result)
 #| include: TRUE
 
 display_table_mismatches(area_populations_data_match)
+```
+
+
+
+# Table `[_fsm_percent]`
+
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24> and place into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
+```{r}
+fsm_percent <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_fsm_percent")
+) |>
+    collect()
+
+fsm_area_download <-
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_fsm.csv"))
+
+fsm_school_download <-
+    read_csv(
+        unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "supporting-files/spc_school_level_underlying_data.csv"),
+        col_types = list(
+            urn = col_character()
+        )
+    )
+
+area_fsm <- 
+    bind_rows(
+        prep_fsm_area_download(fsm_area_download),
+        prep_fsm_school_download(fsm_school_download)
+    )
+```
+
+```{r}
+#| label: fsm_percent_checks
+
+number_fsm_percent <- nrow(area_fsm)
+fsm_percent_row_result <- check_row_numbers(fsm_percent, number_fsm_percent)
+
+# filter out NAs in the downloaded data
+fsm_percent_blank_result <-
+    check_no_nulls(
+        fsm_percent |>
+            filter(!code_urn %in%
+                pull(filter(area_fsm, is.na(fsm_percent)), code_urn)),
+            "~all"
+    )
+
+fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(fsm_percent_row_result)}
+#| label: print_fsm_percent_row_result
+#| include: TRUE
+
+cat(fsm_percent_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(fsm_percent_blank_result)}
+#| label: print_fsm_percent_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(fsm_percent_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(fsm_percent_data_match)}
+#| label: print_fsm_percent_data_matching
+#| include: TRUE
+
+display_table_mismatches(fsm_percent_data_match)
+```
+
+
+# Table `[_eal_percent]`
+
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24> and place into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
+```{r}
+#| label: load_eal_data
+eal_data <-
+    tbl(
+        daisy_area_insights,
+        in_schema(sql("dbo"), "_eal_percent")
+    ) |>
+    collect()
+
+eal_download <-
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_ethnicity_and_language_.csv"))
+
+area_eal <- prep_eal_download(eal_download)
+```
+
+
+```{r}
+#| label: eal_percent_checks
+
+number_eal_percent <- nrow(area_eal)
+eal_percent_row_result <- check_row_numbers(eal_data, number_eal_percent)
+
+eal_percent_blank_result <- check_no_nulls(eal_data, "~all")
+
+eal_percent_data_match <- check_data_tables_match(eal_data, area_eal, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(eal_percent_row_result)}
+#| label: print_eal_percent_row_result
+#| include: TRUE
+
+cat(eal_percent_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(eal_percent_blank_result)}
+#| label: print_eal_percent_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(eal_percent_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(eal_percent_data_match)}
+#| label: print_eal_percent_data_matching
+#| include: TRUE
+
+display_table_mismatches(eal_percent_data_match)
+```
+
+
+# Table `[_sen_percent]`
+
+Download all the data in a ZIP file from <# https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
+```{r}
+#| label: load_sen_data
+sen_data <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_sen_percent")
+) |>
+    collect()
+
+
+area_sen <-
+    read_csv(
+        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv"),
+        col_types = list(
+            total_pupils = col_integer(),
+          sen_support = col_integer(),
+          ehc_plan = col_integer(),
+          sen_support_percent = col_number(),
+          ehc_plan_percent = col_number()
+        )
+    ) |>
+    prep_sen_area_download()
+```
+
+
+```{r}
+#| label: sen_percent_checks
+
+number_sen_percent <- nrow(area_sen)
+sen_percent_row_result <- check_row_numbers(sen_data, number_sen_percent)
+
+sen_percent_blank_result <- check_no_nulls(sen_data, "~all")
+
+sen_percent_data_match <- check_data_tables_match(sen_data, area_sen, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(sen_percent_row_result)}
+#| label: print_sen_percent_row_result
+#| include: TRUE
+
+cat(sen_percent_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(sen_percent_blank_result)}
+#| label: print_sen_percent_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(sen_percent_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(sen_percent_data_match)}
+#| label: print_sen_percent_data_matching
+#| include: TRUE
+
+display_table_mismatches(sen_percent_data_match)
+```
+
+
+# Table `[_lookedafter_percent]`
+
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/children-looked-after-in-england-including-adoptions/2024> and put into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
+```{r}
+#| label: load_lookedafter_data
+lookedafter_data <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_lookedafter_percent")
+) |>
+    collect()
+
+
+area_lookedafter <-
+    read_csv(
+        unz("./data/children-looked-after-in-england-including-adoptions_2024.zip", "data/cla_number_and_rate_per_10k_children.csv"),
+        col_types = list(
+            number = col_integer(),
+            population_estimate = col_integer()
+        )
+    ) |>
+    prep_lookedafter_area_download()
+```
+
+
+```{r}
+#| label: lookedafter_percent_checks
+
+number_lookedafter_percent <- nrow(area_lookedafter)
+lookedafter_percent_row_result <- check_row_numbers(lookedafter_data, number_lookedafter_percent)
+
+lookedafter_percent_blank_result <- check_no_nulls(lookedafter_data, "~all")
+
+lookedafter_percent_data_match <- check_data_tables_match(lookedafter_data, area_lookedafter, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(lookedafter_percent_row_result)}
+#| label: print_lookedafter_percent_row_result
+#| include: TRUE
+
+cat(lookedafter_percent_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(lookedafter_percent_blank_result)}
+#| label: print_lookedafter_percent_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(lookedafter_percent_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(lookedafter_percent_data_match)}
+#| label: print_lookedafter_percent_data_matching
+#| include: TRUE
+
+display_table_mismatches(lookedafter_percent_data_match)
+```
+
+# Table `[_idaci_score]`
+
+
+
+```{r}
+#| label: load_idaci_data
+area_idaci <- tbl(
+    daisy_area_insights,
+    in_schema(sql("dbo"), "_idaci_score")
+) |>
+    collect()
+
+
+idaci_download <- read_csv("output/idaci_score.csv")
+```
+
+```{r}
+#| label: idaci_score_checks
+
+number_idaci_score <- nrow(idaci_download)
+idaci_score_row_result <- check_row_numbers(area_idaci, number_idaci_score)
+
+idaci_score_blank_result <- check_no_nulls(area_idaci, "~all")
+
+idaci_score_data_match <- check_data_tables_match(area_idaci, idaci_download, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(idaci_score_row_result)}
+#| label: print_idaci_score_row_result
+#| include: TRUE
+
+cat(idaci_score_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(idaci_score_blank_result)}
+#| label: print_idaci_score_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(idaci_score_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(idaci_score_data_match)}
+#| label: print_idaci_score_data_matching
+#| include: TRUE
+
+display_table_mismatches(idaci_score_data_match)
 ```

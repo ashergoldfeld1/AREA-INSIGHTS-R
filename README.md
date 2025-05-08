@@ -80,10 +80,10 @@ The following data sets are required:
 * Lookup for 2021 LSOAs to 2021 MSOAs: download the table from [ONS Open Geography Portal](https://geoportal.statistics.gov.uk/datasets/ons::output-area-2021-to-lsoa-to-msoa-to-lad-december-2021-exact-fit-lookup-in-ew-v3/about).
     - This data table list from the lower-level output areas.
 * Census 2021 population data: download from [NOMIS](https://www.nomisweb.co.uk/).
-    - Start a Data downloads query and download data from Census 2021 data set TS007B - Age by broad age bands. Include the ages 0 to 15 populations for 2021 LSOAs and MSOAs.
+    - Start a Data downloads query and download data from Census 2021 data set TS007B - Age by broad age bands. Include the ages 0 to 15 populations for 2021 LSOAs and MSOAs. Include area codes in the Format/Layout section
     - Name this file `population.csv`.
 
-Place these data files into the `R-data-preparation/data` directory. You may need to crete this.
+Place these data files into the `R-data-preparation/data` directory. You may need to create this.
 
 ## Running the code
 
