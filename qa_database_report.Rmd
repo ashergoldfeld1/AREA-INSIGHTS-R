@@ -883,3 +883,57 @@ display_check_no_nulls_result(early_years_providers_blank_result)
 
 display_table_mismatches(early_years_providers_data_match)
 ```
+
+
+# Table `[_FES_providers]`
+
+```{r}
+#| label: load_FES_providers_data
+area_FES <- tbl(
+  daisy_area_insights,
+  in_schema(sql("dbo"), "_FES_providers")
+) |>
+  collect()
+
+FES_download <- read_csv()
+
+```
+
+```{r}
+#| label: FES_providers_checks
+
+number_FES_providers <- nrow(FES_download)
+
+FES_providers_row_result <- check_row_numbers(area_FES, number_FES_providers)
+
+FES_providers_blank_result <- check_no_nulls(area_FES, "~all")
+
+FES_providers_data_match <- check_data_tables_match(area_FES, FES_download, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(FES_providers_row_result)}
+#| label: print_FES_providers_row_result
+#| include: TRUE
+
+cat(FES_providers_row_result)
+```
+
+2. Are there unexpected null values in the table?
+
+```{r class.output=chunk_pass(FES_providers_blank_result)}
+#| label: print_FES_providers_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(FES_providers_blank_result)
+```
+
+3. Does the data match between the tables? 
+
+```{r class.output=chunk_pass(FES_providers_data_match)}
+#| label: print_FES_providers_data_match
+#| include: TRUE
+
+display_table_mismatches(FES_providers_data_match)
+```
