@@ -7,7 +7,7 @@ use("janitor", "round_half_up")
 library(odbc)
 library(dbplyr)
 
-ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
 
 
 pp_data_download <-
@@ -82,6 +82,8 @@ pp_data_join <-
         n_pupils, pp_eligible, pp_percent
     )
 
+# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_pupil_premium], or go to step 8.
+write_csv(pp_data_join, file = "output/pupil_premium.csv")
 
 # write to database
 dbWriteTable(ai_db, "_pupil_premium", pp_data_join, overwrite = TRUE)
