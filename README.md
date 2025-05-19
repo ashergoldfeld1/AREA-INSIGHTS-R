@@ -287,3 +287,42 @@ Alternatively use the [NOMIS API](https://www.nomisweb.co.uk/api/v01/dataset/NM_
 6. Run through the script. This will output a file `output/young_population.csv`.
 
 By default, the script will upload and insert the data to a staging table, `[daisql1hq].[area_insights].[dbo].[_area_populations]`. Alternatively, the output CSV file can be uploaded or used for quality assurance.
+
+
+# `prepare_la_codes.R`: preparing local authority code lookup
+
+## Introduction
+
+The Department for Education (DfE) uses a different set of codes for local authorities than the Office for National Statistics (ONS) ones that we use. This script produces a lookup table to link those different codes together.
+
+## Data required
+
+Download a CSV file for England by following the links at the bottom of [this page](https://get-information-schools.service.gov.uk/Guidance/LaNameCodes). Put the `Results.zip` file into the `AREA-INSIGHTS-R/data` directory. You do not need to unzip it.
+
+## Using the script
+
+1. Open an R terminal in the `AREA-INSIGHTS-R` directory. This should install and activate _renv_.  You might need to restart your terminal afterwards.
+2. If it's your first time, install the required packages with `renv::restore()`.
+3. Download the relevant code lookup file into the `data` directory (see above).
+4. Run through the script. This will upload the data to the `area_insights_staging` database.
+
+
+# `prepare_pupil_premium_data.R`: preparing pupil premium data for local authorities
+
+## Introduction
+
+We show the percentage of pupils that have a pupil premium amount of any type. This needs to be calculated as the figures aren't published.
+
+
+Some local authorities have small values suppressed. These are indicated with the value -999 and can be replaced in the template.
+
+## Data required
+
+Follow [this link](https://www.gov.uk/government/collections/local-authorities-pre-16-schools-funding#pupil-premium) to the relevant pupil premium allocations page. This is updated quarterly.
+
+## Using the script
+
+1. Open an R terminal in the `AREA-INSIGHTS-R` directory. This should install and activate _renv_.  You might need to restart your terminal afterwards.
+2. If it's your first time, install the required packages with `renv::restore()`.
+3. Download the relevant pupil premium file into the `data` directory (see above).
+4. Run through the script. This will upload the data to the `area_insights_staging` database.

@@ -162,7 +162,7 @@ idaci_score <-
     df_to_write
   )
 
-# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_idaci_msoa_score], or go to step 8.
+# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_idaci_score], or go to step 8.
 write_csv(idaci_score, file = "output/idaci_score.csv")
 
 
