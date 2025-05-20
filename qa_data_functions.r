@@ -210,6 +210,47 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     filter(!code_urn %in% c("E12000003", "E12000001"))
 }
 
+prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
+    #' Filters the DfE SEN data from the
+    #' special-educational-needs-in-england data. It also combines
+    #' NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   sen_ey_age_data_area_dfe: (data.frame) the data from  `sen_age_sex_tidy.csv`` file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes and SEN percentages.
+    sen_ey_age_data_area_dfe |>
+    filter(
+        time_period == 202324,
+        phase_type_grouping == "Total",
+        pupil_sen_status %in% c("EHC plans","SEN Support"),
+        primary_need == "Total",
+        breakdown_topic == 'Age',
+        breakdown %in% c("Age 2 and under","Age 3", "Age 4", "Age 5")
+    ) |>
+    mutate(
+      code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+      ),   
+      code_urn = case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
+        TRUE ~ code_urn
+      )
+    ) |>
+    rename(age_group = breakdown) |>
+    group_by(code_urn,  age_group) |>
+    summarise(across(c(pupil_count, pupil_percent),sum),
+            .groups = 'drop') |>
+    select(
+      code_urn, age_group, pupil_count, pupil_percent
+    ) |>
+    filter(!code_urn %in% c("E12000003", "E12000001"))
+}
+
+
 prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
     #' Filters the DfE looked after data from the
     #' special-educational-needs-in-england data. It also combines
