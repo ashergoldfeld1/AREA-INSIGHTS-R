@@ -32,6 +32,10 @@ colnames(msoa_population)[colnames(msoa_population) == "2021 super output area -
 # Combine the two data frames by rows
 population <- rbind(la_population, msoa_population) 
 
+# Create a population download for QA
+write_csv(population, file = "output/population.csv")
+
+
 # 3. Calculate population of ages 18 and under
 young_population <- population |>
   mutate(
