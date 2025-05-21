@@ -326,3 +326,33 @@ Follow [this link](https://www.gov.uk/government/collections/local-authorities-p
 2. If it's your first time, install the required packages with `renv::restore()`.
 3. Download the relevant pupil premium file into the `data` directory (see above).
 4. Run through the script. This will upload the data to the `area_insights_staging` database.
+
+# `prepare_population_estimate_data.R`: preparing population data for multiple geographies.
+
+This file manipulates data from Nomis population estimates 2023 based on Census 2021 to produce counts of people aged 18 and below in each of MSOAs, UTLAs, government regions, and nationally.
+
+## Introduction
+
+We use Nomis population estimates 2023 data, which can be downloaded from [NOMIS]https://www.nomisweb.co.uk/datasets/pestsyoala for local authority and [NOMIS]https://www.nomisweb.co.uk/datasets/pestoa2021 for MSOA . This data is the best up-to-date estimate for UK population and its updated every year. 
+
+## Data required
+
+Local authority:
+Download the data from NOMIS using the data set [Local authority - Age by single year](https://www.nomisweb.co.uk/datasets/pestsyoala). Going through the query view requires the following steps:
+
+1. Geography: some countries - England; all local authorities: county / unitary (as of April 2023); all regions.
+2. Age: select 'All Ages' and all individual ages from 'Aged under 1 year' to 'Aged 18 years', inclusive.
+3. Percent: select only 'value'.
+4. Format: save as a CSV file with Age in columns and geography in rows; include area codes.
+5. Download the data and place into the `data` directory; rename the file `la-population-estimate.csv`
+
+MSOA:
+Download the data from NOMIS using the data set [MSOA - Age by single year](https://www.nomisweb.co.uk/datasets/pestoa2021). Going through the query view requires the following steps:
+
+1. Geography: all 2021 super output areas - mid layer.
+2. Age: select 'All Ages' and all individual ages from 'Aged under 1 year' to 'Aged 18 years', inclusive.
+3. Percent: select only 'value'.
+4. Format: save as a CSV file with Age in columns and geography in rows; include area codes.
+5. Download the data and place into the `data` directory; rename the file `msoa-population-estimate.csv`
+
+The R code will combine both`la-population-estimate.csv` and `msoa-population-estimate.csv` into one population data
