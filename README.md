@@ -356,3 +356,34 @@ Download the data from NOMIS using the data set [MSOA - Age by single year](http
 5. Download the data and place into the `data` directory; rename the file `msoa-population-estimate.csv`
 
 The R code will combine both`la-population-estimate.csv` and `msoa-population-estimate.csv` into one population data
+
+
+# `prepare_EY_obesity_data.R`: preparing obesity data for reception aged pupils
+
+## Introduction
+
+We show the count and prevalence (percentage) of pupils that are either overwight or obese (combined in dataset).
+
+This data can be downloaded from the NHS's [National Child Measurement Programme](https://digital.nhs.uk/data-and-information/publications/statistical/national-child-measurement-programme). 
+
+This publication aggregates City of London and Isles of Scilly into Hackney and Cornwall, respectively. This is avoid disclosive data.
+
+Ofsted combines the North East and Yorkshire & the Humber into a single region. These values must be calculated. We use the placeholder code E12000099 for this region.
+
+Note: The number of measured children does not equal the number of children in the local authority because this is not a survey of all the children in the local authority. The prevalence is based only on those who were measured and should be treated as an estimate. It should be interpreted with caution.
+
+
+## Data sources
+
+Download the data from [National Child Measurement Programme , England](https://digital.nhs.uk/data-and-information/publications/statistical/national-child-measurement-programme/2023-24-school-year). Place the file into the `data` directory.
+
+## Running the code
+
+1. Open an R terminal in the `AREA-INSIGHTS-R` directory. This should install and activate _renv_. You might need to restart your terminal afterwards.
+2. Install the required packages with `renv::restore()`.
+3. Download the data and put it into the `data/` directory.
+4. In the R script, update the data path on line 18. Also, because there are headers and footers in the Excel check that the data start and end row indices are correct (do not include the headers). Check the header row indices are correct on line 26 and 27. 
+5. Run through the script, line by line.
+6. The script will output a file `ey_obesity.csv` that can be used for QA or to upload.
+
+The script will also upload and insert the data into the database table `[area_insights_staging].[dbo].[_ey_obesity]`.
