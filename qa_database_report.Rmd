@@ -24,7 +24,7 @@ QA the uploaded geometry data to ensure that it matches expectations.
 ```{r}
 #| label: setup
 
-source(".Rprofile")
+# source(".Rprofile")
 source("functions.R")
 source("qa_data_functions.r")
 
@@ -45,6 +45,13 @@ daisy_area_insights <- dbConnect(
     odbc::odbc(),
     "daisy",
     database = "area_insights",
+    driver = "ODBC Driver 17 for SQL Server"
+)
+
+daisy_area_insights_staging <- dbConnect(
+    odbc::odbc(),
+    "daisy",
+    database = "area_insights_staging",
     driver = "ODBC Driver 17 for SQL Server"
 )
 
@@ -659,7 +666,7 @@ display_table_mismatches(eal_percent_data_match)
 
 # Table `[_sen_percent]`
 
-Download all the data in a ZIP file from <# https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
 
 You don't need to extract the files from the ZIP file.
 
@@ -728,14 +735,14 @@ display_table_mismatches(sen_percent_data_match)
 
 # Table `[_sen_age_ey_percent]`
 
-Download all the data in a ZIP file from <# https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
 
 You don't need to extract the files from the ZIP file.
 
 ```{r}
-#| label: load_sen_data
+#| label: load_sen_ey_data
 sen_data <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_sen_age_ey_percent")
 ) |>
     collect()
@@ -922,22 +929,26 @@ area_early <- tbl(
 ) |>
   collect()
 
-early_download <- tbl(
-  clu7_early_years, 
-  in_schema(sql("eymi"), "tbl_active_providers_31Dec2024")
-) |> 
-  collect() |>  
-  filter(`LA Name` != "Not Recorded") |>
-  group_by(`LA Name`, `Provision Type`) |> 
-  summarize(
-    number_of_providers = n(),  
-    .groups = "drop" 
-  )
-
-early_download <- early_download %>% rename(
-  local_authority = `LA Name`
-)
-
+early_download <-
+    tbl(
+    clu7_early_years, 
+    in_schema(sql("eymi"), "tbl_active_providers_31Dec2024")
+    ) |>
+    select(
+        `Provision Type`,
+        `LA Name`
+    ) |>
+    filter(`LA Name` != "Not Recorded") |>
+    collect() |>  
+    group_by(`LA Name`, `Provision Type`) |> 
+    summarize(
+        total_places = n(),  
+        .groups = "drop" 
+    ) |>
+    rename(
+        provision_type = `Provision Type`,
+        local_authority = `LA Name`
+    )
 ```
 
 ```{r}
@@ -949,7 +960,7 @@ early_years_providers_row_result <- check_row_numbers(area_early, number_early_y
 
 early_years_providers_blank_result <- check_no_nulls(area_early, "~all")
 
-early_years_providers_data_match <- check_data_tables_match(area_early, early_download, "local_authority")
+early_years_providers_data_match <- check_data_tables_match(area_early, early_download, c("local_authority", "provision_type"))
 ```
 
 1. Does the number of records match the expected number of records?
