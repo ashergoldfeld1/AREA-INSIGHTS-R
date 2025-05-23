@@ -1,8 +1,5 @@
 #' Prepare and upload data for free school meals perceantages in local authorities and regions in England using the School Census data.
 
-setwd("R-data-preparation")
-source(".Rprofile")
-
 # 1. Load packages
 library(dplyr)
 library(readr)
@@ -14,7 +11,11 @@ library(janitor)
 options("scipen" = 10)
 
 # 2. Read in the data.
-fsm_data <- read_csv("./data/spc_pupils_fsm.csv") |>
+fsm_data <-
+    read_csv(unz(
+        "./data/school-pupils-and-their-characteristics_2023-24.zip",
+        "data/spc_pupils_fsm.csv"
+    )) |>
     filter(
         time_period == 202324,
         phase_type_grouping == "Total",
@@ -25,13 +26,21 @@ fsm_data <- read_csv("./data/spc_pupils_fsm.csv") |>
     ) |>
     select(geographic_level, country_code, country_name, region_code, region_name, new_la_code, fsm, headcount, percent_of_pupils)
 
-school_fsm <- read_csv("./data/spc_school_level_underlying_data.csv") |>
+school_fsm <-
+    read_csv(unz(
+        "./data/school-pupils-and-their-characteristics_2023-24.zip",
+        "supporting-files/spc_school_level_underlying_data.csv"
+    )) |>
     filter(
         time_period == 202324,
     ) |>
     transmute(
         code_urn = as.character(urn),
         # Some schools have values suppressed or not present. These are included as NA.
+        fsm_number_pupils = as.numeric(case_when(
+            `Number of pupils (used for FSM calculation in Performance Tables)` == "z" ~ NA,
+            TRUE ~ `Number of pupils (used for FSM calculation in Performance Tables)`
+        )),
         fsm_percent = as.numeric(case_when(
             `% of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
             TRUE ~ `% of pupils known to be eligible for free school meals (Performance Tables)`
@@ -46,9 +55,11 @@ la_fsm <- fsm_data |>
     ) |>
     select(
         code_urn = new_la_code,
-        fsm_percent = percent_of_pupils
+        fsm_number_pupils = headcount,
+        fsm_percent = percent_of_pupils,
     )
 if (nrow(la_fsm) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
+if (any(is.na(la_fsm$fsm_number_pupils))) stop("Some LA(s) are missing FSM values: check the data.")
 if (any(is.na(la_fsm$fsm_percent))) stop("Some LA(s) are missing FSM values: check the data.")
 
 # 4. Get the regional-level data. Replace the codes for the North East and Yorkshire and The Humber regions to 'E12000099'. Then combine these values to get the percentage FSM for the Ofsted region.
@@ -67,9 +78,11 @@ region_fsm <- fsm_data |>
     )) |>
     group_by(code_urn) |>
     summarise(
+        fsm_number_pupils = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`),
         fsm_percent = round_half_up(sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100, 5)
     )
 if (nrow(region_fsm) != 8) stop("Number of regions is incorrect: check the data and filters.")
+if (any(is.na(region_fsm$fsm_number_pupils))) stop("Some region(s) are missing FSM values: check the data.")
 if (any(is.na(region_fsm$fsm_percent))) stop("Some region(s) are missing FSM values: check the data.")
 
 # 5. Grab the national-level data.
@@ -78,7 +91,11 @@ nation_fsm <- fsm_data |>
         geographic_level == "National",
         str_detect(fsm, "known")
     ) |>
-    select(code_urn = country_code, fsm_percent = percent_of_pupils)
+    select(
+        code_urn = country_code,
+        fsm_number_pupils = headcount,
+        fsm_percent = percent_of_pupils
+    )
 
 # 5. Append the two tables.
 fsm_table <- bind_rows(
@@ -87,8 +104,7 @@ fsm_table <- bind_rows(
     nation_fsm,
     school_fsm
 )
-# if (nrow(fsm_table) != 24,) stop("Number of rows in `fsm_table` is wrong: some LA(s) or regions(s) are missing.")
-# if (any(is.na(fsm_table$fsm_percent))) stop("Some LA(s) and/or regions(s) are missing FSM values: check the data.")
+
 
 # 6. Write the table to a CSV.
 write_excel_csv(fsm_table, file = "fsm_table.csv")
@@ -98,6 +114,6 @@ library(odbc)
 library(dbplyr)
 
 # Must set up and ODBC connection to 'daisy' server.
-daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
+ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
-dbWriteTable(daisy, "_fsm_percent", fsm_table, overwrite = TRUE)
+dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
