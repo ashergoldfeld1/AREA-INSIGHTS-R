@@ -228,7 +228,7 @@ The R code provides a direct upload option to the area insights database. If nee
 10. Make sure 'Run immediately' is checked and click Next.
 11. Check through the actions to be performed then click 'Finish'. This will run the import and give you any errors or messages. Check the table has the correct data.
 
-# `prepapre_health-index_scores.R`: health index for country, region and local authorities
+# `prepare_health-index_scores.R`: health index for country, region and local authorities
 
 ## Introduction
 
