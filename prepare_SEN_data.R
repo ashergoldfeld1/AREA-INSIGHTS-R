@@ -37,8 +37,8 @@ sen_data <-
     ) |>
     group_by(code_urn) |>
     summarise(
-      sen_support_number = sum(sen_support),
-      sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
+      sen_support_number = sum(sen_support, ehc_plan),
+      sen_support_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
       ehc_plan_number = sum(ehc_plan),
       ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
     ) |>
