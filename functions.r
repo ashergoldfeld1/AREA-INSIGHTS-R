@@ -58,11 +58,25 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
     #' Returns:
     #'   A list with the same lengths as columns. This will show whether the columns match
     #'   or provide information about where they don't.
+    require(dplyr)
+    require(purrr)
+    column_match <- colnames(area_insights_table) %in% colnames(source_table)
+    missing_columns <- colnames(area_insights_table)[!column_match]
+    if (!all(column_match)){
+        stop("Column names do not match. '", paste(missing_columns, collapse = ", "), "' is/are not in area_insights_table")
+    }
+
     join_table <- full_join(
         area_insights_table,
         source_table,
         by = id_col,
         suffix = c(".ai", ".source")
+    )
+
+    any_nas <- any(sapply(join_table, is.na))
+    any_nulls <- any(sapply(join_table, is.null))
+    if (any_nas | any_nulls) warning(
+        "There are NAs or NULLs in this data. These will generate a fail and will need to be checked manually."
     )
 
     results <- map(
@@ -75,7 +89,11 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
             if (columns$ai %in% colnames(join_table)) {
                 results <- join_table |>
                     select(any_of(c(id_col)), !!sym(columns$ai), !!sym(columns$source)) |>
-                    filter(!!sym(columns$ai) != !!sym(columns$source))
+                    filter(
+                        !!sym(columns$ai) != !!sym(columns$source) |
+                            is.na(!!sym(columns$ai)) |
+                            is.null(!!sym(columns$ai))
+                    )
             } else {
                 results <- data.frame()
             }
