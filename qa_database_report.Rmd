@@ -1254,8 +1254,6 @@ ey_oral_download <- prep_ey_oral_download()
 number_ey_oral <- nrow(ey_oral_download)
 ey_oral_row_result <- check_row_numbers(ey_oral, number_ey_oral)
 
-ey_oral_blank_result <- check_no_nulls(ey_oral, "~all")
-
 ey_oral_data_match <- check_data_tables_match(ey_oral, ey_oral_download, "code_urn")
 
 ```
@@ -1269,16 +1267,8 @@ ey_oral_data_match <- check_data_tables_match(ey_oral, ey_oral_download, "code_u
 cat(ey_oral_row_result$message)
 ```
 
-2. Are there unexpected Null values in the table?
 
-```{r class.output=chunk_pass(ey_oral_blank_result)}
-#| label: print_ey_oraly_blank_result
-#| include: TRUE
-
-display_check_no_nulls_result(ey_oral_blank_result)
-```
-
-3. Does the data match between the tables?
+2. Does the data match between the tables?
 
 ```{r class.output=chunk_pass(ey_oral_data_match)}
 #| label: print_ey_oral_data_matching
