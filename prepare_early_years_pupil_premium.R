@@ -26,7 +26,7 @@ eypp_data <- read_csv("./data/3_early_years_provision_disadvantaged_children_201
     across(number_children, as.numeric)
   ) |>
   mutate(code_urn = case_when(
-    code_urn %in% c("E10000023") ~ "E47000012",
+    code_urn %in% c("E10000023") ~ "E06000065",
     code_urn %in% c("E10000027") ~ "E06000066",
     TRUE ~ code_urn
   ))
