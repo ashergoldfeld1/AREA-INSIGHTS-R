@@ -53,7 +53,7 @@ eypp_data_join <-
     percentage_pp
   )
 
-# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_pupil_premium], or go to step 8.
+# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_early_years_pupil_premium], or go to step 8.
 write_csv(eypp_data_join, file = "output/early_years_pupil_premium.csv")
 
 # write to database
