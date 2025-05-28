@@ -8,7 +8,7 @@ library(janitor)
 
 n_msoa <- 6856
 n_la <- 153
-n_region <- 9
+n_region <- 8
 
 # 2. Read the data.
 sen_data <-
