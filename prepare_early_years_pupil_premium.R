@@ -34,7 +34,7 @@ eypp_data <- read_csv("./data/3_early_years_provision_disadvantaged_children_201
 ey_pop <-
   tbl(
     ai_db,
-    I("dbo._ey_populations")
+    I("dbo._area_populations")
   ) |>
   collect()
 
