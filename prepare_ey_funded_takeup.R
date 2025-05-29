@@ -108,7 +108,7 @@ if (nrow(final_df) != n_count) stop("Number of rows is incorrect.")
 
 
 # Write the data to a CSV file
-write_csv(final_df, file = "output/ey_funded_takeup")
+write_csv(final_df, file = "output/ey_funded_takeup.csv")
 
 # Write the table directly to the database
 ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
