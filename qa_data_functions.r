@@ -434,3 +434,95 @@ prep_ey_oral_download <- function(oral_data) {
     # join tables together
     oral_data <- rbind(oral_data_regional,oral_data_la)
 }
+
+
+
+prep_ey_lookedafter_download <- function(lookedafter_ey_data) {
+    #' Filters the DfEs looked after data for EY. It also combines
+    #' NE and Y&H regions into one.
+    #' Joins with _ey_populations table to get population percentages
+    #'
+    #' Args:
+    #'   lookedafter_ey_data: (data.frame) the data from  `la_cla_on_31_march_by_characteristics.csv` file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, age group (Under 1 and 1 to 4 years) and count and percentages.
+    
+    # data path to file
+    data_path <- "./data/la_cla_on_31_march_by_characteristics.csv"
+
+
+    # get populations data from staging database
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+
+    ey_populations_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_area_populations")
+        ) |>
+            collect()
+
+    # import data sheet
+    lookedafter_ey_data <-
+    read_csv(
+        data_path,
+        col_types = cols(
+            number = col_character()
+        )
+    ) %>%
+    filter(
+        time_period == 2024,
+        cla_group == "Age group",
+        characteristic %in% c("Under 1 year", "1 to 4 years"),
+        !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London"))
+    ) %>%
+    mutate(number = as.character(number),
+            number = ifelse(!grepl("^[0-9.]+$", number), -999, number),  # Replace non-numeric with -999 flag
+            number = as.numeric(number),
+        code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+        ),
+        code_urn = case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ code_urn
+        )
+    ) |>
+    group_by(code_urn, characteristic) |>
+    summarise(across(c(number),sum),
+                .groups = 'drop'
+    ) |>
+    filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021")) %>%
+    select(code_urn, characteristic, number)
+    
+
+
+    # joined with the population estimates
+    lookedafter_ey_data_joined <- left_join(
+        lookedafter_ey_data,
+        ey_populations_data,
+        by = c("code_urn" = "area_code")
+        ) 
+        
+    # do some manipulation to get the population percent
+    # percent is number cla of age group / total population of age group
+    final_df <- lookedafter_ey_data_joined %>%
+    mutate(
+        pupil_percent = ifelse(
+        number == -999,
+        -999,  # Leave as -999 if the number -999 (suppressed)
+        ifelse(
+            characteristic == "Under 1 year",
+            (number / age_0_population) * 100, # if under 1 then just age 0 population
+            (number / (age_1_population + age_2_population + age_3_population + age_4_population)) * 100) # if 1 to 4 then sum
+        )
+        ) %>%
+        rename(age_group = characteristic) %>%
+        select(code_urn, age_group, number, pupil_percent)
+}
