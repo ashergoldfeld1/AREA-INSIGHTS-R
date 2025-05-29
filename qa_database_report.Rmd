@@ -295,7 +295,17 @@ datamart_table <- tbl(
     ) |>
     collect() |>
     mutate(
-        sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form")
+        sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form"),
+        combined_academy_trust_uid = case_when(
+            !is.na(multi_academy_trust_uid) ~ multi_academy_trust_uid,
+            !is.na(single_academy_trust_uid) ~ single_academy_trust_uid,
+            TRUE ~ "0"
+        ),
+        combined_academy_trust_name = case_when(
+            !is.na(multi_academy_trust_name) ~ multi_academy_trust_name,
+            !is.na(single_academy_trust_name) ~ single_academy_trust_name,
+            TRUE ~ "0"
+        )
     )
 
 postcode_table <- tbl(
@@ -932,8 +942,8 @@ area_early <- tbl(
 
 early_download <-
     tbl(
-    clu7_early_years, 
-    in_schema(sql("eymi"), "tbl_active_providers_31Dec2024")
+        clu7_early_years, 
+        in_schema(sql("eymi"), "tbl_active_providers_31Dec2024")
     ) |>
     select(
         `Provision Type`,
@@ -950,18 +960,39 @@ early_download <-
         provision_type = `Provision Type`,
         local_authority = `LA Name`
     )
+
+la_codes <-
+    tbl(
+        daisy_area_insights,
+        I("dbo._local_authority_codes_lookup")
+    ) |>
+    select(la_name, ons_code) |>
+    collect()
+
+ey_mi <-
+    left_join(
+        early_download,
+        la_codes,
+        by = c("local_authority" = "la_name")
+    ) |>
+    rename(code_urn = ons_code)
 ```
 
 ```{r}
 #| label: early_years_providers_checks
 
-number_early_years_providers <- nrow(early_download)
+number_early_years_providers <- nrow(ey_mi)
 
 early_years_providers_row_result <- check_row_numbers(area_early, number_early_years_providers)
 
 early_years_providers_blank_result <- check_no_nulls(area_early, "~all")
 
-early_years_providers_data_match <- check_data_tables_match(area_early, early_download, c("local_authority", "provision_type"))
+early_years_providers_data_match <-
+    check_data_tables_match(
+        area_early,
+        ey_mi,
+        c("local_authority", "provision_type")
+    )
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1003,12 +1034,13 @@ area_FES <- tbl(
 ) |>
   collect()
 
-write_csv(area_FES, file= "output/area_FES.csv")
+# write_csv(area_FES, file= "output/area_FES.csv")
 
 FES_download <- tbl(
   clu7_FES,
   in_schema(sql("wme"), "vw_FES_External_MI_SON_latest")
 ) |>
+    select(`Local authority`, `Provider Group`) |>
   collect() |>
   filter(!is.na(`Local authority`) & !`Local authority` %in% c( "Caerphilly", "Cardiff", "Carmarthenshire", "Conwy", 
     "City of Glasgow", "Fife", "Belfast", "Neath Port Talbot", 
@@ -1017,27 +1049,37 @@ FES_download <- tbl(
   )) |> 
   group_by(`Local authority`, `Provider Group`) |>
   summarize(
-    number_of_providers = n(),
+    Number_of_providers = n(),
     .groups = "drop"
+  ) |>
+  rename(
+    local_authority = `Local authority`,
+    provider_group = `Provider Group`
   )
 
-write_csv(FES_download, file="output/FES_download.csv")
-
-FES_download <- FES_download %>% rename(
-  local_authority = `Local authority`
-)
+fes_mi <-
+    left_join(
+        FES_download,
+        la_codes,
+        by = c("local_authority" = "la_name")
+    ) |>
+    rename(code_urn = ons_code)
 ```
 
 ```{r}
 #| label: FES_providers_checks
 
-number_FES_providers <- nrow(FES_download)
+number_FES_providers <- nrow(fes_mi)
 
 FES_providers_row_result <- check_row_numbers(area_FES, number_FES_providers)
 
 FES_providers_blank_result <- check_no_nulls(area_FES, "~all")
 
-FES_providers_data_match <- check_data_tables_match(area_FES, FES_download, "local_authority")
+FES_providers_data_match <- check_data_tables_match(
+    area_FES,
+    fes_mi,
+    c("local_authority", "provider_group")
+)
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1134,7 +1176,7 @@ ey_populations_data <-
         collect()
 
 populations_download <-
-    read_csv("output/ey_population.csv")
+    read_csv("output/young_population.csv")
 ```
 
 ```{r}
