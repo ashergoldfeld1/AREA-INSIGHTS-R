@@ -478,7 +478,7 @@ display_table_mismatches(health_index_data_match)
 
 area_populations_data <-
     tbl(
-        daisy_area_insights,
+        daisy_area_insights_staging,
         in_schema(sql("dbo"), "_area_populations")
     ) |>
         collect()
@@ -535,7 +535,7 @@ You don't need to extract the files from the ZIP file.
 
 ```{r}
 fsm_percent <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_fsm_percent")
 ) |>
     collect()
@@ -614,7 +614,7 @@ You don't need to extract the files from the ZIP file.
 #| label: load_eal_data
 eal_data <-
     tbl(
-        daisy_area_insights,
+        daisy_area_insights_staging,
         in_schema(sql("dbo"), "_eal_percent")
     ) |>
     collect()
@@ -674,7 +674,7 @@ You don't need to extract the files from the ZIP file.
 ```{r}
 #| label: load_sen_data
 sen_data <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_sen_percent")
 ) |>
     collect()
@@ -810,7 +810,7 @@ You don't need to extract the files from the ZIP file.
 ```{r}
 #| label: load_lookedafter_data
 lookedafter_data <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_lookedafter_percent")
 ) |>
     collect()

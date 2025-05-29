@@ -21,9 +21,9 @@ sen_data <-
     mutate(
       code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
+        region_code %in% c("E12000003", "E12000001") ~ "E12000099",
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
-        region_code %in% c("E12000003", "E12000001") ~ "E12000099",
       ),
       across(
         c("total_pupils", "sen_support", "ehc_plan", "sen_support_percent", "ehc_plan_percent"),
