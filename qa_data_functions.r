@@ -25,11 +25,12 @@ prep_eal_download <- function(eal_data_dfe) {
         ) |>
         pivot_wider(
             names_from = language,
-            values_from = percent_of_pupils
+            values_from = c(headcount, percent_of_pupils)
         ) |>
         select(
             code_urn = new_la_code,
-            eal_percent = `Known or believed to be other than English`
+            eal_number = `headcount_Known or believed to be other than English`,
+            eal_percent = `percent_of_pupils_Known or believed to be other than English`
         )
 
     eal_nat <-
@@ -40,11 +41,12 @@ prep_eal_download <- function(eal_data_dfe) {
         ) |>
         pivot_wider(
             names_from = language,
-            values_from = percent_of_pupils
+            values_from = c(headcount, percent_of_pupils)
         ) |>
         select(
             code_urn = country_code,
-            eal_percent = `Known or believed to be other than English`
+            eal_number = `headcount_Known or believed to be other than English`,
+            eal_percent = `percent_of_pupils_Known or believed to be other than English`
         )
 
     eal_reg <-
@@ -65,6 +67,7 @@ prep_eal_download <- function(eal_data_dfe) {
         ) |>
         group_by(code_urn) |>
         summarise(
+            eal_number = sum(`Known or believed to be other than English`),
             eal_percent = round_half_up(sum(`Known or believed to be other than English`) / sum(`Total`) * 100, 5)
         )
 
@@ -105,8 +108,9 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         ) |>
         select(
             code_urn = new_la_code,
+            fsm_number_pupils = headcount,
             fsm_percent = percent_of_pupils
-        )
+            )
 
     fsm_nat <-
         fsm_download |>
@@ -117,6 +121,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         ) |>
         select(
             code_urn = country_code,
+            fsm_number_pupils = headcount,
             fsm_percent = percent_of_pupils
         )
 
@@ -138,6 +143,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         ) |>
         group_by(code_urn) |>
         summarise(
+            fsm_number_pupils = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`),
             fsm_percent = round_half_up(sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100, 5)
         )
 
@@ -164,10 +170,13 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
         transmute(
             code_urn = as.character(urn),
             # Some schools have values suppressed or not present. These are included as NA.
+            fsm_number_pupils = as.numeric(case_when(
+                `number of pupils known to be eligible for free school meals` == "z" ~ NA,
+                TRUE ~ `number of pupils known to be eligible for free school meals`)),
             fsm_percent = as.numeric(case_when(
                 `% of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
                 TRUE ~ `% of pupils known to be eligible for free school meals (Performance Tables)`
-            ))
+		    ))
         )
 }
 
@@ -191,21 +200,29 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     mutate(
       code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
+        region_code %in% c("E12000003", "E12000001") ~ "E12000099",
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
       ),
-      code_urn = case_when(
-        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-        TRUE ~ code_urn
+      across(
+        c("total_pupils", "sen_support", "ehc_plan", "sen_support_percent", "ehc_plan_percent"),
+        \(x) {
+          as.integer(case_when(
+            x %in% c("x", "z") ~ NA,
+            TRUE ~ x
+          ))
+        }
       )
     ) |>
     group_by(code_urn) |>
     summarise(
-      sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
+      sen_support_number = sum(sen_support, ehc_plan),
+      ehc_plan_number = sum(ehc_plan),  
+      sen_support_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
       ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
     ) |>
     select(
-      code_urn, sen_support_percent, ehc_plan_percent
+      code_urn, sen_support_number, ehc_plan_number, sen_support_percent, ehc_plan_percent
     ) |>
     filter(!code_urn %in% c("E12000003", "E12000001"))
 }
@@ -278,12 +295,13 @@ prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
       )
     ) |>
     group_by(code_urn) |>
-    summarise(
-      rate_per_10000 = round_half_up(sum(number) / sum(population_estimate) * 10000, 0),
-    ) |>
-    select(
-      code_urn, rate_per_10000
-    ) |>
+	summarise(
+		cla_number = sum(number),
+		rate_per_10000 = round_half_up(sum(number) / sum(population_estimate) * 10000, 0),
+	) |>
+	select(
+		code_urn, cla_number, rate_per_10000
+	) |>
     filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021"))
 }
 
