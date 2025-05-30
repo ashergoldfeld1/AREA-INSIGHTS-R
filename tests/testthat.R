@@ -1,3 +1,3 @@
 library(testthat)
 
-test_check("AREA-INSIGHTS-R")
+test_dir("./tests/testthat")

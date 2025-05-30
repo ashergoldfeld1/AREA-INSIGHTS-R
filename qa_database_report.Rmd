@@ -991,7 +991,7 @@ early_years_providers_data_match <-
     check_data_tables_match(
         area_early,
         ey_mi,
-        c("local_authority", "provision_type")
+        c("code_urn", "local_authority", "provision_type")
     )
 ```
 
@@ -1033,8 +1033,6 @@ area_FES <- tbl(
   in_schema(sql("dbo"), "_FES_providers")
 ) |>
   collect()
-
-# write_csv(area_FES, file= "output/area_FES.csv")
 
 FES_download <- tbl(
   clu7_FES,
@@ -1078,7 +1076,7 @@ FES_providers_blank_result <- check_no_nulls(area_FES, "~all")
 FES_providers_data_match <- check_data_tables_match(
     area_FES,
     fes_mi,
-    c("local_authority", "provider_group")
+    c("code_urn", "local_authority", "provider_group")
 )
 ```
 

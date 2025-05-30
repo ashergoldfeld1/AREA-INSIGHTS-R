@@ -18,8 +18,8 @@ ai_data_NA <- data.frame(
 
 source_data_col_mismatch <- data.frame(
     join_col = c("A", "B", "C", "D"),
-    colC = c(1, 1, NA, 2),
-    colB = c("A", "B", "B", "C")
+    colB = c("A", "B", "B", "C"),
+    colC = c(1, 1, NA, 2)
 )
 
 
@@ -66,7 +66,7 @@ test_that(
 test_that(
     "Warning with NULL/NA values",
     {
-        results <- check_data_tables_match(ai_data_NA, ai_data_NA, "join_col")
+        expect_warning(results <- check_data_tables_match(ai_data_NA, ai_data_NA, "join_col"))
         expect_false(results$pass)
         expect_equal(
             results$results[[2]]$table,
@@ -76,7 +76,6 @@ test_that(
                 colA.source = NA_real_
             )
         )
-        expect_warning(check_data_tables_match(ai_data_NA, ai_data_NA, "join_col"))
     }
 )
 

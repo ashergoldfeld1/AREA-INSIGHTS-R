@@ -60,10 +60,18 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
     #'   or provide information about where they don't.
     require(dplyr)
     require(purrr)
-    column_match <- colnames(area_insights_table) %in% colnames(source_table)
-    missing_columns <- colnames(area_insights_table)[!column_match]
-    if (!all(column_match)){
-        stop("Column names do not match. '", paste(missing_columns, collapse = ", "), "' is/are not in area_insights_table")
+    column_match_in_ai <- colnames(area_insights_table) %in% colnames(source_table)
+    missing_columns_in_ai <- colnames(area_insights_table)[!column_match_in_ai]
+    column_match_in_source <- colnames(source_table) %in% colnames(area_insights_table)
+    missing_columns_in_source <- colnames(source_table)[!column_match_in_source]
+    missing_columns_in_source
+    if (!all(column_match_in_ai) | !all(column_match_in_source)){
+        stop(
+            "Column names do not match.\n    '",
+            paste(missing_columns_in_source, collapse = ", "),
+            "' is/are not in area insights table.\n    '",
+            paste(missing_columns_in_ai, collapse = ", "),
+            "' is/are not in the source table.")
     }
 
     join_table <- full_join(
