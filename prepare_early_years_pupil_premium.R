@@ -10,7 +10,10 @@ library(readr)
 
 ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
-eypp_data <- read_csv("./data/3_early_years_provision_disadvantaged_children_2018_2024.csv") |>
+eypp_data <- read_csv(unz(
+  "data/education-provision-children-under-5_2024.zip",
+  "data/3_early_years_provision_disadvantaged_children_2018_2024.csv"
+)) |>
   filter(
     time_period == "2024",
     geographic_level == "Local authority",

@@ -467,7 +467,7 @@ prep_ey_lookedafter_download <- function(lookedafter_ey_data) {
     #'   A data.frame with the area codes, age group (Under 1 and 1 to 4 years) and count and percentages.
     
     # data path to file
-    data_path <- "./data/la_cla_on_31_march_by_characteristics.csv"
+    data_path <- unz("./data/children-looked-after-in-england-including-adoptions_2024.zip","data/la_cla_on_31_march_by_characteristics.csv")
 
 
     # get populations data from staging database
@@ -559,7 +559,7 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data) {
     #'  
     
     # url for the data from GOV.UK 
-    data_path <- "./data/1_early_years_provision_children_registered_2018_2024.csv"
+    data_path <- unz("./data/education-provision-children-under-5_2024.zip", "data/1_early_years_provision_children_registered_2018_2024.csv")
 
     # Read the data.
     ey_funded_takeup_data <-
