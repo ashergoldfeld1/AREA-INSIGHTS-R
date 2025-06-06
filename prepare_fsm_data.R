@@ -34,12 +34,11 @@ school_fsm <-
     filter(
         time_period == 202324,
     ) |>
-    transmute(
         code_urn = as.character(urn),
         # Some schools have values suppressed or not present. These are included as NA.
         fsm_number_pupils = as.numeric(case_when(
-            `Number of pupils (used for FSM calculation in Performance Tables)` == "z" ~ NA,
-            TRUE ~ `Number of pupils (used for FSM calculation in Performance Tables)`
+            `number of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
+            TRUE ~ `number of pupils known to be eligible for free school meals (Performance Tables)`
         )),
         fsm_percent = as.numeric(case_when(
             `% of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
