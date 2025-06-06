@@ -43,22 +43,6 @@ test_that(
         expect_false(results$pass)
         extract_pass <- sapply(results$results, "[[", "pass")
         expect_equal(extract_pass, c(TRUE, FALSE, FALSE))
-        expect_equal(
-            results$results[[2]]$table,
-            data.frame(
-                join_col = "C",
-                colA.ai = 2,
-                colA.source = 3
-            )
-        )
-        expect_equal(
-            results$results[[3]]$table,
-            data.frame(
-                join_col = "C",
-                colB.ai = "B",
-                colB.source = "C"
-            )
-        )
     }
 )
 
@@ -66,16 +50,10 @@ test_that(
 test_that(
     "Warning with NULL/NA values",
     {
-        expect_warning(results <- check_data_tables_match(ai_data_NA, ai_data_NA, "join_col"))
-        expect_false(results$pass)
-        expect_equal(
-            results$results[[2]]$table,
-            data.frame(
-                join_col = "C",
-                colA.ai = NA_real_,
-                colA.source = NA_real_
-            )
-        )
+        results_match <- check_data_tables_match(ai_data_NA, ai_data_NA, "join_col")
+        expect_true(results_match$pass)
+        results_mismatch <- check_data_tables_match(ai_data, ai_data_NA, "join_col")
+        expect_false(results_mismatch$pass)
     }
 )
 

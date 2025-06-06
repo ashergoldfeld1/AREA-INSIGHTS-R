@@ -64,7 +64,7 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
     missing_columns_in_ai <- colnames(area_insights_table)[!column_match_in_ai]
     column_match_in_source <- colnames(source_table) %in% colnames(area_insights_table)
     missing_columns_in_source <- colnames(source_table)[!column_match_in_source]
-    missing_columns_in_source
+    
     if (!all(column_match_in_ai) | !all(column_match_in_source)){
         stop(
             "Column names do not match.\n    '",
@@ -81,12 +81,6 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
         suffix = c(".ai", ".source")
     )
 
-    any_nas <- any(sapply(join_table, is.na))
-    any_nulls <- any(sapply(join_table, is.null))
-    if (any_nas | any_nulls) warning(
-        "There are NAs or NULLs in this data. These will generate a fail and will need to be checked manually."
-    )
-
     results <- map(
         colnames(area_insights_table),
         function(.x) {
@@ -96,12 +90,23 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
             )
             if (columns$ai %in% colnames(join_table)) {
                 results <- join_table |>
-                    select(any_of(c(id_col)), !!sym(columns$ai), !!sym(columns$source)) |>
-                    filter(
-                        !!sym(columns$ai) != !!sym(columns$source) |
-                            is.na(!!sym(columns$ai)) |
-                            is.null(!!sym(columns$ai))
-                    )
+                    select(any_of(id_col), !!sym(columns$ai), !!sym(columns$source)) |>
+                    rowwise() |>
+                    mutate(
+                        across(
+                            !!sym(columns$ai),
+                            function(x) {
+                                any(
+                                    x != !!sym(columns$source),
+                                    is.na(x) != is.na(!!sym(columns$source)),
+                                    is.null(x) != is.null(!!sym(columns$source))
+                                )
+                            },
+                            .names = "{.col}_match"
+                        )
+                    ) |>
+                    filter(if_any(ends_with("_match"))) |>
+                    select(!ends_with("_match"))
             } else {
                 results <- data.frame()
             }
