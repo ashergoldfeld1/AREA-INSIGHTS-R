@@ -7,7 +7,7 @@
 
 
 # 1. Load required packages
-use("dplyr", c("select", "mutate", "filter", "bind_rows"))
+use("dplyr", c("select", "mutate", "filter", "bind_rows", "case_when"))
 use("readxl", "read_excel")
 use("readr", "write_excel_csv")
 use("odbc", "odbc")
@@ -29,7 +29,12 @@ health_index_data <-
   ) |>
   dplyr::mutate(
     area_name = ifelse(area_name == "ENGLAND", "England", area_name)
-  )
+  ) |>
+  dplyr::mutate(area_code = case_when(
+    area_code %in% c("E10000023") ~ "E06000065",
+    area_code %in% c("E10000027") ~ "E06000066",
+    TRUE ~ area_code
+  ))
 
 # Check for missing values
 if (any(is.na(health_index_data))) stop("The health index data has NAs: check the source data file.")
