@@ -265,10 +265,11 @@ schools_context_data <- tbl(
 ) |>
     collect()
 
-datamart_table <- tbl(
-    clu7_datamart_schools,
-    in_schema(sql("wme"), "vw_SFS_Monthly_SON_Latest")
-) |>
+datamart_table <-
+    tbl(
+        clu7_datamart_schools,
+        in_schema(sql("wme"), "vw_SFS_Monthly_SON_Latest")
+    ) |>
     select(
         urn = URN,
         ofsted_phase = `Ofsted phase`,
@@ -305,6 +306,19 @@ datamart_table <- tbl(
             !is.na(multi_academy_trust_name) ~ multi_academy_trust_name,
             !is.na(single_academy_trust_name) ~ single_academy_trust_name,
             TRUE ~ "0"
+        ),
+        across(
+            c(
+                address_line_2, address_line_3, town, county,
+                single_academy_trust_uid, single_academy_trust_name,
+                multi_academy_trust_uid, multi_academy_trust_name
+            ),
+            \(x) {
+                case_when(
+                    is.na(x) ~ "0",
+                    TRUE ~ x
+                )
+            }
         )
     )
 
@@ -318,9 +332,6 @@ postcode_table <- tbl(
         latitude,
         longitude = longditude
     ) |>
-    # filter(
-    #     postcode %in% unique(schools_context_data$postcode)
-    # ) |>
     collect()
 
 postcode_table <- postcode_table |>
@@ -329,10 +340,12 @@ postcode_table <- postcode_table |>
         !is.null(latitude)
     )
 
-fsm_table <- tbl(
-    daisy_area_insights,
-    in_schema(sql("dbo"), "_fsm_percent") 
-) |>
+fsm_table <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_fsm_percent") 
+    ) |>
+    select(-fsm_number_pupils) |>
     collect()
 
 source_tables_joined <-
@@ -367,6 +380,9 @@ schools_context_data_match <-
 
 cat(schools_context_row_result$message)
 ```
+
+
+NB We know of 10 schools that don't have postcodes in our database that won't match.
 
 2. Are there unexpected Null values in the table?
 
@@ -898,7 +914,10 @@ idaci_download <- read_csv("output/idaci_score.csv")
 number_idaci_score <- nrow(idaci_download)
 idaci_score_row_result <- check_row_numbers(area_idaci, number_idaci_score)
 
-idaci_score_blank_result <- check_no_nulls(area_idaci, "~all")
+# filter only LAs as they have data currently
+idaci_score_blank_result <- area_idaci |>
+    filter(str_detect(code_urn, "^E0[689]|^E10")) |>
+    check_no_nulls("~all")
 
 idaci_score_data_match <- check_data_tables_match(area_idaci, idaci_download, "code_urn")
 ```
