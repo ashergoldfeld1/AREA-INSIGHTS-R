@@ -710,14 +710,7 @@ sen_data <- tbl(
 
 area_sen <-
     read_csv(
-        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv"),
-        col_types = list(
-            total_pupils = col_integer(),
-          sen_support = col_integer(),
-          ehc_plan = col_integer(),
-          sen_support_percent = col_number(),
-          ehc_plan_percent = col_number()
-        )
+        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv")
     ) |>
     prep_sen_area_download()
 ```
@@ -731,7 +724,7 @@ sen_percent_row_result <- check_row_numbers(sen_data, number_sen_percent)
 
 sen_percent_blank_result <- check_no_nulls(sen_data, "~all")
 
-sen_percent_data_match <- check_data_tables_match(sen_data, area_sen, "code_urn")
+sen_percent_data_match <- check_data_tables_match(sen_data, area_sen, c("code_urn", "phase_type_grouping"))
 ```
 
 1. Does the number of records match the expected number of records?
