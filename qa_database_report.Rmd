@@ -265,10 +265,11 @@ schools_context_data <- tbl(
 ) |>
     collect()
 
-datamart_table <- tbl(
-    clu7_datamart_schools,
-    in_schema(sql("wme"), "vw_SFS_Monthly_SON_Latest")
-) |>
+datamart_table <-
+    tbl(
+        clu7_datamart_schools,
+        in_schema(sql("wme"), "vw_SFS_Monthly_SON_Latest")
+    ) |>
     select(
         urn = URN,
         ofsted_phase = `Ofsted phase`,
@@ -295,7 +296,30 @@ datamart_table <- tbl(
     ) |>
     collect() |>
     mutate(
-        sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form")
+        sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form"),
+        combined_academy_trust_uid = case_when(
+            !is.na(multi_academy_trust_uid) ~ multi_academy_trust_uid,
+            !is.na(single_academy_trust_uid) ~ single_academy_trust_uid,
+            TRUE ~ "0"
+        ),
+        combined_academy_trust_name = case_when(
+            !is.na(multi_academy_trust_name) ~ multi_academy_trust_name,
+            !is.na(single_academy_trust_name) ~ single_academy_trust_name,
+            TRUE ~ "0"
+        ),
+        across(
+            c(
+                address_line_2, address_line_3, town, county,
+                single_academy_trust_uid, single_academy_trust_name,
+                multi_academy_trust_uid, multi_academy_trust_name
+            ),
+            \(x) {
+                case_when(
+                    is.na(x) ~ "0",
+                    TRUE ~ x
+                )
+            }
+        )
     )
 
 postcode_table <- tbl(
@@ -308,9 +332,6 @@ postcode_table <- tbl(
         latitude,
         longitude = longditude
     ) |>
-    # filter(
-    #     postcode %in% unique(schools_context_data$postcode)
-    # ) |>
     collect()
 
 postcode_table <- postcode_table |>
@@ -319,10 +340,12 @@ postcode_table <- postcode_table |>
         !is.null(latitude)
     )
 
-fsm_table <- tbl(
-    daisy_area_insights,
-    in_schema(sql("dbo"), "_fsm_percent") 
-) |>
+fsm_table <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_fsm_percent") 
+    ) |>
+    select(-fsm_number_pupils) |>
     collect()
 
 source_tables_joined <-
@@ -357,6 +380,9 @@ schools_context_data_match <-
 
 cat(schools_context_row_result$message)
 ```
+
+
+NB We know of 10 schools that don't have postcodes in our database that won't match.
 
 2. Are there unexpected Null values in the table?
 
@@ -888,7 +914,10 @@ idaci_download <- read_csv("output/idaci_score.csv")
 number_idaci_score <- nrow(idaci_download)
 idaci_score_row_result <- check_row_numbers(area_idaci, number_idaci_score)
 
-idaci_score_blank_result <- check_no_nulls(area_idaci, "~all")
+# filter only LAs as they have data currently
+idaci_score_blank_result <- area_idaci |>
+    filter(str_detect(code_urn, "^E0[689]|^E10")) |>
+    check_no_nulls("~all")
 
 idaci_score_data_match <- check_data_tables_match(area_idaci, idaci_download, "code_urn")
 ```
@@ -932,8 +961,8 @@ area_early <- tbl(
 
 early_download <-
     tbl(
-    clu7_early_years, 
-    in_schema(sql("eymi"), "tbl_active_providers_31Dec2024")
+        clu7_early_years, 
+        in_schema(sql("eymi"), "tbl_active_providers_31Dec2024")
     ) |>
     select(
         `Provision Type`,
@@ -950,18 +979,39 @@ early_download <-
         provision_type = `Provision Type`,
         local_authority = `LA Name`
     )
+
+la_codes <-
+    tbl(
+        daisy_area_insights,
+        I("dbo._local_authority_codes_lookup")
+    ) |>
+    select(la_name, ons_code) |>
+    collect()
+
+ey_mi <-
+    left_join(
+        early_download,
+        la_codes,
+        by = c("local_authority" = "la_name")
+    ) |>
+    rename(code_urn = ons_code)
 ```
 
 ```{r}
 #| label: early_years_providers_checks
 
-number_early_years_providers <- nrow(early_download)
+number_early_years_providers <- nrow(ey_mi)
 
 early_years_providers_row_result <- check_row_numbers(area_early, number_early_years_providers)
 
 early_years_providers_blank_result <- check_no_nulls(area_early, "~all")
 
-early_years_providers_data_match <- check_data_tables_match(area_early, early_download, c("local_authority", "provision_type"))
+early_years_providers_data_match <-
+    check_data_tables_match(
+        area_early,
+        ey_mi,
+        c("code_urn", "local_authority", "provision_type")
+    )
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1003,12 +1053,11 @@ area_FES <- tbl(
 ) |>
   collect()
 
-write_csv(area_FES, file= "output/area_FES.csv")
-
 FES_download <- tbl(
   clu7_FES,
   in_schema(sql("wme"), "vw_FES_External_MI_SON_latest")
 ) |>
+    select(`Local authority`, `Provider Group`) |>
   collect() |>
   filter(!is.na(`Local authority`) & !`Local authority` %in% c( "Caerphilly", "Cardiff", "Carmarthenshire", "Conwy", 
     "City of Glasgow", "Fife", "Belfast", "Neath Port Talbot", 
@@ -1017,27 +1066,37 @@ FES_download <- tbl(
   )) |> 
   group_by(`Local authority`, `Provider Group`) |>
   summarize(
-    number_of_providers = n(),
+    Number_of_providers = n(),
     .groups = "drop"
+  ) |>
+  rename(
+    local_authority = `Local authority`,
+    provider_group = `Provider Group`
   )
 
-write_csv(FES_download, file="output/FES_download.csv")
-
-FES_download <- FES_download %>% rename(
-  local_authority = `Local authority`
-)
+fes_mi <-
+    left_join(
+        FES_download,
+        la_codes,
+        by = c("local_authority" = "la_name")
+    ) |>
+    rename(code_urn = ons_code)
 ```
 
 ```{r}
 #| label: FES_providers_checks
 
-number_FES_providers <- nrow(FES_download)
+number_FES_providers <- nrow(fes_mi)
 
 FES_providers_row_result <- check_row_numbers(area_FES, number_FES_providers)
 
 FES_providers_blank_result <- check_no_nulls(area_FES, "~all")
 
-FES_providers_data_match <- check_data_tables_match(area_FES, FES_download, "local_authority")
+FES_providers_data_match <- check_data_tables_match(
+    area_FES,
+    fes_mi,
+    c("code_urn", "local_authority", "provider_group")
+)
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1119,62 +1178,6 @@ display_check_no_nulls_result(pupil_premium_blank_result)
 
 display_table_mismatches(pupil_premium_data_match)
 ```
-
-
-# Table `[_ey_populations]`
-
-```{r}
-#| label: ey_populations-data
-
-ey_populations_data <-
-    tbl(
-        daisy_area_insights_staging,
-        in_schema(sql("dbo"), "_ey_populations")
-    ) |>
-        collect()
-
-populations_download <-
-    read_csv("output/ey_population.csv")
-```
-
-```{r}
-#| label: ey_populations-checks
-
-number_ey_populations <- nrow(populations_download)
-ey_populations_row_result <- check_row_numbers(ey_populations_data, number_ey_populations)
-
-ey_populations_blank_result <- check_no_nulls(ey_populations_data, "~all")
-
-ey_populations_data_match <- check_data_tables_match(ey_populations_data, populations_download, "area_code")
-```
-
-1. Does the number of records match the expected number of records?
-
-```{r class.output=chunk_pass(ey_populations_row_result)}
-#| label: print_ey_populations_row_result
-#| include: TRUE
-
-cat(ey_populations_row_result$message)
-```
-
-2. Are there unexpected Null values in the table?
-
-```{r class.output=chunk_pass(ey_populations_blank_result)}
-#| label: print_ey_populations_blank_result
-#| include: TRUE
-
-display_check_no_nulls_result(ey_populations_blank_result)
-```
-
-3. Does the data match between tables?
-
-```{r class.output=chunk_pass(ey_populations_data_match)}
-#| label: print_ey_populations_data_matching
-#| include: TRUE
-
-display_table_mismatches(ey_populations_data_match)
-```
-
 
 
 # Table `[_ey_obesity]`
@@ -1404,7 +1407,7 @@ ey_funded_takeup_download <- prep_ey_funded_takeup_download()
 ```
 
 ```{r}
-#| label: ey_obesity_checks
+#| label: ey_funded_checks
 
 number_ey_funded_takeup <- nrow(ey_funded_takeup_download)
 ey_funded_takeup_row_result <- check_row_numbers(ey_funded_takeup, number_ey_funded_takeup)

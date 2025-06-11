@@ -58,6 +58,22 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
     #' Returns:
     #'   A list with the same lengths as columns. This will show whether the columns match
     #'   or provide information about where they don't.
+    require(dplyr)
+    require(purrr)
+    column_match_in_ai <- colnames(area_insights_table) %in% colnames(source_table)
+    missing_columns_in_ai <- colnames(area_insights_table)[!column_match_in_ai]
+    column_match_in_source <- colnames(source_table) %in% colnames(area_insights_table)
+    missing_columns_in_source <- colnames(source_table)[!column_match_in_source]
+    
+    if (!all(column_match_in_ai) | !all(column_match_in_source)){
+        stop(
+            "Column names do not match.\n    '",
+            paste(missing_columns_in_source, collapse = ", "),
+            "' is/are not in area insights table.\n    '",
+            paste(missing_columns_in_ai, collapse = ", "),
+            "' is/are not in the source table.")
+    }
+
     join_table <- full_join(
         area_insights_table,
         source_table,
@@ -74,8 +90,23 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
             )
             if (columns$ai %in% colnames(join_table)) {
                 results <- join_table |>
-                    select(any_of(c(id_col)), !!sym(columns$ai), !!sym(columns$source)) |>
-                    filter(!!sym(columns$ai) != !!sym(columns$source))
+                    select(any_of(id_col), !!sym(columns$ai), !!sym(columns$source)) |>
+                    rowwise() |>
+                    mutate(
+                        across(
+                            !!sym(columns$ai),
+                            function(x) {
+                                any(
+                                    x != !!sym(columns$source),
+                                    is.na(x) != is.na(!!sym(columns$source)),
+                                    is.null(x) != is.null(!!sym(columns$source))
+                                )
+                            },
+                            .names = "{.col}_match"
+                        )
+                    ) |>
+                    filter(if_any(ends_with("_match"))) |>
+                    select(!ends_with("_match"))
             } else {
                 results <- data.frame()
             }
@@ -246,7 +277,7 @@ display_check_column_names_result <- function(results) {
             results$message, "\n\t",
             "The data has", results$n_colnames$dat, "column(s), while", results$n_colnames$expected, "column(s) were expected.\n\n\t",
             "These column(s) are in the data but not expected:", paste(results$dat_not_in_expected, collapse = ", "), "\n\n\t",
-            "These column(s) are expected by not in the data:", paste(results$expected_not_in_dat), ""
+            "These column(s) are expected but not in the data:", paste(results$expected_not_in_dat), ""
         )
     }
 }
@@ -275,7 +306,7 @@ display_table_mismatches <- function(results) {
                 cat(
                     result$column, "\n\t",
                     result$message,
-                    n_mismatched, "columns are mismatched. Please check through these.\n"
+                    n_mismatched, "rows are mismatched. Please check through these.\n"
                 )
                 print(knitr::kable(result$table))
             }
