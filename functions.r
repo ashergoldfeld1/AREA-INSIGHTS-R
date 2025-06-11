@@ -277,7 +277,7 @@ display_check_column_names_result <- function(results) {
             results$message, "\n\t",
             "The data has", results$n_colnames$dat, "column(s), while", results$n_colnames$expected, "column(s) were expected.\n\n\t",
             "These column(s) are in the data but not expected:", paste(results$dat_not_in_expected, collapse = ", "), "\n\n\t",
-            "These column(s) are expected by not in the data:", paste(results$expected_not_in_dat), ""
+            "These column(s) are expected but not in the data:", paste(results$expected_not_in_dat), ""
         )
     }
 }
@@ -306,7 +306,7 @@ display_table_mismatches <- function(results) {
                 cat(
                     result$column, "\n\t",
                     result$message,
-                    n_mismatched, "columns are mismatched. Please check through these.\n"
+                    n_mismatched, "rows are mismatched. Please check through these.\n"
                 )
                 print(knitr::kable(result$table))
             }
