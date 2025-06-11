@@ -18,8 +18,8 @@ prep_eal_download <- function(eal_data_dfe) {
     eal_download <-
         eal_data_dfe |>
         filter(
-            time_period == 202324,
-            phase_type_grouping == "Total",
+            time_period == 202425,
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
             ethnicity_minor == "Total",
             language %in% c("Known or believed to be other than English", "Total")
         )
@@ -36,9 +36,12 @@ prep_eal_download <- function(eal_data_dfe) {
         ) |>
         select(
             code_urn = new_la_code,
+            phase_type_grouping,
             eal_number = `headcount_Known or believed to be other than English`,
             eal_percent = `percent_of_pupils_Known or believed to be other than English`
         )
+    if (length(unique(eal_la$code_urn)) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
+    if (any(is.na(eal_la$eal_percent))) stop("Some LA(s) are missing FSM values: check the data.")
 
     eal_nat <-
         eal_download |>
@@ -52,6 +55,7 @@ prep_eal_download <- function(eal_data_dfe) {
         ) |>
         select(
             code_urn = country_code,
+            phase_type_grouping,
             eal_number = `headcount_Known or believed to be other than English`,
             eal_percent = `percent_of_pupils_Known or believed to be other than English`
         )
@@ -61,7 +65,7 @@ prep_eal_download <- function(eal_data_dfe) {
         filter(
             geographic_level == "Regional"
         ) |>
-        select(code_urn = region_code, language, headcount) |>
+        select(code_urn = region_code, phase_type_grouping, language, headcount) |>
         pivot_wider(
             names_from = "language",
             values_from = "headcount"
@@ -72,11 +76,14 @@ prep_eal_download <- function(eal_data_dfe) {
                 TRUE ~ code_urn
             )
         ) |>
-        group_by(code_urn) |>
+        group_by(code_urn, phase_type_grouping) |>
         summarise(
             eal_number = sum(`Known or believed to be other than English`),
             eal_percent = round_half_up(sum(`Known or believed to be other than English`) / sum(`Total`) * 100, 5)
         )
+    if (length(unique(eal_reg$code_urn)) != 8) stop("Number of regions is incorrect: check the data and filters.")
+    if (any(is.na(eal_reg$eal_number))) stop("Some region(s) are missing FSM values: check the data.")
+    if (any(is.na(eal_reg$eal_percent))) stop("Some region(s) are missing FSM values: check the data.")
 
     bind_rows(
         eal_la,

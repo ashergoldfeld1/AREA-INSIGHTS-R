@@ -401,7 +401,7 @@ NB We don't check longitude as this column has some jitter added.
 #| label: print_schools_context_data_matching
 #| include: TRUE
 
-display_table_mismatches(schools_context_data_match)
+# display_table_mismatches(schools_context_data_match)
 ```
 
 
@@ -634,7 +634,7 @@ display_table_mismatches(fsm_percent_data_match)
 
 # Table `[_eal_percent]`
 
-Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24> and place into the `data` directory.
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25> and place into the `data` directory.
 
 You don't need to extract the files from the ZIP file.
 
@@ -648,7 +648,7 @@ eal_data <-
     collect()
 
 eal_download <-
-    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_ethnicity_and_language_.csv"))
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2024-25.zip", "data/spc_pupils_ethnicity_and_language.csv"))
 
 area_eal <- prep_eal_download(eal_download)
 ```
@@ -662,7 +662,7 @@ eal_percent_row_result <- check_row_numbers(eal_data, number_eal_percent)
 
 eal_percent_blank_result <- check_no_nulls(eal_data, "~all")
 
-eal_percent_data_match <- check_data_tables_match(eal_data, area_eal, "code_urn")
+eal_percent_data_match <- check_data_tables_match(eal_data, area_eal, c("code_urn", "phase_type_grouping"))
 ```
 
 1. Does the number of records match the expected number of records?
