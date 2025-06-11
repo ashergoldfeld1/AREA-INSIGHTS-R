@@ -1,3 +1,10 @@
+# packages
+library(dplyr)
+library(readr)
+library(tidyr)
+library(stringr)
+library(janitor)
+
 prep_eal_download <- function(eal_data_dfe) {
     #' Extracts and filters the DfE EAL data from the
     #' schools-pupils-and-their-characteristics zip file. It also combines
@@ -88,70 +95,88 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the area codes and fsm percentages.
-    fsm_download <-
+    require(dplyr)
+    require(readr)
+    require(tidyr)
+    require(janitor)
+    # 1. Load and filter data
+    fsm_data <-
         fsm_data_dfe |>
         filter(
-            time_period == 202324,
-            phase_type_grouping == "Total",
+            time_period == 202425,
+            # At writing, this is all phases, but limiting now in case this changes
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
             fsm %in% c(
                 "known to be eligible for free school meals (used for FSM in Performance Tables)",
                 "number of pupils (used for FSM in Performance Tables)"
             )
-        )
+        ) |>
+        select(geographic_level, country_code, country_name, region_code, region_name, new_la_code, phase_type_grouping, fsm, headcount, percent_of_pupils)
 
-    fsm_la <-
-        fsm_download |>
+    # 2. Grab LA-level data
+    la_fsm <- fsm_data |>
         filter(
-            geographic_level %in% c("Local authority"),
-            fsm ==
-                "known to be eligible for free school meals (used for FSM in Performance Tables)",
+            geographic_level == "Local authority",
+            str_detect(fsm, "known")
         ) |>
         select(
             code_urn = new_la_code,
+            phase_type_grouping,
             fsm_number_pupils = headcount,
-            fsm_percent = percent_of_pupils
-            )
-
-    fsm_nat <-
-        fsm_download |>
-        filter(
-            geographic_level %in% c("National"),
-            fsm ==
-                "known to be eligible for free school meals (used for FSM in Performance Tables)",
-        ) |>
-        select(
-            code_urn = country_code,
-            fsm_number_pupils = headcount,
-            fsm_percent = percent_of_pupils
+            fsm_percent = percent_of_pupils,
         )
+    # Count the unique LA codes as not all have every type of provision
+    if (length(unique(la_fsm$code_urn)) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
+    if (any(is.na(la_fsm$fsm_number_pupils))) stop("Some LA(s) are missing FSM values: check the data.")
+    if (any(is.na(la_fsm$fsm_percent))) stop("Some LA(s) are missing FSM values: check the data.")
 
-    fsm_reg <-
-        fsm_download |>
+    # 3. Get the regional-level data. Replace the codes for the North East and Yorkshire and The Humber regions to 'E12000099'. Then combine these values to get the percentage FSM for the Ofsted region.
+    region_fsm <- fsm_data |>
         filter(
             geographic_level == "Regional"
         ) |>
-        select(code_urn = region_code, fsm, headcount) |>
+        select(code_urn = region_code, phase_type_grouping, fsm, headcount) |>
         pivot_wider(
             names_from = "fsm",
             values_from = "headcount"
         ) |>
-        mutate(
-            code_urn = case_when(
-                code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-                TRUE ~ code_urn
-            )
-        ) |>
-        group_by(code_urn) |>
+        mutate(code_urn = case_when(
+            code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+            TRUE ~ code_urn
+        )) |>
+        group_by(code_urn, phase_type_grouping) |>
         summarise(
             fsm_number_pupils = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`),
-            fsm_percent = round_half_up(sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100, 5)
+            fsm_percent = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100
+        )
+    if (length(unique(region_fsm$code_urn)) != 8) stop("Number of regions is incorrect: check the data and filters.")
+    if (any(is.na(region_fsm$fsm_number_pupils))) stop("Some region(s) are missing FSM values: check the data.")
+    if (any(is.na(region_fsm$fsm_percent))) stop("Some region(s) are missing FSM values: check the data.")
+
+    # 4. Grab the national-level data.
+    nation_fsm <- fsm_data |>
+        filter(
+            geographic_level == "National",
+            str_detect(fsm, "known")
+        ) |>
+        select(
+            code_urn = country_code,
+            phase_type_grouping,
+            fsm_number_pupils = headcount,
+            fsm_percent = percent_of_pupils
         )
 
-    bind_rows(
-        fsm_la,
-        fsm_reg,
-        fsm_nat
+    # 5. Append the two tables.
+    fsm_table <- bind_rows(
+        la_fsm,
+        region_fsm,
+        nation_fsm
+    ) |>
+        mutate(
+            fsm_percent = janitor::round_half_up(fsm_percent, 5)
     )
+
+    return(fsm_table)
 }
 
 prep_fsm_school_download <- function(fsm_data_school_dfe) {
@@ -163,16 +188,18 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the school codes and fsm percentages.
+    require(dplyr)
     fsm_data_school_dfe |>
-        filter(
-            time_period == 202324,
+        dplyr::filter(
+            time_period == 202425,
         ) |>
         transmute(
             code_urn = as.character(urn),
             # Some schools have values suppressed or not present. These are included as NA.
             fsm_number_pupils = as.numeric(case_when(
                 `number of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
-                TRUE ~ `number of pupils known to be eligible for free school meals (Performance Tables)`)),
+                TRUE ~ `number of pupils known to be eligible for free school meals (Performance Tables)`
+            )),
             fsm_percent = as.numeric(case_when(
                 `% of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
                 TRUE ~ `% of pupils known to be eligible for free school meals (Performance Tables)`

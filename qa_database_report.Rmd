@@ -260,7 +260,7 @@ display_check_column_names_result(msoa_colnames_result)
 #| label: schools_context-data
 
 schools_context_data <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_schools_context")
 ) |>
     collect()
@@ -345,7 +345,7 @@ fsm_table <-
         daisy_area_insights_staging,
         in_schema(sql("dbo"), "_fsm_percent") 
     ) |>
-    select(-fsm_number_pupils) |>
+    select(-fsm_number_pupils, -phase_type_grouping) |>
     collect()
 
 source_tables_joined <-
@@ -567,11 +567,11 @@ fsm_percent <- tbl(
     collect()
 
 fsm_area_download <-
-    read_csv(unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "data/spc_pupils_fsm.csv"))
+    read_csv(unz("./data/school-pupils-and-their-characteristics_2024-25.zip", "data/spc_pupils_fsm.csv"))
 
 fsm_school_download <-
     read_csv(
-        unz("./data/school-pupils-and-their-characteristics_2023-24.zip", "supporting-files/spc_school_level_underlying_data.csv"),
+        unz("./data/school-pupils-and-their-characteristics_2024-25.zip", "supporting-files/spc_school_level_underlying_data_2025.csv"),
         col_types = list(
             urn = col_character()
         )
@@ -594,12 +594,14 @@ fsm_percent_row_result <- check_row_numbers(fsm_percent, number_fsm_percent)
 fsm_percent_blank_result <-
     check_no_nulls(
         fsm_percent |>
-            filter(!code_urn %in%
-                pull(filter(area_fsm, is.na(fsm_percent)), code_urn)),
-            "~all"
+            filter(
+                !code_urn %in%
+                    pull(filter(area_fsm, is.na(fsm_percent)), code_urn)
+            ),
+            c("code_urn", "fsm_number_pupils", "fsm_percent")
     )
 
-fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, "code_urn")
+fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, c("code_urn", "phase_type_grouping"))
 ```
 
 1. Does the number of records match the expected number of records?
