@@ -216,13 +216,12 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     #'   sen_data_area_dfe: (data.frame) the data from  `sen_phase_type_new.csv`` file.
     #'
     #' Returns:
-    #'   A data.frame with the area codes and SEN percentages.
+    #'   A data.frame with the area codes, phase groupings, and SEN percentages.
     sen_data_area_dfe |>
     filter(
         time_period == 202324,
-        phase_type_grouping == "Total",
         type_of_establishment == "Total",
-        hospital_school == "Total",
+        hospital_school == "Total"
     ) |>
     mutate(
       code_urn = case_when(
@@ -241,15 +240,25 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
         }
       )
     ) |>
-    group_by(code_urn) |>
+    group_by(code_urn, phase_type_grouping) |>
     summarise(
-      sen_support_number = sum(sen_support, ehc_plan),
-      ehc_plan_number = sum(ehc_plan),  
-      sen_support_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
+      sen_support_number = sum(sen_support),
+      sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
+      ehc_plan_number = sum(ehc_plan),
       ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
+      sen_all_number = sum(sen_support, ehc_plan),
+      sen_all_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
+      .groups = 'drop_last'
     ) |>
     select(
-      code_urn, sen_support_number, ehc_plan_number, sen_support_percent, ehc_plan_percent
+      code_urn,
+      phase_type_grouping,
+      sen_support_number,
+      sen_support_percent,
+      ehc_plan_number,
+      ehc_plan_percent,
+      sen_all_number,
+      sen_all_percent
     ) |>
     filter(!code_urn %in% c("E12000003", "E12000001"))
 }
