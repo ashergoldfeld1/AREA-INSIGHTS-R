@@ -214,6 +214,97 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
         )
 }
 
+prep_pp_area_download <- function(pp_data_dfe) {
+    #' Filters the DfE pupil premium data from allocations and the conditions of grant for pupil premium publication. It also combines
+    #' NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   pp_data_dfe: (data.frame) the data from  `Pupil_Premium_2025_to_2026_indicative_allocations__March_2025_.ods` or equivalent file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, phases and pupil premium percent.
+    pp_data <-
+        pp_data_dfe |>
+        select(
+            code_urn = `Local Authority Code`,
+            la_name = `Local Authority Name`,
+            n_pupils = `Number of pupils on roll`,
+            n_primary_pupils = `Number of Primary pupils on roll`,
+            n_secondary_pupils = `Number of Secondary pupils on roll`,
+            pp_eligible_total = `Total pupils eligible for the Pupil Premium`,
+            deprivation_pp_eligible_primary = `Number of Primary pupils eligible for the Deprivation Pupil Premium`,
+            deprivation_pp_eligible_secondary = `Number of Secondary pupils eligible for the Deprivation Pupil Premium`
+
+        ) |>
+        mutate(
+            across(n_pupils:pp_eligible_total, as.numeric),
+            pp_percent_total = janitor::round_half_up(pp_eligible_total / n_pupils * 100, 5),
+            dep_pp_percent_primary = janitor::round_half_up(deprivation_pp_eligible_primary / n_primary_pupils * 100, 5),
+            dep_pp_percent_secondary = janitor::round_half_up(deprivation_pp_eligible_secondary / n_secondary_pupils * 100, 5),
+            code_urn = case_when(
+                la_name == "ENGLAND" ~ "E92000001",
+                TRUE ~ as.character(code_urn)
+            )
+        ) |>
+        filter(
+            !is.na(code_urn),
+            code_urn != "N/A"
+        )
+
+    la_codes <-
+        tbl(
+            ai_db,
+            I("dbo._local_authority_codes_lookup")
+        ) |>
+        collect() |>
+        mutate(
+            dfe_code = as.character(dfe_code)
+        )
+
+    pp_data_join <-
+        left_join(
+            pp_data,
+            la_codes,
+            by = c("code_urn" = "dfe_code")
+        ) |>
+        mutate(
+            ons_code = case_when(
+                is.na(ons_code) ~ code_urn,
+                TRUE ~ ons_code
+            ),
+            # use -999 to indicate suppression due to small numbers
+            pp_eligible_total = case_when(
+                is.na(pp_eligible_total) ~ -999,
+                TRUE ~ pp_eligible_total
+            ),
+            pp_percent_total = case_when(
+                is.na(pp_percent_total) ~ -999,
+                TRUE ~ pp_percent_total
+            ),
+            deprivation_pp_eligible_primary = case_when(
+                is.na(deprivation_pp_eligible_primary) ~ -999,
+                TRUE ~ deprivation_pp_eligible_primary
+            ),
+            dep_pp_percent_primary = case_when(
+                is.na(dep_pp_percent_primary) ~ -999,
+                TRUE ~ dep_pp_percent_primary
+            ),
+            deprivation_pp_eligible_secondary = case_when(
+                is.na(deprivation_pp_eligible_secondary) ~ -999,
+                TRUE ~ deprivation_pp_eligible_secondary
+            ),
+            dep_pp_percent_secondary = case_when(
+                is.na(dep_pp_percent_secondary) ~ -999,
+                TRUE ~ dep_pp_percent_secondary
+            ),
+        ) |>
+        select(
+            code_urn = ons_code,
+            la_name = la_name.x,
+            n_pupils, pp_eligible_total, pp_percent_total, deprivation_pp_eligible_primary, dep_pp_percent_primary, deprivation_pp_eligible_secondary, dep_pp_percent_secondary
+        )
+}
+
 prep_sen_area_download <- function(sen_data_area_dfe) {
     #' Filters the DfE SEN data from the
     #' special-educational-needs-in-england data. It also combines

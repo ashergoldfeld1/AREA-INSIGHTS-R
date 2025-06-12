@@ -1127,7 +1127,7 @@ display_table_mismatches(FES_providers_data_match)
 ```{r}
 #| label: load_pupil_premium_data
 pupil_premium <- tbl(
-  daisy_area_insights,
+  daisy_area_insights_staging,
   in_schema(sql("dbo"), "_pupil_premium")
 ) |>
   collect()
