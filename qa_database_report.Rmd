@@ -1439,3 +1439,58 @@ display_check_no_nulls_result(ey_funded_takeup_blank_result)
 
 display_table_mismatches(ey_funded_takeup_data_match)
 ```
+
+
+# Table `[_dcs_information]`
+
+```{r}
+#| label: load_dcs_info_data
+dcs_info <- tbl(
+  daisy_area_insights_staging,
+  in_schema(sql("dbo"), "_dcs_information")
+) |>
+  collect()
+
+
+dcs_info_download <- read_excel("output/dcs_web_scrape.xlsx")
+
+```
+
+```{r}
+#| label: dcs_info
+
+number_dcs_info <- nrow(dcs_info_download)
+dcs_info_row_result <- check_row_numbers(dcs_info, number_dcs_info)
+
+dcs_info_blank_result <- check_no_nulls(dcs_info, "~all")
+
+dcs_info_data_match <- check_data_tables_match(dcs_info, dcs_info_download, c("la_name","ons_code"))
+
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(dcs_info_row_result)}
+#| label: print_dcs_info_row_result
+#| include: TRUE
+
+cat(dcs_info_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(dcs_info_blank_result)}
+#| label: print_dcs_info_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(dcs_info_blank_result)
+```
+
+3. Does the data match between the tables?
+
+```{r class.output=chunk_pass(dcs_info_data_match)}
+#| label: print_dcs_info_data_matching
+#| include: TRUE
+
+display_table_mismatches(dcs_info_data_match)
+```

@@ -146,9 +146,12 @@ if response.status_code == 200:
     
     df_joined = df.merge(ons_codes, how='left', left_on='matched_ons_name' , right_on='clean_name')
         
-    df_tidy = df_joined[['la_name', 'ons_code', 'dcs_name', 'job_title', 'email']]
+    # if there are multiple DCS for the same LA this will join their names together separated by a comma        
+    df_grouped = df_joined.groupby(['la_name','ons_code'])['dcs_name'].apply(lambda x: ', '.join(x)).reset_index()
     
-    output_path = r'dcs_web_scrape.xlsx'
+    df_tidy = df_grouped[['la_name', 'ons_code', 'dcs_name']]
+    
+    output_path = r'output/dcs_web_scrape.xlsx'
     df_tidy.to_excel(output_path, sheet_name='Info', index=False, na_rep='Not provided')
     
     # Prepare a notes sheet with the current date
