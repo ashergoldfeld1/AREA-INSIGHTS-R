@@ -5,6 +5,9 @@ library(readr)
 library(dplyr)
 library(stringr)
 library(janitor)
+library(odbc)
+library(dbplyr)
+
 
 base::source("./qa_data_functions.r")
 
@@ -24,18 +27,13 @@ n_region <- 8
 n_national <- 1
 n_count <- (n_la + n_region + n_national)
 
-all_code_urn <- distinct(sen_data["code_urn"])
-
-if (nrow(all_code_urn) != n_count) stop("Number of rows is incorrect.")
+if (nrow(sen_data) != n_count) stop("Number of rows is incorrect.")
 
 
 # 3. Write the data to a CSV file. This can be uploaded to the database into [dbo].[_sen_percent], or checked for QA, or go to step 5.
 write_csv(sen_data, file = "output/sen_percent.csv")
 
 # 6. Write the table directly to the database
-library(odbc)
-library(dbplyr)
-
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_staging_db, "_sen_percent", sen_data, overwrite = TRUE)

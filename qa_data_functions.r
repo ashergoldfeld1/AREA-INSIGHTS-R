@@ -315,50 +315,76 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the area codes, phase groupings, and SEN percentages.
-    sen_data_area_dfe |>
+    sen_data_area_dfe <- sen_data_area_dfe |>
     filter(
         time_period == 202324,
         type_of_establishment == "Total",
         hospital_school == "Total"
     ) |>
     mutate(
-      code_urn = case_when(
+        code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
         region_code %in% c("E12000003", "E12000001") ~ "E12000099",
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
-      ),
-      across(
+        ),
+        across(
         c("total_pupils", "sen_support", "ehc_plan", "sen_support_percent", "ehc_plan_percent"),
         \(x) {
-          as.integer(case_when(
+            as.integer(case_when(
             x %in% c("x", "z") ~ NA,
             TRUE ~ x
-          ))
+            ))
         }
-      )
+        )
     ) |>
     group_by(code_urn, phase_type_grouping) |>
     summarise(
-      sen_support_number = sum(sen_support),
-      sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
-      ehc_plan_number = sum(ehc_plan),
-      ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
-      sen_all_number = sum(sen_support, ehc_plan),
-      sen_all_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
-      .groups = 'drop_last'
+        sen_support_number = sum(sen_support),
+        sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
+        ehc_plan_number = sum(ehc_plan),
+        ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
+        sen_all_number = sum(sen_support, ehc_plan),
+        sen_all_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
+        .groups = 'drop_last'
     ) |>
     select(
-      code_urn,
-      phase_type_grouping,
-      sen_support_number,
-      sen_support_percent,
-      ehc_plan_number,
-      ehc_plan_percent,
-      sen_all_number,
-      sen_all_percent
+        code_urn,
+        phase_type_grouping,
+        sen_support_number,
+        sen_support_percent,
+        ehc_plan_number,
+        ehc_plan_percent,
+        sen_all_number,
+        sen_all_percent
     ) |>
-    filter(!code_urn %in% c("E12000003", "E12000001"))
+    filter(!code_urn %in% c("E12000003", "E12000001")) %>%
+    mutate(
+        phase_type_grouping = case_when(
+            phase_type_grouping == "Independent school" ~ "indy",
+            phase_type_grouping == "State-funded nursery" ~ "nursery",  
+            phase_type_grouping == "State-funded primary" ~ "primary",
+            phase_type_grouping == "State-funded secondary" ~ "secondary",
+            phase_type_grouping == "State-funded special school" ~ "special",
+            phase_type_grouping == "State-funded AP school" ~ "ap",
+            phase_type_grouping == "Non-maintained special school" ~ "nm_special",
+            TRUE ~ phase_type_grouping  # keep all other values unchanged
+            )
+        )
+
+
+    # pivot the table wider
+    sen_data_area_dfe <- pivot_wider(sen_data_area_dfe, names_from = "phase_type_grouping", 
+                    values_from = c("sen_support_number", "sen_support_percent", "ehc_plan_number", "ehc_plan_percent",
+                    "sen_all_number", "sen_all_percent"),
+                    names_glue = "{phase_type_grouping}_{.value}")
+
+    # rename the columns
+    sen_data_area_dfe <- rename(sen_data_area_dfe,
+        sen_support_number = "Total_sen_support_number", 
+        ehc_plan_number = "Total_ehc_plan_number",
+        sen_all_number = "Total_sen_all_number",
+    )
 }
 
 prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
