@@ -384,7 +384,13 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
         sen_support_number = "Total_sen_support_number", 
         ehc_plan_number = "Total_ehc_plan_number",
         sen_all_number = "Total_sen_all_number",
+        sen_support_percent = "Total_sen_support_percent", 
+        ehc_plan_percent = "Total_ehc_plan_percent",
+        sen_all_percent = "Total_sen_all_percent",
     )
+
+    sen_data_area_dfe <- replace(sen_data_area_dfe, is.na(sen_data_area_dfe), -999)
+
 }
 
 prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
