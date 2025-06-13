@@ -404,7 +404,7 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
 
 prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
     #' Filters the DfE looked after data from the
-    #' special-educational-needs-in-england data. It also combines
+    #' children looked after data. It also combines
     #' NE and Y&H regions into one.
     #'
     #' Args:
@@ -414,29 +414,111 @@ prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
     #'   A data.frame with the area codes and lookedafter percentages.
     lookedafter_data_area_dfe |>
     filter(
-        time_period == 2024,
-        population_count == "Children looked after at 31 March each year"
+        time_period == max(time_period),
+        population_count == "Children looked after at 31 March each year",
     ) |>
     mutate(
-      code_urn = case_when(
+        code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        region_code %in% c("E12000003", "E12000001") ~ "E12000099",
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+        ),
+        population_estimate = as.numeric(case_when(
+        population_estimate %in% c("z", "x", "c", "k") ~ NA,
+        TRUE ~ population_estimate
+        )),
+        number = as.numeric(case_when(
+        number %in% c("z", "x", "c", "k") ~ NA,
+        TRUE ~ number
+        ))
+    ) |>
+    group_by(code_urn) |>
+    summarise(
+        cla_number = sum(number),
+        rate_per_10000 = round_half_up(sum(number) / sum(population_estimate) * 10000, 0),
+    ) |>
+    filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021"))
+}
+
+
+prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
+    #' Filters the DfE looked after data from the
+    #' children looked after data. It also combines
+    #' NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   lookedafter_data_ag_dfe: (data.frame) the data from  `` file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, age group breakdown and lookedafter percentages.
+
+    # get populations data from staging database
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+
+    populations_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_area_populations")
+        ) |>
+            collect()
+
+    lookedafter_data_ag_dfe <- lookedafter_data_ag_dfe |> 
+    filter(
+        time_period == max(time_period),
+        cla_group == "Age group",
+        characteristic %in% c("Under 1 year", "1 to 4 years", "5 to 9 years", "10 to 15 years", "16 years and over"),
+        !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London"))
+    ) %>%
+    mutate(number = as.character(number),
+            number = ifelse(!grepl("^[0-9.]+$", number), -999, number),  # Replace non-numeric with -999 flag
+            number = as.numeric(number),
+        code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
-      ),
-      code_urn = case_when(
+        ),
+        code_urn = case_when(
         code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
         TRUE ~ code_urn
-      )
+        )
     ) |>
-    group_by(code_urn) |>
-	summarise(
-		cla_number = sum(number),
-		rate_per_10000 = round_half_up(sum(number) / sum(population_estimate) * 10000, 0),
-	) |>
-	select(
-		code_urn, cla_number, rate_per_10000
-	) |>
-    filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021"))
+    group_by(code_urn, characteristic) |>
+    summarise(across(c(number),sum),
+                .groups = 'drop'
+    ) |>
+    filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021")) %>%
+    select(code_urn, characteristic, number)
+  
+    # joined with the population estimates
+    lookedafter_ag_data_joined <- left_join(
+        lookedafter_data_ag_dfe,
+        populations_data,
+        by = c("code_urn" = "area_code")
+    ) 
+        
+    # do some manipulation to get the population percent
+    # percent is number cla of age group / total population of age group
+    final_df <- lookedafter_ag_data_joined %>%
+    mutate(
+        pupil_percent = case_when(
+        number == -999 ~ -999,
+        characteristic == "Under 1 year" ~ (number / age_0_population) * 100,
+        characteristic %in% c("1 to 4 years") ~ (number / (age_1_population + age_2_population + age_3_population + age_4_population)) * 100,
+        characteristic %in% c("5 to 9 years") ~ (number / (age_5_population + age_6_population + age_7_population + age_8_population + age_9_population)) * 100,
+        characteristic %in% c("10 to 15 years") ~ (number / (age_10_population + age_11_population + age_12_population + age_13_population + age_14_population + age_15_population)) * 100,
+        characteristic %in% c("16 years and over") ~ (number / (age_16_population + age_17_population + age_18_population)) * 100,
+        TRUE ~ NA_real_
+        )
+    ) %>%
+    rename(age_group = characteristic) %>%
+    select(code_urn, age_group, number, pupil_percent)
+
 }
 
 
