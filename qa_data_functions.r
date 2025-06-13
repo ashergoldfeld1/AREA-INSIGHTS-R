@@ -112,7 +112,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         filter(
             time_period == 202425,
             # At writing, this is all phases, but limiting now in case this changes
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "Independent school"),
             fsm %in% c(
                 "known to be eligible for free school meals (used for FSM in Performance Tables)",
                 "number of pupils (used for FSM in Performance Tables)"
@@ -131,7 +131,9 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
             phase_type_grouping,
             fsm_number_pupils = headcount,
             fsm_percent = percent_of_pupils,
-        )
+        ) 
+
+
     # Count the unique LA codes as not all have every type of provision
     if (length(unique(la_fsm$code_urn)) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
     if (any(is.na(la_fsm$fsm_number_pupils))) stop("Some LA(s) are missing FSM values: check the data.")
@@ -182,6 +184,33 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         mutate(
             fsm_percent = janitor::round_half_up(fsm_percent, 5)
     )
+
+    fsm_table <- fsm_table %>%
+        mutate(
+            phase_type_grouping = case_when(
+                phase_type_grouping == "Independent school" ~ "indy",
+                phase_type_grouping == "State-funded nursery" ~ "nursery",  
+                phase_type_grouping == "State-funded primary" ~ "primary",
+                phase_type_grouping == "State-funded secondary" ~ "secondary",
+                phase_type_grouping == "State-funded special school" ~ "special",
+                phase_type_grouping == "State-funded AP school" ~ "ap",
+                phase_type_grouping == "Non-maintained special school" ~ "nm_special",
+                TRUE ~ phase_type_grouping  # keep all other values unchanged
+            )
+        )
+
+        # pivot the table wider
+    fsm_table <- pivot_wider(fsm_table, names_from = "phase_type_grouping", 
+                    values_from = c("fsm_number_pupils", "fsm_percent"),
+                    names_glue = "{phase_type_grouping}_{.value}")
+
+    # rename the columns
+    fsm_table <- rename(fsm_table,
+        fsm_number_pupils = "Total_fsm_number_pupils", 
+        fsm_percent = "Total_fsm_percent",
+    )
+
+    fsm_table <- replace(fsm_table, is.na(fsm_table), -999)
 
     return(fsm_table)
 }
