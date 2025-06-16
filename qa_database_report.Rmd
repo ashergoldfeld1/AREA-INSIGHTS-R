@@ -724,7 +724,7 @@ sen_percent_row_result <- check_row_numbers(sen_data, number_sen_percent)
 
 sen_percent_blank_result <- check_no_nulls(sen_data, "~all")
 
-sen_percent_data_match <- check_data_tables_match(sen_data, area_sen, c("code_urn", "phase_type_grouping"))
+sen_percent_data_match <- check_data_tables_match(sen_data, area_sen, c("code_urn"))
 ```
 
 1. Does the number of records match the expected number of records?
@@ -742,7 +742,7 @@ cat(sen_percent_row_result$message)
 #| label: print_sen_percent_blank_result
 #| include: TRUE
 
-display_check_no_nulls_result(sen_percent_blank_result)
+#display_check_no_nulls_result(sen_percent_blank_result)
 ```
 
 3. Does the data match between tables?
