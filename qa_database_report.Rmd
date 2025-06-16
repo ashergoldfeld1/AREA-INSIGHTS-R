@@ -100,7 +100,7 @@ number_of_areas <- list(
 column_names <- list(
     regions = c("region_code", "name", "all_schools", "primary_schools", "secondary_schools", "special_schools", "nursery_schools", "PRUs", "faith_schools", "non_faith_schools", "schools_in_a_MAT", "schools_not_in_a_MAT", "geometry"),
     local_authorities = c("code", "name", "within_region", "centre_lat", "centre_lon", "all_schools", "primary_schools", "secondary_schools", "special_schools", "nursery_schools", "PRUs", "faith_schools", "non_faith_schools", "schools_in_a_MAT", "schools_not_in_a_MAT", "fsm_percent", "all_childrens_homes", "geometry"),
-    msoas = c("region_code", "name", "within_region", "within_region_code", "within_la_code", "centre_lat", "centre_lon", "all_schools", "primary_schools", "secondary_schools", "special_schools", "nursery_schools", "prus", "faith_schools", "non_faith_schools", "schools_in_a_MAT", "schools_not_in_a_MAT", "idaci_score", "msoa_hc_name", "geometry")
+    msoas = c("region_code", "name", "within_region", "within_region_code", "within_la_code", "centre_lat", "centre_lon", "all_schools", "primary_schools", "secondary_schools", "special_schools", "nursery_schools", "PRUs", "faith_schools", "non_faith_schools", "schools_in_a_MAT", "schools_not_in_a_MAT", "childminder", "childcare_on_domestic_premises", "childcare_on_non_domestic_premises", "childcare_without_domestic_premises", "home_childcarer", "idaci_score", "msoa_hc_name", "geometry")
 )
 ```
 
@@ -200,17 +200,17 @@ cat(region_blank_result$message)
 #| label: msoas-data
 
 msoa_data <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_msoa_agg")
 ) |>
     select(
-        # put this column last otherwise there's an error reading in the data
+        # put geometry column last otherwise there's an error reading in the data
         column_names$msoas
     ) |>
     collect()
 
 msoa_colnames <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_msoa_agg")
 ) |>
     colnames()
@@ -265,7 +265,7 @@ schools_context_data <- tbl(
 ) |>
     collect()
 
-datamart_table <-
+schools_datamart_table <-
     tbl(
         clu7_datamart_schools,
         in_schema(sql("wme"), "vw_SFS_Monthly_SON_Latest")
@@ -296,6 +296,7 @@ datamart_table <-
     ) |>
     collect() |>
     mutate(
+        postcode = str_remove_all(postcode, "[:space:]"),
         sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form"),
         combined_academy_trust_uid = case_when(
             !is.na(multi_academy_trust_uid) ~ multi_academy_trust_uid,
@@ -322,7 +323,34 @@ datamart_table <-
         )
     )
 
-postcode_table <- tbl(
+ey_datamart_table <-
+    tbl(
+        clu7_early_years,
+        I("eymi.tbl_EY_most_recent_EXTMI")
+    ) |>
+    filter(
+        status == "Active",
+        provider_type %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
+    ) |>
+    select(
+        urn = URN,
+        ofsted_phase = provider_type,
+        ofsted_region = address_ofsted_region,
+        local_authority = address_local_authority,
+        parliamentary_constituency = address_parliamentary_constituency,
+        address_line_1,
+        address_line_2,
+        address_line_3,
+        town,
+        postcode = Postcode,
+        school_name = name,
+    ) |>
+    collect() |>
+    mutate(
+        postcode = str_remove_all(postcode, "[:space:]")
+    )
+
+postcode_db_table <- tbl(
     clu7_report,
     in_schema(sql("ref"), "tbl_ONS_Postcode_Listings")
 ) |>
@@ -332,24 +360,39 @@ postcode_table <- tbl(
         latitude,
         longitude = longditude
     ) |>
-    collect()
+    collect() |>
+    mutate(
+        postcode = str_remove_all(postcode, "[:space:]")
+    )
 
-postcode_table <- postcode_table |>
+postcode_table <- postcode_db_table |>
     filter(
-        postcode %in% unique(datamart_table$postcode),
+        postcode %in% unique(schools_datamart_table$postcode),
         !is.null(latitude)
     )
 
 fsm_table <-
     tbl(
         daisy_area_insights_staging,
-        in_schema(sql("dbo"), "_fsm_percent") 
+        I("dbo._fsm_percent") 
     ) |>
     select(-fsm_number_pupils) |>
     collect()
 
 source_tables_joined <-
-    datamart_table |>
+    bind_rows(
+        schools_datamart_table,
+        ey_datamart_table
+    ) |>
+    mutate(across(
+        everything(),
+        function(x) {
+            case_when(
+                is.na(x) ~ "0",
+                TRUE ~ x
+            )
+        }
+    )) |>
     left_join(postcode_table, by = "postcode") |>
     left_join(fsm_table, by = c("urn" = "code_urn"))
 ```
@@ -357,11 +400,11 @@ source_tables_joined <-
 ```{r}
 #| label: schools_context_checks
 
-number_of_schools <- nrow(datamart_table)
-schools_context_row_result <- check_row_numbers(schools_context_data, number_of_schools)
+number_of_providers <- nrow(source_tables_joined)
+schools_context_row_result <- check_row_numbers(schools_context_data, number_of_providers)
 
 schools_context_colnames <- colnames(schools_context_data)
-schools_context_colnames <- schools_context_colnames[which(schools_context_colnames != "fsm_percent")]
+schools_context_colnames <- schools_context_colnames[!which(schools_context_colnames %in% c("fsm_percent", "address_line_2", "address_line_3"))]
 schools_context_blank_result <- check_no_nulls(schools_context_data, schools_context_colnames)
 
 schools_context_data_match <-
@@ -601,7 +644,7 @@ fsm_percent_blank_result <-
             c("code_urn", "fsm_number_pupils", "fsm_percent")
     )
 
-fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, c("code_urn"))
+fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, c("code_urn", "phase_type_grouping"))
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1682,4 +1725,111 @@ display_check_no_nulls_result(fsm_sen_attendance_blank_result)
 #| include: TRUE
 
 display_table_mismatches(fsm_sen_attendance_data_match)
+```
+
+
+# Table `[_ey_providers_msoa_agg]`
+
+Our early years providers data comes from the early years datamart. See this stored procedure: `[sp_create_tbl_ey_providers_msoa_agg]`.
+
+```{r}
+#| label: load_ey_msoa_provider_aggregations
+
+ey_providers_msoa <-
+    tbl(
+        daisy_area_insights_staging,
+        I("dbo._ey_providers_msoa_agg")
+    ) |>
+    # we don't need these values as they are provided elsewhere
+    select(-latitude, - longitude) |>
+    collect()
+
+ey_datamart_providers <-
+    tbl(
+        clu7_early_years,
+        I("eymi.tbl_EY_most_recent_EXTMI")
+    ) |>
+        filter(status == "Active") |>
+        select(
+            URN,
+            provider_type,
+            Postcode
+        ) |>
+        collect() |>
+        mutate(
+            # Convert provider type to factor as there are no providers 'without domestic premesis' currently, but want to include these.
+            provider_type = factor(
+                provider_type,
+                levels = c("Childminder", "Childcare on domestic premises", "Childcare on non-domestic premises", "Childcare without domestic premises", "Home childcarer")
+            ),
+            Postcode = str_replace_all(Postcode, "[:space:]", "")
+        )
+if(any(is.na(ey_datamart_providers$provider_type))) {
+    stop("Table _ey_providers_msoa_agg: there are NAs in the provider type column. Check that all provider types are included.")
+}
+
+ey_agg_joined <-
+    left_join(
+        ey_datamart_providers,
+        postcode_db_table,
+        by = c("Postcode" = "postcode")
+    ) |>
+    group_by(
+        msoa_region_code, provider_type,
+        .drop = FALSE
+    ) |>
+    count() |>
+    pivot_wider(
+        names_from = "provider_type",
+        values_from = "n"
+    ) |>
+    rename(
+      Childcare_on_domestic_premises = `Childcare on domestic premises`,
+      Childcare_on_non_domestic_premises = `Childcare on non-domestic premises`,
+      Childcare_without_domestic_premises = `Childcare without domestic premises`,
+      Home_childcarer = `Home childcarer`
+    )
+```
+
+```{r}
+#| label: ey_provider_counts_agg
+
+number_ey_provider_agg <- nrow(ey_agg_joined)
+ey_provider_agg_row_result <- check_row_numbers(ey_providers_msoa, number_ey_provider_agg)
+
+ey_provider_agg_blank_result <- check_no_nulls(ey_providers_msoa, "~all")
+
+ey_provider_agg_data_match <-
+    check_data_tables_match(
+        ey_providers_msoa,
+        ey_agg_joined,
+        "msoa_region_code"
+    )
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(ey_provider_agg_row_result)}
+#| label: print_ey_provider_agg_row_result
+#| include: TRUE
+
+cat(ey_provider_agg_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(ey_provider_agg_blank_result)}
+#| label: print_ey_provider_agg_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(ey_provider_agg_blank_result)
+```
+
+3. Does the data match between the tables?
+
+```{r class.output=chunk_pass(ey_provider_agg_data_match)}
+#| label: print_ey_provider_agg_data_matching
+#| include: TRUE
+
+display_table_mismatches(ey_provider_agg_data_match)
 ```
