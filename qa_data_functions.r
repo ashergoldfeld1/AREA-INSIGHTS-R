@@ -19,9 +19,20 @@ prep_eal_download <- function(eal_data_dfe) {
         eal_data_dfe |>
         filter(
             time_period == 202425,
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "State-funded nursery"),
             ethnicity_minor == "Total",
             language %in% c("Known or believed to be other than English", "Total")
+        ) |>
+        mutate(
+            phase_type_grouping = case_when(
+                str_detect(phase_type_grouping, "primary") ~ "primary",
+                str_detect(phase_type_grouping, "secondary") ~ "secondary",
+                str_detect(phase_type_grouping, "nursery") ~ "nursery",
+                str_detect(phase_type_grouping, "AP") ~ "ap",
+                str_detect(phase_type_grouping, "Total") ~ "total",
+                str_detect(phase_type_grouping, "State-funded special") ~ "special",
+                str_detect(phase_type_grouping, "Non-maintained special") ~ "nm_special",
+            )
         )
 
     eal_la <-
@@ -89,7 +100,25 @@ prep_eal_download <- function(eal_data_dfe) {
         eal_la,
         eal_reg,
         eal_nat
-    )
+    ) |>
+        pivot_wider(
+            names_from = phase_type_grouping,
+            values_from = c(eal_number, eal_percent),
+            names_glue = "{phase_type_grouping}_{.value}",
+        ) |>
+        mutate(
+            across(
+                c(ends_with("number"), ends_with("percent")),
+                \(.x) case_when(
+                    is.na(.x) ~ -999,
+                    TRUE ~ .x 
+                )
+            )
+        ) |>
+        rename(
+            eal_number = total_eal_number,
+            eal_percent = total_eal_percent
+        )
 }
 
 prep_fsm_area_download <- function(fsm_data_dfe) {
