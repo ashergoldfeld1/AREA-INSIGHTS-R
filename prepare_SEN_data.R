@@ -1,4 +1,9 @@
 #' This code prepares a data file of population data for, LAs and GORs for upload to the Area Insights database.
+#' Prepares from the DfE publication on SEND 
+#' Outputs:
+#'   - table by phase
+#'   - table by age group (only EY ages) 
+
 
 # 1. Load the required libraries.
 library(readr)
@@ -9,14 +14,19 @@ library(odbc)
 library(dbplyr)
 
 
+# import functions 
 base::source("./qa_data_functions.r")
 
+
+##################
+## SEN by phase ##
+##################
 
 # 2. Read the data.
 sen_data <-
     read_csv(unz(
-        "./data/special-educational-needs-in-england_2023-24.zip",
-        "data/sen_phase_type_new.csv"
+        "./data/special-educational-needs-in-england_2024-25.zip",
+        "data/sen_phase_type_.csv"
     )) |>
     prep_sen_area_download()
 
@@ -37,3 +47,25 @@ write_csv(sen_data, file = "output/sen_percent.csv")
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_staging_db, "_sen_percent", sen_data, overwrite = TRUE)
+
+
+##################
+### SEN by age ###
+##################
+
+sen_ey_data <-
+    read_csv(unz(
+        "./data/special-educational-needs-in-england_2024-25.zip",
+        "data/sen_age_sex_new_.csv"
+    )) |>
+   prep_sen_ey_age_area_download()
+
+
+if (nrow(sen_ey_data) != n_count*5) stop("Number of rows is incorrect.")
+
+
+# Write the data to a CSV file
+write_csv(sen_ey_data, file = "output/sen_age_ey_percent.csv")
+
+# Write the table directly to the database
+dbWriteTable(ai_db, "_sen_age_ey_percent", sen_ey_data, overwrite = TRUE)
