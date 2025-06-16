@@ -601,7 +601,7 @@ fsm_percent_blank_result <-
             c("code_urn", "fsm_number_pupils", "fsm_percent")
     )
 
-fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, c("code_urn", "phase_type_grouping"))
+fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, c("code_urn"))
 ```
 
 1. Does the number of records match the expected number of records?

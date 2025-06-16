@@ -29,6 +29,7 @@ school_fsm <-
     ))  |>
     prep_fsm_school_download()
 
+
 # 5. Append the two tables.
 fsm_table <- dplyr::bind_rows(
     area_fsm,
