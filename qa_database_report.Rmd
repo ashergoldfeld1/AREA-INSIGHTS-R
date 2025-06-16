@@ -710,7 +710,7 @@ sen_data <- tbl(
 
 area_sen <-
     read_csv(
-        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv")
+        unz("./data/special-educational-needs-in-england_2024-25.zip", "data/sen_phase_type_.csv")
     ) |>
     prep_sen_area_download()
 ```
@@ -742,7 +742,7 @@ cat(sen_percent_row_result$message)
 #| label: print_sen_percent_blank_result
 #| include: TRUE
 
-#display_check_no_nulls_result(sen_percent_blank_result)
+display_check_no_nulls_result(sen_percent_blank_result)
 ```
 
 3. Does the data match between tables?
@@ -772,11 +772,7 @@ sen_data <- tbl(
 
 area_sen_ey_age <-
     read_csv(
-        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_age_sex_tidy.csv"),
-        col_types = list(
-          pupil_count = col_integer(),
-          pupil_percent = col_number()
-        )
+        unz("./data/special-educational-needs-in-england_2024-25.zip", "data/sen_age_sex_new_.csv")
     ) |>
     prep_sen_ey_age_area_download()
 ```
