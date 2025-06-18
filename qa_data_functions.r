@@ -480,33 +480,34 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
       ),
       age_5_and_under = rowSums(across(c("age_2_and_under", "age_3", "age_4", "age_5"), ~ as.integer(.))), # summing under 2 to 5
       age_5_and_under_percent = rowSums(across(c("age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent"), ~ as.numeric(.))), # summing under 5 percents
-    ) 
+    )
 
     # pivot the table long to reduce the columns into a age group column
-    sen_ey_age_data_area_dfe <- sen_ey_age_data_area_dfe %>%
-    pivot_longer(
-        cols = c("age_2_and_under", "age_3", "age_4", "age_5", "age_5_and_under",
-                "age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent", "age_5_and_under_percent"),
-        names_to = c("age_group", "measure"),
-        names_pattern = "^(age_2_and_under|age_3|age_4|age_5|age_5_and_under)_?(percent)?$",
-        values_to = "value"
-    ) %>%
-    pivot_wider(
-        names_from = measure,
-        values_from = value,
-        names_prefix = "pupil_"
-    ) %>%
-    mutate(age_group = recode(age_group,
-                                age_2_and_under = "Age 2 and under",
-                                age_3 = "Age 3",
-                                age_4 = "Age 4",
-                                age_5 = "Age 5",
-                                age_5_and_under = "Age 5 and under")) %>%
-    group_by(code_urn, age_group) |>
-    summarise(across(c(pupil_, pupil_percent),sum),
-                .groups = 'drop') |>
-        select(code_urn, age_group, pupil_count = pupil_, pupil_percent = pupil_percent) |>
-        filter(!code_urn %in% c("E12000003", "E12000001"))
+    sen_ey_age_data_area_dfe |>
+        # pivot_longer(
+        #     cols = c("age_2_and_under", "age_3", "age_4", "age_5", "age_5_and_under",
+        #             "age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent", "age_5_and_under_percent"),
+        #     names_to = c("age_group", "measure"),
+        #     names_pattern = "^(age_2_and_under|age_3|age_4|age_5|age_5_and_under)_?(percent)?$",
+        #     values_to = "value"
+        # ) |>
+        select(
+            code_urn, sen_status, number_of_pupils,
+            age_2_and_under, age_3, age_4, age_5, age_5_and_under,
+            # age_2_and_under_percent, age_3_percent, age_4_percent, age_5_percent, age_5_and_under_percent
+        ) |>
+        group_by(code_urn) |>
+        summarise(
+            across(c("number_of_pupils", starts_with("age_")), sum)
+        ) |>
+        mutate(
+            across(
+                starts_with("age_"),
+                \(x) round_half_up(x / number_of_pupils * 100, 5),
+                .names = "{.col}_percent"
+            )
+        ) |>
+        select(-number_of_pupils)
 }
 
 

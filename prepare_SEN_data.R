@@ -61,11 +61,11 @@ sen_ey_data <-
    prep_sen_ey_age_area_download()
 
 
-if (nrow(sen_ey_data) != n_count*5) stop("Number of rows is incorrect.")
+if (nrow(sen_ey_data) != n_count) stop("Number of rows is incorrect.")
 
 
 # Write the data to a CSV file
 write_csv(sen_ey_data, file = "output/sen_age_ey_percent.csv")
 
 # Write the table directly to the database
-dbWriteTable(ai_db, "_sen_age_ey_percent", sen_ey_data, overwrite = TRUE)
+dbWriteTable(ai_staging_db, "_sen_age_ey_percent", sen_ey_data, overwrite = TRUE)
