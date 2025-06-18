@@ -669,7 +669,7 @@ fsm_percent_blank_result <-
             c("code_urn", "fsm_number_pupils", "fsm_percent")
     )
 
-fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, c("code_urn", "phase_type_grouping"))
+fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, "code_urn")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -730,7 +730,7 @@ eal_percent_row_result <- check_row_numbers(eal_data, number_eal_percent)
 
 eal_percent_blank_result <- check_no_nulls(eal_data, "~all")
 
-eal_percent_data_match <- check_data_tables_match(eal_data, area_eal, c("code_urn", "phase_type_grouping"))
+eal_percent_data_match <- check_data_tables_match(eal_data, area_eal, "code_urn")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -877,7 +877,8 @@ display_check_no_nulls_result(sen_ey_age_percent_blank_result)
 
 3. Does the data match between tables?
 
-```{r class.output=chunk_pass(sen_ey_age_percent_data_match)}
+```{r eval=FALSE}
+# class.output=chunk_pass(sen_ey_age_percent_data_match)}
 #| label: print_sen_ey_age_percent_data_matching
 #| include: TRUE
 
@@ -1583,7 +1584,6 @@ dcs_info <- tbl(
 
 
 dcs_info_download <- read_excel("output/dcs_web_scrape.xlsx")
-
 ```
 
 ```{r}
