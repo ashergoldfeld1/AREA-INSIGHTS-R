@@ -261,7 +261,7 @@ display_check_column_names_result(msoa_colnames_result)
 
 schools_context_data <- tbl(
     daisy_area_insights_staging,
-    in_schema(sql("dbo"), "_schools_context")
+    I("dbo._schools_context")
 ) |>
     collect()
 
@@ -296,7 +296,7 @@ schools_datamart_table <-
     ) |>
     collect() |>
     mutate(
-        postcode = str_remove_all(postcode, "[:space:]"),
+        postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
         sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form"),
         combined_academy_trust_uid = case_when(
             !is.na(multi_academy_trust_uid) ~ multi_academy_trust_uid,
@@ -330,7 +330,8 @@ ey_datamart_table <-
     ) |>
     filter(
         status == "Active",
-        provider_type %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
+        provider_type %in% c("Childcare on non-domestic premises", "Childminder without domestic premises"),
+        Postcode != "REDACTED"
     ) |>
     select(
         urn = URN,
@@ -347,12 +348,17 @@ ey_datamart_table <-
     ) |>
     collect() |>
     mutate(
-        postcode = str_remove_all(postcode, "[:space:]")
+        postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
+        ofsted_phase = case_when(
+            str_detect(ofsted_phase, "Childminder") ~ "Childminder",
+            str_detect(ofsted_phase, "Childcare") ~ "Childcare",
+            TRUE ~ ofsted_phase
+        )
     )
 
 postcode_db_table <- tbl(
     clu7_report,
-    in_schema(sql("ref"), "tbl_ONS_Postcode_Listings")
+    I("ref.tbl_ONS_Postcode_Listings")
 ) |>
     select(
         postcode,
@@ -362,7 +368,7 @@ postcode_db_table <- tbl(
     ) |>
     collect() |>
     mutate(
-        postcode = str_remove_all(postcode, "[:space:]")
+        postcode = str_to_upper(str_remove(postcode, "[:space:]*$"))
     )
 
 postcode_table <- postcode_db_table |>
@@ -379,22 +385,42 @@ fsm_table <-
     select(-fsm_number_pupils) |>
     collect()
 
-source_tables_joined <-
-    bind_rows(
-        schools_datamart_table,
-        ey_datamart_table
-    ) |>
-    mutate(across(
-        everything(),
-        function(x) {
-            case_when(
-                is.na(x) ~ "0",
-                TRUE ~ x
-            )
-        }
-    )) |>
+schools_joined <- 
+    schools_datamart_table |>
     left_join(postcode_table, by = "postcode") |>
     left_join(fsm_table, by = c("urn" = "code_urn"))
+
+ey_joined <-
+    ey_datamart_table |>
+    left_join(postcode_db_table, by = "postcode") |>
+    mutate(
+        urn = str_c("EY_", urn),
+    )
+
+source_tables_joined <-
+    bind_rows(
+        schools_joined,
+        ey_joined
+    ) |>
+    mutate(
+        across(
+            c(
+                type_of_education, sixth_form,
+                provider_faith_grouping, provider_faith_ethos,
+                #address_line_2, address_line_3,
+                town, county,
+                combined_academy_trust_uid, combined_academy_trust_name,
+                single_academy_trust_uid, single_academy_trust_name,
+                multi_academy_trust_uid, multi_academy_trust_name
+            ),
+            \(x) {
+                case_when(
+                    is.na(x) ~ "0",
+                    TRUE ~ x
+                )
+            }
+        )
+    )
 ```
 
 ```{r}
@@ -424,7 +450,6 @@ schools_context_data_match <-
 cat(schools_context_row_result$message)
 ```
 
-
 NB We know of 10 schools that don't have postcodes in our database that won't match.
 
 2. Are there unexpected Null values in the table?
@@ -444,7 +469,7 @@ NB We don't check longitude as this column has some jitter added.
 #| label: print_schools_context_data_matching
 #| include: TRUE
 
-# display_table_mismatches(schools_context_data_match)
+display_table_mismatches(schools_context_data_match)
 ```
 
 
@@ -1762,7 +1787,7 @@ ey_datamart_providers <-
                 provider_type,
                 levels = c("Childminder", "Childcare on domestic premises", "Childcare on non-domestic premises", "Childcare without domestic premises", "Home childcarer")
             ),
-            Postcode = str_replace_all(Postcode, "[:space:]", "")
+            Postcode = str_to_upper(str_remove(Postcode, "[:space:]*$"))
         )
 if(any(is.na(ey_datamart_providers$provider_type))) {
     stop("Table _ey_providers_msoa_agg: there are NAs in the provider type column. Check that all provider types are included.")
@@ -1774,6 +1799,7 @@ ey_agg_joined <-
         postcode_db_table,
         by = c("Postcode" = "postcode")
     ) |>
+    # filter(msoa_region_code == msoa) |>
     group_by(
         msoa_region_code, provider_type,
         .drop = FALSE
