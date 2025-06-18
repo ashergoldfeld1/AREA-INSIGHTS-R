@@ -919,11 +919,11 @@ lookedafter_ag_download <-
 #| label: lookedafter_ag_percent_checks
 
 number_lookedafter_ag_percent <- nrow(lookedafter_ag_download)
-lookedafter_ag_percent_row_result <- check_row_numbers(lookedafter_ag_data, number_lookedafter_percent)
+lookedafter_ag_percent_row_result <- check_row_numbers(lookedafter_ag_data, number_lookedafter_ag_percent)
 
 lookedafter_ag_percent_blank_result <- check_no_nulls(lookedafter_ag_data, "~all")
 
-lookedafter_ag_percent_data_match <- check_data_tables_match(lookedafter_ag_data, lookedafter_ag_download, c("code_urn", "age_group"))
+lookedafter_ag_percent_data_match <- check_data_tables_match(lookedafter_ag_data, lookedafter_ag_download, "code_urn")
 ```
 
 1. Does the number of records match the expected number of records?
