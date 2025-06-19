@@ -19,7 +19,7 @@ eal_data <-
     )) |>
     prep_eal_download()
 
-write_excel_csv(eal_table, file = "output/eal_table.csv")
+write_excel_csv(eal_data, file = "output/eal_table.csv")
 
 # 7. Write the table to the database.
 

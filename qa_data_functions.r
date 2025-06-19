@@ -19,9 +19,20 @@ prep_eal_download <- function(eal_data_dfe) {
         eal_data_dfe |>
         filter(
             time_period == 202425,
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "State-funded nursery"),
             ethnicity_minor == "Total",
             language %in% c("Known or believed to be other than English", "Total")
+        ) |>
+        mutate(
+            phase_type_grouping = case_when(
+                str_detect(phase_type_grouping, "primary") ~ "primary",
+                str_detect(phase_type_grouping, "secondary") ~ "secondary",
+                str_detect(phase_type_grouping, "nursery") ~ "nursery",
+                str_detect(phase_type_grouping, "AP") ~ "ap",
+                str_detect(phase_type_grouping, "Total") ~ "total",
+                str_detect(phase_type_grouping, "State-funded special") ~ "special",
+                str_detect(phase_type_grouping, "Non-maintained special") ~ "nm_special",
+            )
         )
 
     eal_la <-
@@ -89,7 +100,25 @@ prep_eal_download <- function(eal_data_dfe) {
         eal_la,
         eal_reg,
         eal_nat
-    )
+    ) |>
+        pivot_wider(
+            names_from = phase_type_grouping,
+            values_from = c(eal_number, eal_percent),
+            names_glue = "{phase_type_grouping}_{.value}",
+        ) |>
+        mutate(
+            across(
+                c(ends_with("number"), ends_with("percent")),
+                \(.x) case_when(
+                    is.na(.x) ~ -999,
+                    TRUE ~ .x 
+                )
+            )
+        ) |>
+        rename(
+            eal_number = total_eal_number,
+            eal_percent = total_eal_percent
+        )
 }
 
 prep_fsm_area_download <- function(fsm_data_dfe) {
@@ -112,7 +141,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         filter(
             time_period == 202425,
             # At writing, this is all phases, but limiting now in case this changes
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "Independent school"),
             fsm %in% c(
                 "known to be eligible for free school meals (used for FSM in Performance Tables)",
                 "number of pupils (used for FSM in Performance Tables)"
@@ -131,7 +160,9 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
             phase_type_grouping,
             fsm_number_pupils = headcount,
             fsm_percent = percent_of_pupils,
-        )
+        ) 
+
+
     # Count the unique LA codes as not all have every type of provision
     if (length(unique(la_fsm$code_urn)) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
     if (any(is.na(la_fsm$fsm_number_pupils))) stop("Some LA(s) are missing FSM values: check the data.")
@@ -182,6 +213,33 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         mutate(
             fsm_percent = janitor::round_half_up(fsm_percent, 5)
     )
+
+    fsm_table <- fsm_table %>%
+        mutate(
+            phase_type_grouping = case_when(
+                phase_type_grouping == "Independent school" ~ "indy",
+                phase_type_grouping == "State-funded nursery" ~ "nursery",  
+                phase_type_grouping == "State-funded primary" ~ "primary",
+                phase_type_grouping == "State-funded secondary" ~ "secondary",
+                phase_type_grouping == "State-funded special school" ~ "special",
+                phase_type_grouping == "State-funded AP school" ~ "ap",
+                phase_type_grouping == "Non-maintained special school" ~ "nm_special",
+                TRUE ~ phase_type_grouping  # keep all other values unchanged
+            )
+        )
+
+        # pivot the table wider
+    fsm_table <- pivot_wider(fsm_table, names_from = "phase_type_grouping", 
+                    values_from = c("fsm_number_pupils", "fsm_percent"),
+                    names_glue = "{phase_type_grouping}_{.value}")
+
+    # rename the columns
+    fsm_table <- rename(fsm_table,
+        fsm_number_pupils = "Total_fsm_number_pupils", 
+        fsm_percent = "Total_fsm_percent",
+    )
+
+    fsm_table <- replace(fsm_table, is.na(fsm_table), -999)
 
     return(fsm_table)
 }
@@ -422,33 +480,34 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
       ),
       age_5_and_under = rowSums(across(c("age_2_and_under", "age_3", "age_4", "age_5"), ~ as.integer(.))), # summing under 2 to 5
       age_5_and_under_percent = rowSums(across(c("age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent"), ~ as.numeric(.))), # summing under 5 percents
-    ) 
+    )
 
     # pivot the table long to reduce the columns into a age group column
-    sen_ey_age_data_area_dfe <- sen_ey_age_data_area_dfe %>%
-    pivot_longer(
-        cols = c("age_2_and_under", "age_3", "age_4", "age_5", "age_5_and_under",
-                "age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent", "age_5_and_under_percent"),
-        names_to = c("age_group", "measure"),
-        names_pattern = "^(age_2_and_under|age_3|age_4|age_5|age_5_and_under)_?(percent)?$",
-        values_to = "value"
-    ) %>%
-    pivot_wider(
-        names_from = measure,
-        values_from = value,
-        names_prefix = "pupil_"
-    ) %>%
-    mutate(age_group = recode(age_group,
-                                age_2_and_under = "Age 2 and under",
-                                age_3 = "Age 3",
-                                age_4 = "Age 4",
-                                age_5 = "Age 5",
-                                age_5_and_under = "Age 5 and under")) %>%
-    group_by(code_urn, age_group) |>
-    summarise(across(c(pupil_, pupil_percent),sum),
-                .groups = 'drop') |>
-        select(code_urn, age_group, pupil_count = pupil_, pupil_percent = pupil_percent) |>
-        filter(!code_urn %in% c("E12000003", "E12000001"))
+    sen_ey_age_data_area_dfe |>
+        # pivot_longer(
+        #     cols = c("age_2_and_under", "age_3", "age_4", "age_5", "age_5_and_under",
+        #             "age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent", "age_5_and_under_percent"),
+        #     names_to = c("age_group", "measure"),
+        #     names_pattern = "^(age_2_and_under|age_3|age_4|age_5|age_5_and_under)_?(percent)?$",
+        #     values_to = "value"
+        # ) |>
+        select(
+            code_urn, sen_status, number_of_pupils,
+            age_2_and_under, age_3, age_4, age_5, age_5_and_under,
+            # age_2_and_under_percent, age_3_percent, age_4_percent, age_5_percent, age_5_and_under_percent
+        ) |>
+        group_by(code_urn) |>
+        summarise(
+            across(c("number_of_pupils", starts_with("age_")), sum)
+        ) |>
+        mutate(
+            across(
+                starts_with("age_"),
+                \(x) round_half_up(x / number_of_pupils * 100, 5),
+                .names = "{.col}_percent"
+            )
+        ) |>
+        select(-number_of_pupils)
 }
 
 
