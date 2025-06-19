@@ -375,7 +375,7 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     #'   A data.frame with the area codes, phase groupings, and SEN percentages.
     sen_data_area_dfe <- sen_data_area_dfe |>
     filter(
-        time_period == 202324,
+        time_period == max(time_period),
         type_of_establishment == "Total",
         hospital_school == "Total"
     ) |>
@@ -461,34 +461,53 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the area codes and SEN percentages.
-    sen_ey_age_data_area_dfe |>
+    sen_ey_age_data_area_dfe <- sen_ey_age_data_area_dfe |>
     filter(
-        time_period == 202324,
+        time_period == max(time_period),
         phase_type_grouping == "Total",
-        pupil_sen_status %in% c("EHC plans","SEN Support"),
-        primary_need == "Total",
-        breakdown_topic == 'Age',
-        breakdown %in% c("Age 2 and under","Age 3", "Age 4", "Age 5")
+        sen_status %in% c("Education, Health and Care plans","SEN support / SEN without an EHC plan"),
+        sen_primary_need == "Total",
     ) |>
     mutate(
       code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
-      ),   
+      ),
       code_urn = case_when(
         code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
         TRUE ~ code_urn
-      )
-    ) |>
-    rename(age_group = breakdown) |>
-    group_by(code_urn,  age_group) |>
-    summarise(across(c(pupil_count, pupil_percent),sum),
-            .groups = 'drop') |>
-    select(
-      code_urn, age_group, pupil_count, pupil_percent
-    ) |>
-    filter(!code_urn %in% c("E12000003", "E12000001"))
+      ),
+      age_5_and_under = rowSums(across(c("age_2_and_under", "age_3", "age_4", "age_5"), ~ as.integer(.))), # summing under 2 to 5
+      age_5_and_under_percent = rowSums(across(c("age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent"), ~ as.numeric(.))), # summing under 5 percents
+    )
+
+    # pivot the table long to reduce the columns into a age group column
+    sen_ey_age_data_area_dfe |>
+        # pivot_longer(
+        #     cols = c("age_2_and_under", "age_3", "age_4", "age_5", "age_5_and_under",
+        #             "age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent", "age_5_and_under_percent"),
+        #     names_to = c("age_group", "measure"),
+        #     names_pattern = "^(age_2_and_under|age_3|age_4|age_5|age_5_and_under)_?(percent)?$",
+        #     values_to = "value"
+        # ) |>
+        select(
+            code_urn, sen_status, number_of_pupils,
+            age_2_and_under, age_3, age_4, age_5, age_5_and_under,
+            # age_2_and_under_percent, age_3_percent, age_4_percent, age_5_percent, age_5_and_under_percent
+        ) |>
+        group_by(code_urn) |>
+        summarise(
+            across(c("number_of_pupils", starts_with("age_")), sum)
+        ) |>
+        mutate(
+            across(
+                starts_with("age_"),
+                \(x) round_half_up(x / number_of_pupils * 100, 5),
+                .names = "{.col}_percent"
+            )
+        ) |>
+        select(-number_of_pupils)
 }
 
 

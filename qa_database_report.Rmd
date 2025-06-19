@@ -695,7 +695,7 @@ display_table_mismatches(eal_percent_data_match)
 
 # Table `[_sen_percent]`
 
-Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
+Download all the latest data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england> and put into the `data` directory.
 
 You don't need to extract the files from the ZIP file.
 
@@ -703,14 +703,14 @@ You don't need to extract the files from the ZIP file.
 #| label: load_sen_data
 sen_data <- tbl(
     daisy_area_insights_staging,
-    in_schema(sql("dbo"), "_sen_percent")
+    I("dbo._sen_percent")
 ) |>
     collect()
 
 
 area_sen <-
     read_csv(
-        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_phase_type_new.csv")
+        unz("./data/special-educational-needs-in-england_2024-25.zip", "data/sen_phase_type_.csv")
     ) |>
     prep_sen_area_download()
 ```
@@ -742,7 +742,7 @@ cat(sen_percent_row_result$message)
 #| label: print_sen_percent_blank_result
 #| include: TRUE
 
-#display_check_no_nulls_result(sen_percent_blank_result)
+display_check_no_nulls_result(sen_percent_blank_result)
 ```
 
 3. Does the data match between tables?
@@ -757,7 +757,7 @@ display_table_mismatches(sen_percent_data_match)
 
 # Table `[_sen_age_ey_percent]`
 
-Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/2023-24> and put into the `data` directory.
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/> and put into the `data` directory.
 
 You don't need to extract the files from the ZIP file.
 
@@ -765,18 +765,14 @@ You don't need to extract the files from the ZIP file.
 #| label: load_sen_ey_data
 sen_data <- tbl(
     daisy_area_insights_staging,
-    in_schema(sql("dbo"), "_sen_age_ey_percent")
+    I("dbo._sen_age_ey_percent")
 ) |>
     collect()
 
 
 area_sen_ey_age <-
     read_csv(
-        unz("./data/special-educational-needs-in-england_2023-24.zip", "data/sen_age_sex_tidy.csv"),
-        col_types = list(
-          pupil_count = col_integer(),
-          pupil_percent = col_number()
-        )
+        unz("./data/special-educational-needs-in-england_2024-25.zip", "data/sen_age_sex_new_.csv")
     ) |>
     prep_sen_ey_age_area_download()
 ```
@@ -789,7 +785,7 @@ sen_ey_age_percent_row_result <- check_row_numbers(sen_data, number_sen_ey_age_p
 
 sen_ey_age_percent_blank_result <- check_no_nulls(sen_data, "~all")
 
-sen_ey_age_percent_data_match <- check_data_tables_match(sen_data, area_sen_ey_age, c("code_urn","age_group"))
+sen_ey_age_percent_data_match <- check_data_tables_match(sen_data, area_sen_ey_age, "code_urn")
 
 ```
 
