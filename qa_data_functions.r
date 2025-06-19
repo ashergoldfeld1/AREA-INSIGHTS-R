@@ -19,9 +19,20 @@ prep_eal_download <- function(eal_data_dfe) {
         eal_data_dfe |>
         filter(
             time_period == 202425,
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "State-funded nursery"),
             ethnicity_minor == "Total",
             language %in% c("Known or believed to be other than English", "Total")
+        ) |>
+        mutate(
+            phase_type_grouping = case_when(
+                str_detect(phase_type_grouping, "primary") ~ "primary",
+                str_detect(phase_type_grouping, "secondary") ~ "secondary",
+                str_detect(phase_type_grouping, "nursery") ~ "nursery",
+                str_detect(phase_type_grouping, "AP") ~ "ap",
+                str_detect(phase_type_grouping, "Total") ~ "total",
+                str_detect(phase_type_grouping, "State-funded special") ~ "special",
+                str_detect(phase_type_grouping, "Non-maintained special") ~ "nm_special",
+            )
         )
 
     eal_la <-
@@ -89,7 +100,25 @@ prep_eal_download <- function(eal_data_dfe) {
         eal_la,
         eal_reg,
         eal_nat
-    )
+    ) |>
+        pivot_wider(
+            names_from = phase_type_grouping,
+            values_from = c(eal_number, eal_percent),
+            names_glue = "{phase_type_grouping}_{.value}",
+        ) |>
+        mutate(
+            across(
+                c(ends_with("number"), ends_with("percent")),
+                \(.x) case_when(
+                    is.na(.x) ~ -999,
+                    TRUE ~ .x 
+                )
+            )
+        ) |>
+        rename(
+            eal_number = total_eal_number,
+            eal_percent = total_eal_percent
+        )
 }
 
 prep_fsm_area_download <- function(fsm_data_dfe) {
@@ -112,7 +141,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         filter(
             time_period == 202425,
             # At writing, this is all phases, but limiting now in case this changes
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "Independent school"),
             fsm %in% c(
                 "known to be eligible for free school meals (used for FSM in Performance Tables)",
                 "number of pupils (used for FSM in Performance Tables)"
@@ -131,7 +160,9 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
             phase_type_grouping,
             fsm_number_pupils = headcount,
             fsm_percent = percent_of_pupils,
-        )
+        ) 
+
+
     # Count the unique LA codes as not all have every type of provision
     if (length(unique(la_fsm$code_urn)) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
     if (any(is.na(la_fsm$fsm_number_pupils))) stop("Some LA(s) are missing FSM values: check the data.")
@@ -182,6 +213,33 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         mutate(
             fsm_percent = janitor::round_half_up(fsm_percent, 5)
     )
+
+    fsm_table <- fsm_table %>%
+        mutate(
+            phase_type_grouping = case_when(
+                phase_type_grouping == "Independent school" ~ "indy",
+                phase_type_grouping == "State-funded nursery" ~ "nursery",  
+                phase_type_grouping == "State-funded primary" ~ "primary",
+                phase_type_grouping == "State-funded secondary" ~ "secondary",
+                phase_type_grouping == "State-funded special school" ~ "special",
+                phase_type_grouping == "State-funded AP school" ~ "ap",
+                phase_type_grouping == "Non-maintained special school" ~ "nm_special",
+                TRUE ~ phase_type_grouping  # keep all other values unchanged
+            )
+        )
+
+        # pivot the table wider
+    fsm_table <- pivot_wider(fsm_table, names_from = "phase_type_grouping", 
+                    values_from = c("fsm_number_pupils", "fsm_percent"),
+                    names_glue = "{phase_type_grouping}_{.value}")
+
+    # rename the columns
+    fsm_table <- rename(fsm_table,
+        fsm_number_pupils = "Total_fsm_number_pupils", 
+        fsm_percent = "Total_fsm_percent",
+    )
+
+    fsm_table <- replace(fsm_table, is.na(fsm_table), -999)
 
     return(fsm_table)
 }
@@ -315,50 +373,82 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the area codes, phase groupings, and SEN percentages.
-    sen_data_area_dfe |>
+    sen_data_area_dfe <- sen_data_area_dfe |>
     filter(
         time_period == 202324,
         type_of_establishment == "Total",
         hospital_school == "Total"
     ) |>
     mutate(
-      code_urn = case_when(
+        code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
         region_code %in% c("E12000003", "E12000001") ~ "E12000099",
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
-      ),
-      across(
+        ),
+        across(
         c("total_pupils", "sen_support", "ehc_plan", "sen_support_percent", "ehc_plan_percent"),
         \(x) {
-          as.integer(case_when(
+            as.integer(case_when(
             x %in% c("x", "z") ~ NA,
             TRUE ~ x
-          ))
+            ))
         }
-      )
+        )
     ) |>
     group_by(code_urn, phase_type_grouping) |>
     summarise(
-      sen_support_number = sum(sen_support),
-      sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
-      ehc_plan_number = sum(ehc_plan),
-      ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
-      sen_all_number = sum(sen_support, ehc_plan),
-      sen_all_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
-      .groups = 'drop_last'
+        sen_support_number = sum(sen_support),
+        sen_support_percent = round_half_up(sum(sen_support) / sum(total_pupils) * 100, 5),
+        ehc_plan_number = sum(ehc_plan),
+        ehc_plan_percent = round_half_up(sum(ehc_plan) / sum(total_pupils) * 100, 5),
+        sen_all_number = sum(sen_support, ehc_plan),
+        sen_all_percent = round_half_up(sum(sen_support, ehc_plan) / sum(total_pupils) * 100, 5),
+        .groups = 'drop_last'
     ) |>
     select(
-      code_urn,
-      phase_type_grouping,
-      sen_support_number,
-      sen_support_percent,
-      ehc_plan_number,
-      ehc_plan_percent,
-      sen_all_number,
-      sen_all_percent
+        code_urn,
+        phase_type_grouping,
+        sen_support_number,
+        sen_support_percent,
+        ehc_plan_number,
+        ehc_plan_percent,
+        sen_all_number,
+        sen_all_percent
     ) |>
-    filter(!code_urn %in% c("E12000003", "E12000001"))
+    filter(!code_urn %in% c("E12000003", "E12000001")) %>%
+    mutate(
+        phase_type_grouping = case_when(
+            phase_type_grouping == "Independent school" ~ "indy",
+            phase_type_grouping == "State-funded nursery" ~ "nursery",  
+            phase_type_grouping == "State-funded primary" ~ "primary",
+            phase_type_grouping == "State-funded secondary" ~ "secondary",
+            phase_type_grouping == "State-funded special school" ~ "special",
+            phase_type_grouping == "State-funded AP school" ~ "ap",
+            phase_type_grouping == "Non-maintained special school" ~ "nm_special",
+            TRUE ~ phase_type_grouping  # keep all other values unchanged
+            )
+        )
+
+
+    # pivot the table wider
+    sen_data_area_dfe <- pivot_wider(sen_data_area_dfe, names_from = "phase_type_grouping", 
+                    values_from = c("sen_support_number", "sen_support_percent", "ehc_plan_number", "ehc_plan_percent",
+                    "sen_all_number", "sen_all_percent"),
+                    names_glue = "{phase_type_grouping}_{.value}")
+
+    # rename the columns
+    sen_data_area_dfe <- rename(sen_data_area_dfe,
+        sen_support_number = "Total_sen_support_number", 
+        ehc_plan_number = "Total_ehc_plan_number",
+        sen_all_number = "Total_sen_all_number",
+        sen_support_percent = "Total_sen_support_percent", 
+        ehc_plan_percent = "Total_ehc_plan_percent",
+        sen_all_percent = "Total_sen_all_percent",
+    )
+
+    sen_data_area_dfe <- replace(sen_data_area_dfe, is.na(sen_data_area_dfe), -999)
+
 }
 
 prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
@@ -419,18 +509,18 @@ prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
     ) |>
     mutate(
         code_urn = case_when(
-        geographic_level == "Local authority" ~ new_la_code,
-        region_code %in% c("E12000003", "E12000001") ~ "E12000099",
-        geographic_level == "Regional" ~ region_code,
-        geographic_level == "National" ~ country_code,
+            geographic_level == "Local authority" ~ new_la_code,
+            region_code %in% c("E12000003", "E12000001") ~ "E12000099",
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code,
         ),
         population_estimate = as.numeric(case_when(
-        population_estimate %in% c("z", "x", "c", "k") ~ NA,
-        TRUE ~ population_estimate
+            population_estimate %in% c("z", "x", "c", "k") ~ NA,
+            TRUE ~ population_estimate
         )),
         number = as.numeric(case_when(
-        number %in% c("z", "x", "c", "k") ~ NA,
-        TRUE ~ number
+            number %in% c("z", "x", "c", "k") ~ NA,
+            TRUE ~ number
         ))
     ) |>
     group_by(code_urn) |>
@@ -474,25 +564,25 @@ prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
         cla_group == "Age group",
         characteristic %in% c("Under 1 year", "1 to 4 years", "5 to 9 years", "10 to 15 years", "16 years and over"),
         !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London"))
-    ) %>%
+    ) |>
     mutate(number = as.character(number),
             number = ifelse(!grepl("^[0-9.]+$", number), -999, number),  # Replace non-numeric with -999 flag
             number = as.numeric(number),
         code_urn = case_when(
-        geographic_level == "Local authority" ~ new_la_code,
-        geographic_level == "Regional" ~ region_code,
-        geographic_level == "National" ~ country_code,
+            geographic_level == "Local authority" ~ new_la_code,
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code,
         ),
         code_urn = case_when(
-        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-        TRUE ~ code_urn
+            code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+            TRUE ~ code_urn
         )
     ) |>
     group_by(code_urn, characteristic) |>
     summarise(across(c(number),sum),
                 .groups = 'drop'
     ) |>
-    filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021")) %>%
+    filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021")) |>
     select(code_urn, characteristic, number)
   
     # joined with the population estimates
@@ -504,21 +594,26 @@ prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
         
     # do some manipulation to get the population percent
     # percent is number cla of age group / total population of age group
-    final_df <- lookedafter_ag_data_joined %>%
+    lookedafter_ag_data_joined |>
     mutate(
         pupil_percent = case_when(
-        number == -999 ~ -999,
-        characteristic == "Under 1 year" ~ (number / age_0_population) * 100,
-        characteristic %in% c("1 to 4 years") ~ (number / (age_1_population + age_2_population + age_3_population + age_4_population)) * 100,
-        characteristic %in% c("5 to 9 years") ~ (number / (age_5_population + age_6_population + age_7_population + age_8_population + age_9_population)) * 100,
-        characteristic %in% c("10 to 15 years") ~ (number / (age_10_population + age_11_population + age_12_population + age_13_population + age_14_population + age_15_population)) * 100,
-        characteristic %in% c("16 years and over") ~ (number / (age_16_population + age_17_population + age_18_population)) * 100,
-        TRUE ~ NA_real_
-        )
-    ) %>%
-    rename(age_group = characteristic) %>%
-    select(code_urn, age_group, number, pupil_percent)
-
+            number == -999 ~ -999,
+            characteristic == "Under 1 year" ~ (number / age_0_population) * 100,
+            characteristic %in% c("1 to 4 years") ~ (number / (age_1_population + age_2_population + age_3_population + age_4_population)) * 100,
+            characteristic %in% c("5 to 9 years") ~ (number / (age_5_population + age_6_population + age_7_population + age_8_population + age_9_population)) * 100,
+            characteristic %in% c("10 to 15 years") ~ (number / (age_10_population + age_11_population + age_12_population + age_13_population + age_14_population + age_15_population)) * 100,
+            characteristic %in% c("16 years and over") ~ (number / (age_16_population + age_17_population + age_18_population)) * 100,
+            TRUE ~ NA_real_
+        ),
+        pupil_percent = round_half_up(pupil_percent, 5),
+        characteristic = str_replace_all(str_to_lower(characteristic), "[:space:]", "_")
+    ) |>
+    rename(age_group = characteristic) |>
+    select(code_urn, age_group, number, pupil_percent) |>
+    pivot_wider(
+        names_from = "age_group",
+        values_from = c("number", pupil_percent)
+    )
 }
 
 

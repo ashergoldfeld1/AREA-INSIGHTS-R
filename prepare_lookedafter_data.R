@@ -52,6 +52,8 @@ lookedafter_ag_data <-
 # Write the data to a CSV file. This can be uploaded to the database or checked for QA, or go to step 5.
 write_csv(lookedafter_ag_data, file = "output/looked_after_agegroup.csv")
 
+ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+
 # Write the table directly to the database
 dbWriteTable(ai_staging_db, "_lookedafter_agegroup_percent", lookedafter_ag_data, overwrite = TRUE)
 

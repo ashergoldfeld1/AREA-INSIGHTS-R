@@ -12,6 +12,12 @@ data/*
 *.html
 report/*
 
+# Dont track the python env files
+python/dcs_web_scraping/env/
+
+#or pycache
+python/dcs_web_scraping/__pycache__/
+
 # Created by https://www.toptal.com/developers/gitignore/api/r
 # Edit at https://www.toptal.com/developers/gitignore?templates=r
 
