@@ -326,25 +326,24 @@ schools_datamart_table <-
 ey_datamart_table <-
     tbl(
         clu7_early_years,
-        I("eymi.tbl_EY_most_recent_EXTMI")
+        I("eymi.vw_EY_most_recent_EXTMI")
     ) |>
     filter(
-        status == "Active",
-        provider_type %in% c("Childcare on non-domestic premises", "Childminder without domestic premises"),
-        Postcode != "REDACTED"
+        `Provider Status` == "active",
+        `Provider Type` %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
     ) |>
     select(
-        urn = URN,
-        ofsted_phase = provider_type,
-        ofsted_region = address_ofsted_region,
-        local_authority = address_local_authority,
-        parliamentary_constituency = address_parliamentary_constituency,
-        address_line_1,
-        address_line_2,
-        address_line_3,
-        town,
-        postcode = Postcode,
-        school_name = name,
+        urn = `Provider URN`,
+        ofsted_phase = `Provider Type`,
+        ofsted_region = `Ofsted Region`,
+        local_authority = `Local Authority`,
+        parliamentary_constituency = `Parliamentary Constituency`,
+        address_line_1 = `Provider Address Line 1`,
+        address_line_2 = `Provider Address Line 2`,
+        address_line_3 = `Provider Address Line 3`,
+        town = `Provider Town`,
+        postcode = `Provider Postcode`,
+        school_name = `Provider Name`,
     ) |>
     collect() |>
     mutate(
@@ -371,12 +370,6 @@ postcode_db_table <- tbl(
         postcode = str_to_upper(str_remove(postcode, "[:space:]*$"))
     )
 
-postcode_table <- postcode_db_table |>
-    filter(
-        postcode %in% unique(schools_datamart_table$postcode),
-        !is.null(latitude)
-    )
-
 fsm_table <-
     tbl(
         daisy_area_insights_staging,
@@ -385,9 +378,9 @@ fsm_table <-
     select(-fsm_number_pupils) |>
     collect()
 
-schools_joined <- 
+schools_joined <-
     schools_datamart_table |>
-    left_join(postcode_table, by = "postcode") |>
+    left_join(postcode_db_table, by = "postcode") |>
     left_join(fsm_table, by = c("urn" = "code_urn"))
 
 ey_joined <-
