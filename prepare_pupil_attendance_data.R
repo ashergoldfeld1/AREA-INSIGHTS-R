@@ -12,7 +12,8 @@ library(janitor)
 pupil_attendance <- read_csv("./data/EES_weekly_data.csv") |>
   filter(
     geographic_level == "Local authority",
-    time_identifier == "Week 37",
+    time_period == "2025",
+    time_identifier == "Week 21",
     !education_phase %in% c("Total"),
   ) |>
   select(
