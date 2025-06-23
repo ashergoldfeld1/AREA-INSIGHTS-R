@@ -26,9 +26,12 @@ pupil_attendance <- read_csv("./data/EES_weekly_data.csv") |>
     values_from = attendance_perc
   ) |>
   mutate(
-    Primary = ifelse(!grepl("^[0-9.]+$", Primary,), -999, Primary),
-    Secondary = ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary),
-    Special = ifelse(!grepl("^[0-9.]+$", Special), -999, Special)
+    Primary = as.numeric(ifelse(!grepl("^[0-9.]+$", Primary,), -999, Primary)),
+    Secondary = as.numeric(ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary)),
+    Special = as.numeric(ifelse(!grepl("^[0-9.]+$", Special), -999, Special)),
+    Primary = round_half_up(Primary, 2),
+    Secondary = round_half_up(Secondary, 2),
+    Special = round_half_up(Special, 2)
   )
 
 # 3. Read all data for FSM attendance.
@@ -51,12 +54,12 @@ fsm_attendance <- read_csv("./data/aut_fsm.csv") |>
     values_from = attendance_perc
   ) |>
   mutate(
-    Primary = ifelse(!grepl("^[0-9.]+$", Primary,), -999, Primary),
-    Secondary = ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary),
-    Special = ifelse(!grepl("^[0-9.]+$", Special), -999, Special)
-  ) |>
-  summarise(
-    Primary = round_half_up(Primary, 2)
+    Primary = as.numeric(ifelse(!grepl("^[0-9.]+$", Primary,), -999, Primary)),
+    Secondary = as.numeric(ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary)),
+    Special = as.numeric(ifelse(!grepl("^[0-9.]+$", Special), -999, Special)),
+    Primary = round_half_up(Primary, 2),
+    Secondary = round_half_up(Secondary, 2),
+    Special = round_half_up(Special, 2)
   ) |>
   rename(
     primary_attendance_perc_fsm = Primary,
@@ -86,9 +89,12 @@ sen_attendance <- read_csv("./data/aut_sen.csv") |>
     values_from = attendance_perc
   ) |>
   mutate(
-    Primary = ifelse(!grepl("^[0-9.]+$", Primary,), -999, Primary),
-    Secondary = ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary),
-    Special = ifelse(!grepl("^[0-9.]+$", Special), -999, Special)
+    Primary = as.numeric(ifelse(!grepl("^[0-9.]+$", Primary,), -999, Primary)),
+    Secondary = as.numeric(ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary)),
+    Special = as.numeric(ifelse(!grepl("^[0-9.]+$", Special), -999, Special)),
+    Primary = round_half_up(Primary, 2),
+    Secondary = round_half_up(Secondary, 2),
+    Special = round_half_up(Special, 2)
   ) |>
   rename(
     primary_attendance_perc_sen = Primary,
