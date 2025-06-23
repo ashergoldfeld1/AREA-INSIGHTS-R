@@ -5,6 +5,7 @@ library(readr)
 library(dplyr)
 library(tidyr)
 library(stringr)
+library(janitor)
 
 # 2. Read all the data.
 
@@ -23,6 +24,11 @@ pupil_attendance <- read_csv("./data/EES_weekly_data.csv") |>
   pivot_wider(
     names_from = education_phase,
     values_from = attendance_perc
+  ) |>
+  mutate(
+    Primary = ifelse(!grepl("^[0-9.]+$", Primary,), -999, Primary),
+    Secondary = ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary),
+    Special = ifelse(!grepl("^[0-9.]+$", Special), -999, Special)
   )
 
 # 3. Read all data for FSM attendance.
@@ -49,11 +55,15 @@ fsm_attendance <- read_csv("./data/aut_fsm.csv") |>
     Secondary = ifelse(!grepl("^[0-9.]+$", Secondary), -999, Secondary),
     Special = ifelse(!grepl("^[0-9.]+$", Special), -999, Special)
   ) |>
+  summarise(
+    Primary = round_half_up(Primary, 2)
+  ) |>
   rename(
     primary_attendance_perc_fsm = Primary,
     secondary_attendance_perc_fsm = Secondary,
     special_attendance_perc_fsm = Special
   )
+  
  
 # 4. Read all data for SEN attendance.
 
