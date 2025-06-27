@@ -979,10 +979,8 @@ prep_attendance_weekly <- function(dfe_weekly_attendance_data, time_id) {
     #'
     #' Returns:
     #'   A data.frame with the area codes, time identifiers and attendance percentages for each phase.
-    if (is.numeric(time_id)) {
-        time_id <- paste("Week", time_id)
-    }
-    
+
+
     filtered_attendance <-
         dfe_weekly_attendance_data |>
         filter(
@@ -992,8 +990,21 @@ prep_attendance_weekly <- function(dfe_weekly_attendance_data, time_id) {
                 any_of("free_school_meals_indicator"),
                 \(x) x == "FSM eligible"
             )
-        ) |> 
-        filter( # second filter to get max week number for max year
+        ) 
+    
+    # need to filter to get max week number for max year
+    if (time_id == "Weekly") {
+        time_id <- max(as.numeric(sub("Week ", "", filtered_attendance$time_identifier)))
+    }
+
+    # append Week to the week identifier
+    if (is.numeric(time_id)) {
+        time_id <- paste("Week", time_id)
+    }
+        
+    filtered_attendance <-
+        filtered_attendance |>
+        filter( 
             time_identifier == time_id
         ) |>
         mutate(
