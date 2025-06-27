@@ -969,7 +969,7 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data) {
 }
 
 
-prep_attendance_weekly <- function(dfe_weekly_attendance_data, time_id = 21) {
+prep_attendance_weekly <- function(dfe_weekly_attendance_data, time_id) {
     #' Filters the DfE data on pupil attendance. 
     #' It also combines NE and Y&H regions into one.
     #'
@@ -986,13 +986,15 @@ prep_attendance_weekly <- function(dfe_weekly_attendance_data, time_id = 21) {
     filtered_attendance <-
         dfe_weekly_attendance_data |>
         filter(
-            str_detect(time_period, "25$"),
-            time_identifier == time_id,
+            time_period == max(time_period),
             !education_phase %in% c("Total"),
             if_any(
                 any_of("free_school_meals_indicator"),
                 \(x) x == "FSM eligible"
             )
+        ) |> 
+        filter( # second filter to get max week number for max year
+            time_identifier == time_id
         ) |>
         mutate(
             across(

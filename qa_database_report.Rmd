@@ -1572,11 +1572,11 @@ attendance_ai <-
 
 attendance_download <-
     read_csv(unz(
-        "./data/pupil-attendance-in-schools_2025-week-21.zip",
+        "./data/pupil-attendance-in-schools_2025-week-24.zip",
         "data/EES_weekly_data.csv"
     )) |>
     # Change the week number as needed
-    prep_attendance_weekly(21)
+    prep_attendance_weekly(24)
 ```
 
 ```{r}
@@ -1635,11 +1635,11 @@ fsm_sen_attendance_ai <-
 fsm_sen_attendance_download <-
     prep_fsm_sen_attendance(
         read_csv(unz(
-            "./data/pupil-attendance-in-schools_2025-week-21.zip",
+            "./data/pupil-attendance-in-schools_2025-week-24.zip",
             "data/spr_fsm.csv"
         )),
         read_csv(unz(
-            "./data/pupil-attendance-in-schools_2025-week-21.zip",
+            "./data/pupil-attendance-in-schools_2025-week-24.zip",
             "data/spr_sen.csv"
         )),
         "Spring term"
