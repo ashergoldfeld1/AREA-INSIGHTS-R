@@ -967,3 +967,171 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data) {
         code_urn, age, takeup_number, funded_number, takeup_percent, funded_percent
         ) 
 }
+
+
+prep_attendance_weekly <- function(dfe_weekly_attendance_data, time_id) {
+    #' Filters the DfE data on pupil attendance. 
+    #' It also combines NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   dfe_weekly_attendance_data: (data.frame) data for weekly attendance downloaded from the DfE.
+    #'   time_identifier: (integer, character) the number of the week to extract (typically the most recent week) or the name of the term. 
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, time identifiers and attendance percentages for each phase.
+
+
+    filtered_attendance <-
+        dfe_weekly_attendance_data |>
+        filter(
+            time_period == max(time_period),
+            !education_phase %in% c("Total"),
+            if_any(
+                any_of("free_school_meals_indicator"),
+                \(x) x == "FSM eligible"
+            )
+        ) 
+    
+    # need to filter to get max week number for max year
+    if (time_id == "Weekly") {
+        time_id <- max(as.numeric(sub("Week ", "", filtered_attendance$time_identifier)))
+    }
+
+    # append Week to the week identifier
+    if (is.numeric(time_id)) {
+        time_id <- paste("Week", time_id)
+    }
+        
+    filtered_attendance <-
+        filtered_attendance |>
+        filter( 
+            time_identifier == time_id
+        ) |>
+        mutate(
+            across(
+                c(attendance_perc, overall_attendance, possible_sessions),
+                \(x) {
+                    as.numeric(
+                        ifelse(!grepl("^[0-9.]+$", x), -999, x)
+                    )
+                }
+            )
+        )
+
+    neyh_attendance <-
+        filtered_attendance |>
+        filter(
+            geographic_level == "Regional",
+            region_code %in% c("E12000001", "E12000003")
+        ) |>
+        group_by(education_phase, geographic_level, time_period, time_identifier) |>
+        summarise(
+            region_code = "E12000099",
+            attendance_perc = sum(overall_attendance) / sum(possible_sessions) * 100
+        )
+
+    filtered_attendance |>
+    bind_rows(neyh_attendance) |>
+    ungroup() |>
+    mutate(
+        code_urn = case_when(
+            geographic_level == "Local authority" ~ new_la_code,
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code
+        ),
+        attendance_perc = round_half_up(attendance_perc, 5)
+    ) |>
+    select(
+        code_urn,
+        time_period,
+        time_identifier,
+        education_phase,
+        attendance_perc
+    ) |>
+    pivot_wider(
+        names_from = education_phase,
+        names_glue = "{education_phase}_attendance_perc",
+        values_from = attendance_perc,
+    ) |>
+    mutate(
+        across(
+            ends_with("_perc"),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
+    ) |>
+    rename_with(str_to_lower)
+}
+
+
+prep_attendance_sen <- function(dfe_attendance_data, time_identifier) {
+    #' Prepares SEN data to be passed to prep_attendance_weekly.
+    #'
+    #' Args:
+    #'   dfe_weekly_attendance_data: (data.frame) data for SEN termly attendance downloaded from the DfE.
+    #'   time_identifier: character the term extract. 
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, time identifiers and attendance percentages for each phase.
+    if (!is.character(time_identifier)) {
+        stop("`time_identifier` must be one of 'Autumn term', 'Spring term' or 'Summer term'.")
+    }
+    dfe_attendance_data |>
+    filter(
+        sen %in% c("EHC plan", "SEN support")
+    ) |>
+    group_by(
+        time_period, time_identifier,
+        geographic_level, country_code, region_code, new_la_code,
+        education_phase
+    ) |>
+    summarise(
+        across(
+        c(overall_attendance, possible_sessions),
+        \(x) sum(as.numeric(x))
+        ),
+        attendance_perc = overall_attendance / possible_sessions * 100
+    ) |>
+    prep_attendance_weekly(time_identifier)
+}
+
+
+prep_fsm_sen_attendance <- function(fsm_data, sen_data, term_name) {
+    #' Loads and filters the termly attendance data for FSM and SEN. Also
+    #' combines NE and YH regions into one value. Returns the percentage for
+    #' each phase.
+    #'
+    #' Args:
+    #'   fsm_data, sen_data: (data.frame) the data loaded from the DfE download.
+    #'   term_name: (character) the name of the term to load/filter to.
+    #' 
+    #' Returns:
+    #'   A data.frame with the area codes, time identifiers and attendance
+    #'   percentages for each phase.
+    fsm_attendance <-
+        fsm_data |>
+        prep_attendance_weekly("Spring term") |>
+        rename_with(
+            .cols = ends_with("perc"),
+            \(x) paste0(x, "_fsm")
+        )
+
+    sen_attendance <-
+        sen_data |>
+        prep_attendance_sen("Spring term") |>
+        rename_with(
+            .cols = ends_with("perc"),
+            \(x) paste0(x, "_sen")
+        )
+    
+    fsm_attendance |>
+        left_join(
+            sen_attendance,
+            by=c("code_urn", "time_period", "time_identifier")
+        ) |>
+        select(code_urn, time_period, time_identifier, primary_attendance_perc_fsm, secondary_attendance_perc_fsm, special_attendance_perc_fsm, primary_attendance_perc_sen, secondary_attendance_perc_sen, special_attendance_perc_sen)
+}
