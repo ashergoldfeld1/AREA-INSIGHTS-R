@@ -1,0 +1,46 @@
+# Load packages
+library(dplyr)
+library(readr)
+library(stringr)
+library(tidyr)
+library(odbc)
+library(DBI)
+library(janitor)
+
+source("qa_data_functions.r")
+
+# Phonics
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2023-24
+phonics_data <-
+    read_csv(unz(
+        "./data/phonics-screening-check-attainment_2023-24.zip",
+        "data/phonics_regional_and_local_authority_2012_to_2024_provisional.csv"
+    )) |>
+    arrange_phonics_data()
+    
+
+# Multiplication tables
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment/2023-24
+multiplication_tables <-
+    read_csv(unz(
+        "data/multiplication-tables-check-attainment_2023-24.zip",
+        "data/regional_and_local_authority_by_pupil_characteristics_2024.csv"
+    )) |>
+    arrange_multiplication_tables_data()
+    
+
+# Key stage 2
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2023-24
+key_stage_2 <-
+    read_csv(unz(
+        "data/key-stage-2-attainment_2023-24.zip",
+        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2024_revised_1.csv"
+    )) |>
+    arrange_key_stage_2_data()
+
+
+# Join tables
+joined_table <-
+    phonics_data |>
+    full_join(multiplication_tables) |>
+    full_join(key_stage_2)
