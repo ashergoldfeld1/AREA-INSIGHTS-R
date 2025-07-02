@@ -1194,12 +1194,12 @@ arrange_key_stage_2_data <- function(dfe_data) {
             pupils_rwm_met_higher_standard = sum(t_rwm_met_higher_standard),
             percent_rwm_met_expected_standard =
                 round_half_up(
-                    sum(t_rwm_met_expected_standard) / sum(t_rwm_eligible_pupils),
+                    sum(t_rwm_met_expected_standard) / sum(t_rwm_eligible_pupils) * 100,
                     5
                 ),
             percent_rwm_met_higher_standard =
                 round_half_up(
-                    sum(t_rwm_met_higher_standard) / sum(t_rwm_eligible_pupils),
+                    sum(t_rwm_met_higher_standard) / sum(t_rwm_eligible_pupils) * 100,
                     5
                 )
         ) |>
@@ -1244,7 +1244,7 @@ arrange_multiplication_tables_data <- function(dfe_data) {
             pupils_mtc_scored_25 = sum(t_mtc_scored_25),
             percent_mtc_scored_25 =
                 round_half_up(
-                    sum(t_mtc_scored_25) / sum(t_mtc_eligible_pupils),
+                    sum(t_mtc_scored_25) / sum(t_mtc_eligible_pupils) * 100,
                     5
                 )
         ) |>
@@ -1292,7 +1292,7 @@ arrange_phonics_data <- function(dfe_data) {
             pupils_phonics_y1_met_expected_standard = sum(t_phonics_y1_met_expected_standard),
             percent_phonics_y1_met_expected_standard =
                 round_half_up(
-                    sum(t_phonics_y1_met_expected_standard) / sum(t_phonics_y1_eligible_pupils),
+                    sum(t_phonics_y1_met_expected_standard) / sum(t_phonics_y1_eligible_pupils) * 100,
                     5
                 )
         ) |>
