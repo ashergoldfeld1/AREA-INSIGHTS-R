@@ -1852,3 +1852,89 @@ display_check_no_nulls_result(ey_provider_agg_blank_result)
 
 display_table_mismatches(ey_provider_agg_data_match)
 ```
+# Table `[_attainment]`
+
+Download all the data in a ZIP file from:
+<https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2023-24> 
+https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment/2023-24
+https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2023-24
+and place into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
+```{r}
+#| label: load_attainment_data
+attainment_data <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_attainment")
+    ) |>
+    collect()
+
+phonics_download <-
+    read_csv(unz(
+        "./data/phonics-screening-check-attainment_2023-24.zip",
+        "data/phonics_regional_and_local_authority_2012_to_2024_provisional.csv"
+    )) |>
+    arrange_phonics_data()
+
+multiplication_download <-
+    read_csv(unz(
+        "data/multiplication-tables-check-attainment_2023-24.zip",
+        "data/regional_and_local_authority_by_pupil_characteristics_2024.csv"
+    )) |>
+    arrange_multiplication_tables_data()
+
+key_stage_2_download <-
+    key_stage_2 <-
+    read_csv(unz(
+        "data/key-stage-2-attainment_2023-24.zip",
+        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2024_revised_1.csv"
+    )) |>
+    arrange_key_stage_2_data()
+
+area_attainment <-
+    phonics_download |>
+    full_join(multiplication_download) |>
+    full_join(key_stage_2_download)
+
+```
+
+
+```{r}
+#| label: attainment_checks
+
+number_attainment <- nrow(area_attainment)
+attainment_row_result <- check_row_numbers(attainment_data, number_attainment)
+
+attainment_blank_result <- check_no_nulls(attainment_data, "~all")
+
+attainment_data_match <- check_data_tables_match(attainment_data, area_attainment, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(attainment_row_result)}
+#| label: print_attainment_row_result
+#| include: TRUE
+
+cat(attainment_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(attainment_blank_result_blank_result)}
+#| label: print_attainment_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(attainment_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(attainment_data_match)}
+#| label: print_attainment_data_matching
+#| include: TRUE
+
+display_table_mismatches(attainment_data_match)
+```

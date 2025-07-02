@@ -44,3 +44,13 @@ joined_table <-
     phonics_data |>
     full_join(multiplication_tables) |>
     full_join(key_stage_2)
+
+# Write the data to a CSV file. These can be uploaded to the database into staging table, or checked for QA, or go to next step.
+write_csv(joined_table, file = "output/attainment.csv")
+
+# Write the table directly to the database
+ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+
+dbWriteTable(ai_staging_db, "_attainment", joined_table, overwrite = TRUE)
+
+
