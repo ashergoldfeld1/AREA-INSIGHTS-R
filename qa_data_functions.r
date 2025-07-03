@@ -1313,3 +1313,64 @@ arrange_phonics_data <- function(dfe_data) {
             )
         )
 }
+
+arrange_key_stage_4_data <- function(dfe_data) {
+    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #'
+    #' Args:
+    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'
+    #' Returns:
+    #'   A wide data.frame with key stage 4 attainment for attainment 8, for each characteristic.
+    dfe_data |>
+        slice_max(time_period) |>
+        filter(
+            sex == "Total",
+            ethnicity_major == "Total",
+            free_school_meals %in% c("FSM", "Total"),
+            sen_provision %in% c("Total", "SEN Supp", "SEN State EHC"),
+            sen_status == "Total",
+            disadvantage == "Total",
+            first_language == "Total"
+        ) |>
+        mutate(
+            code_urn = case_when(
+                geographic_level == "Local authority" ~ new_la_code,
+                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code,
+            ),
+            breakdown = case_when(
+                breakdown %in% c("Free school meals", "Total") ~ breakdown,
+                sen_provision == "SEN State EHC" ~ "EHC plan",
+                sen_provision == "SEN Supp" ~ "SEN support"
+            ),
+            breakdown = factor(
+                breakdown,
+                levels = c("Total", "Free school meals", "EHC plan", "SEN support"),
+                labels = c("total", "fsm", "ehcp", "sen")
+            ),
+            across(starts_with("t_"), as.numeric)
+        ) |>
+        select(
+            code_urn,
+            breakdown,
+            t_pupils,
+            t_att8,
+            avg_att8
+         ) |> 
+        group_by(code_urn, breakdown) |>
+        summarise(
+            total_pupils = sum(t_pupils),
+            avg_attainment8 =
+                round_half_up(
+                    sum(t_att8) / sum(t_pupils) * 100,
+                    5
+                )
+        ) |>
+        pivot_wider(
+            names_from = breakdown,
+            values_from = c("total_pupils", "avg_attainment8"),
+            names_glue = "{breakdown}_{.value}"
+        ) 
+}
