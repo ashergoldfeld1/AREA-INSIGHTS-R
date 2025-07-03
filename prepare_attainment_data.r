@@ -38,6 +38,15 @@ key_stage_2 <-
     )) |>
     arrange_key_stage_2_data()
 
+#Key stage 4
+#Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2023-24
+key_stage_4 <-
+    read_csv(unz(
+    "data/key-stage-4-performance_2023-24.zip",
+        "data/202324_la_char_data_revised.csv"
+    )) |>
+    arrange_key_stage_4_data()   
+
 
 # Join tables
 joined_table <-
