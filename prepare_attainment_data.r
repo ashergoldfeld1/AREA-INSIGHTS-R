@@ -52,7 +52,19 @@ key_stage_4 <-
 joined_table <-
     phonics_data |>
     full_join(multiplication_tables) |>
-    full_join(key_stage_2)
+    full_join(key_stage_2) |>
+    full_join(key_stage_4) |>
+    mutate(
+        across(
+            c(ends_with("pupils"), ends_with("attainment8")),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
+    )
 
 # Write the data to a CSV file. These can be uploaded to the database into staging table, or checked for QA, or go to next step.
 write_csv(joined_table, file = "output/attainment.csv")

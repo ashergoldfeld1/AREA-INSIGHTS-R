@@ -1364,7 +1364,7 @@ arrange_key_stage_4_data <- function(dfe_data) {
             total_pupils = sum(t_pupils),
             avg_attainment8 =
                 round_half_up(
-                    sum(t_att8) / sum(t_pupils) * 100,
+                    sum(t_att8) / sum(t_pupils),
                     5
                 )
         ) |>
@@ -1372,5 +1372,16 @@ arrange_key_stage_4_data <- function(dfe_data) {
             names_from = breakdown,
             values_from = c("total_pupils", "avg_attainment8"),
             names_glue = "{breakdown}_{.value}"
-        ) 
+        ) |>
+        mutate(
+            across(
+                c(ends_with("pupils"), ends_with("attainment8")),
+                \(x) {
+                    case_when(
+                        is.na(x) ~ -999,
+                        TRUE ~ x
+                    )
+                }
+            )
+        )
 }
