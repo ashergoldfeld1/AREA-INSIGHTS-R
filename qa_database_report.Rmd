@@ -1852,15 +1852,20 @@ display_check_no_nulls_result(ey_provider_agg_blank_result)
 
 display_table_mismatches(ey_provider_agg_data_match)
 ```
+
+
 # Table `[_attainment]`
 
-Download all the data in a ZIP file from:
-<https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2023-24> 
-https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment/2023-24
-https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2023-24
+Download all the latest data in ZIP files from:
+
+* <https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/> 
+* <https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment/>
+* <https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/>
+* <https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/>
+
 and place into the `data` directory.
 
-You don't need to extract the files from the ZIP file.
+You don't need to extract the files from the ZIP files.
 
 ```{r}
 #| label: load_attainment_data
@@ -1886,18 +1891,35 @@ multiplication_download <-
     arrange_multiplication_tables_data()
 
 key_stage_2_download <-
-    key_stage_2 <-
     read_csv(unz(
         "data/key-stage-2-attainment_2023-24.zip",
         "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2024_revised_1.csv"
     )) |>
     arrange_key_stage_2_data()
 
+key_stage_4_download <-
+    read_csv(unz(
+        "data/key-stage-4-performance_2023-24.zip",
+        "data/202324_la_char_data_revised.csv"
+    )) |>
+    arrange_key_stage_4_data() 
+
 area_attainment <-
     phonics_download |>
     full_join(multiplication_download) |>
-    full_join(key_stage_2_download)
-
+    full_join(key_stage_2_download) |>
+    full_join(key_stage_4_download) |>
+    mutate(
+        across(
+            c(ends_with("pupils"), ends_with("attainment8")),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
+    )
 ```
 
 
