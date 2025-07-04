@@ -1856,7 +1856,7 @@ display_table_mismatches(ey_provider_agg_data_match)
 
 # Table `[_pupil_cross_border_movement]`
 
-The most recent data for pupil cross border movement can be downloaded from [Explore education statistics - pupil attendance in schools](https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools/). The file does not need to be unzipped.
+The most recent data for pupil cross border movement can be downloaded from [Explore education statistics - schools, pupils and their characteristics](https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/). The file does not need to be unzipped.
 
 ```{r}
 #| label: load_cross_border_movement_data
