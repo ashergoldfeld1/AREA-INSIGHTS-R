@@ -13,6 +13,9 @@ library(janitor)
 library(odbc)
 library(dbplyr)
 
+# need to download the files anyway for the supporting files (cbm is still 23/24 publication so using the link)
+#eal_data_link <- "https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/04ead355-2db9-48c8-87ab-fcc2477bda73/csv"
+cbm_data_link <- "https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/56f3447c-3950-4075-9aab-4ddc62977806/csv"
 
 # set proxies
 Sys.setenv(http_proxy = "http://proxy:8080") 
@@ -32,11 +35,11 @@ ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_stag
 #### 1. EAL data #####
 # Read in the data.
 eal_data <-
-    # read_csv(unz(
-    #     "./data/school-pupils-and-their-characteristics_2024-25.zip",
-    #     "data/spc_pupils_ethnicity_and_language.csv"
-    # )) 
-    read_csv("https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/04ead355-2db9-48c8-87ab-fcc2477bda73/csv") |>
+    read_csv(unz(
+        "./data/school-pupils-and-their-characteristics_2024-25.zip",
+        "data/spc_pupils_ethnicity_and_language.csv"
+    )) |>
+   # read_csv(eal_data_link) |>
     prep_eal_download()
 
 write_excel_csv(eal_data, file = "output/eal_table.csv")
@@ -85,7 +88,7 @@ dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 
 #### 3. Cross border movement data #####
-cross_border_movement_data <- read_csv("https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/56f3447c-3950-4075-9aab-4ddc62977806/csv") |>
+cross_border_movement_data <- read_csv(cbm_data_link) |>
     prep_cross_border_movement_data()
 
 
