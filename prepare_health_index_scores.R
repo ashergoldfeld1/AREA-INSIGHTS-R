@@ -65,8 +65,13 @@ health_index <-
     westmorland_and_furness
   )
 
+# need to manually add in city of london and isles of scilly
+city_london <- c("E09000001",'City of London','UTLA', -999)
+isles_scilly <- c("E06000053",'Isles of Scilly','UTLA', -999)
+health_index <- rbind(health_index, city_london, isles_scilly)
+
 # Check if the number of rows is correct
-if (nrow(health_index) != (nrow(health_index_data) + nrow(cumberland) + nrow(westmorland_and_furness))) {
+if (nrow(health_index) != (nrow(health_index_data) + nrow(cumberland) + nrow(westmorland_and_furness)+ 2)) {
   stop("Number of rows in health index is incorrect, check the joins.")
 }
 
@@ -74,6 +79,6 @@ if (nrow(health_index) != (nrow(health_index_data) + nrow(cumberland) + nrow(wes
 readr::write_excel_csv(health_index, file = "output/health_index.csv")
 
 # 7. Must set up and ODBC connection to 'daisy' server.
-daisy <- DBI::dbConnect(odbc::odbc(), "daisy", database = "area_insights")
+daisy <- DBI::dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 DBI::dbWriteTable(daisy, "_health_index", health_index, overwrite = TRUE)
