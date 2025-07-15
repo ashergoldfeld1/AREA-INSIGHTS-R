@@ -8,10 +8,10 @@ library(DBI)
 library(janitor)
 
 # Read in the data.
-excsusdat <- read_csv("data/exc_nat_region_la_fy.csv") |>
+excsusdat <- read_csv("data/exc_nat_region_la.csv") |>
   filter(
-    school_type != "Total",
-    time_period == "202223"
+    education_phase != "Total",
+    time_period == "202324"
   ) |>
   mutate(
     code_urn = case_when(
@@ -28,7 +28,7 @@ excsusdat <- read_csv("data/exc_nat_region_la_fy.csv") |>
   ) |>
   select(
     code_urn,
-    school_type,
+    education_phase,
     perm_excl,
     perm_excl_rate,
     suspension,
@@ -37,35 +37,35 @@ excsusdat <- read_csv("data/exc_nat_region_la_fy.csv") |>
     one_plus_susp_rate
   ) |>
   pivot_wider(
-    names_from = "school_type",
+    names_from = "education_phase",
     values_from = c("perm_excl", "perm_excl_rate","suspension", "susp_rate", "one_plus_susp", "one_plus_susp_rate")
   ) |>
   mutate(
-    `perm_excl_state-funded primary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_state-funded primary`), -999, `perm_excl_state-funded primary`),
-    `perm_excl_special` = ifelse(!grepl("^[0-9.]+$", `perm_excl_special`), -999, `perm_excl_special`),
-    `perm_excl_state-funded secondary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_state-funded secondary`), -999, `perm_excl_state-funded secondary`),
-    `perm_excl_rate_state-funded primary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_rate_state-funded primary`), -999, `perm_excl_rate_state-funded primary`),
-    `perm_excl_rate_special` = ifelse(!grepl("^[0-9.]+$", `perm_excl_rate_special`), -999, `perm_excl_rate_special`),
-    `perm_excl_rate_state-funded secondary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_rate_state-funded secondary`), -999, `perm_excl_rate_state-funded secondary`),
-    `suspension_state-funded primary` = ifelse(!grepl("^[0-9.]+$", `suspension_state-funded primary`), -999, `suspension_state-funded primary`),
-    `suspension_special` = ifelse(!grepl("^[0-9.]+$", `suspension_special`), -999, `suspension_special`),
-    `suspension_state-funded secondary` = ifelse(!grepl("^[0-9.]+$", `suspension_state-funded secondary`), -999, `suspension_state-funded secondary`),
-    `susp_rate_state-funded primary` = ifelse(!grepl("^[0-9.]+$", `susp_rate_state-funded primary`), -999, `susp_rate_state-funded primary`),
-    `susp_rate_special` = ifelse(!grepl("^[0-9.]+$", `susp_rate_special`), -999, `susp_rate_special`),
-    `susp_rate_state-funded secondary` = ifelse(!grepl("^[0-9.]+$", `susp_rate_state-funded secondary`), -999, `susp_rate_state-funded secondary`),
-    `one_plus_susp_state-funded primary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_state-funded primary`), -999, `one_plus_susp_state-funded primary`),
-    `one_plus_susp_special` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_special`), -999, `one_plus_susp_special`),
-    `one_plus_susp_state-funded secondary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_state-funded secondary`), -999, `one_plus_susp_state-funded secondary`),
-    `one_plus_susp_rate_state-funded primary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_rate_state-funded primary`), -999, `one_plus_susp_rate_state-funded primary`),
-    `one_plus_susp_rate_special` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_rate_special`), -999, `one_plus_susp_rate_special`),
-    `one_plus_susp_rate_state-funded secondary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_rate_state-funded secondary`), -999, `one_plus_susp_rate_state-funded secondary`),
+    `perm_excl_State-funded primary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_State-funded primary`), -999, `perm_excl_State-funded primary`),
+    `perm_excl_Special` = ifelse(!grepl("^[0-9.]+$", `perm_excl_Special`), -999, `perm_excl_Special`),
+    `perm_excl_State-funded secondary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_State-funded secondary`), -999, `perm_excl_State-funded secondary`),
+    `perm_excl_rate_State-funded primary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_rate_State-funded primary`), -999, `perm_excl_rate_State-funded primary`),
+    `perm_excl_rate_Special` = ifelse(!grepl("^[0-9.]+$", `perm_excl_rate_Special`), -999, `perm_excl_rate_Special`),
+    `perm_excl_rate_State-funded secondary` = ifelse(!grepl("^[0-9.]+$", `perm_excl_rate_State-funded secondary`), -999, `perm_excl_rate_State-funded secondary`),
+    `suspension_State-funded primary` = ifelse(!grepl("^[0-9.]+$", `suspension_State-funded primary`), -999, `suspension_State-funded primary`),
+    `suspension_Special` = ifelse(!grepl("^[0-9.]+$", `suspension_Special`), -999, `suspension_Special`),
+    `suspension_State-funded secondary` = ifelse(!grepl("^[0-9.]+$", `suspension_State-funded secondary`), -999, `suspension_State-funded secondary`),
+    `susp_rate_State-funded primary` = ifelse(!grepl("^[0-9.]+$", `susp_rate_State-funded primary`), -999, `susp_rate_State-funded primary`),
+    `susp_rate_Special` = ifelse(!grepl("^[0-9.]+$", `susp_rate_Special`), -999, `susp_rate_Special`),
+    `susp_rate_State-funded secondary` = ifelse(!grepl("^[0-9.]+$", `susp_rate_State-funded secondary`), -999, `susp_rate_State-funded secondary`),
+    `one_plus_susp_State-funded primary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_State-funded primary`), -999, `one_plus_susp_State-funded primary`),
+    `one_plus_susp_Special` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_Special`), -999, `one_plus_susp_Special`),
+    `one_plus_susp_State-funded secondary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_State-funded secondary`), -999, `one_plus_susp_State-funded secondary`),
+    `one_plus_susp_rate_State-funded primary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_rate_State-funded primary`), -999, `one_plus_susp_rate_State-funded primary`),
+    `one_plus_susp_rate_Special` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_rate_Special`), -999, `one_plus_susp_rate_Special`),
+    `one_plus_susp_rate_State-funded secondary` = ifelse(!grepl("^[0-9.]+$", `one_plus_susp_rate_State-funded secondary`), -999, `one_plus_susp_rate_State-funded secondary`),
   )
 
 
-fsm <- read_csv("data/exc_characteristics_fy.csv") |>
+fsm <- read_csv("data/exc_characteristics.csv") |>
   filter(
-    school_type != "Total",
-    time_period == "202223",
+    education_phase != "Total",
+    time_period == "202324",
     characteristic == "FSM - Eligible"
   ) |>
   mutate(
@@ -83,7 +83,7 @@ fsm <- read_csv("data/exc_characteristics_fy.csv") |>
   ) |>
   select(
     code_urn,
-    school_type,
+    education_phase,
     perm_excl,
     perm_excl_rate,
     suspension,
@@ -92,7 +92,7 @@ fsm <- read_csv("data/exc_characteristics_fy.csv") |>
     one_plus_susp_rate
   ) |>
   pivot_wider(
-    names_from = "school_type",
+    names_from = "education_phase",
     values_from = c("perm_excl", "perm_excl_rate","suspension", "susp_rate", "one_plus_susp", "one_plus_susp_rate")
   ) |>
   mutate(
@@ -117,13 +117,13 @@ fsm <- read_csv("data/exc_characteristics_fy.csv") |>
   ) |>
   rename_with(.fn = ~ paste0("fsm_", .x), .cols = -code_urn)
 
-send <- read_csv("data/exc_characteristics_fy.csv") |>
+send <- read_csv("data/exc_characteristics.csv") |>
   filter(
-    school_type != "Total",
-    time_period == "202223",
+    education_phase != "Total",
+    time_period == "202324",
     characteristic %in% c(
-      "SEN provision - SEN with an EHC plan",
-      "SEN provision - SEN without an EHC plan/SEN support"
+      "SEN support",
+      "EHC plan"
     )
   ) |>
   mutate(
@@ -134,7 +134,7 @@ send <- read_csv("data/exc_characteristics_fy.csv") |>
     ),
     characteristic = "SEN provision - combined"
   ) |>
-  group_by(code_urn, school_type, characteristic) |>
+  group_by(code_urn, education_phase, characteristic) |>
   summarise(
     headcount = sum(headcount, na.rm=TRUE),
     perm_excl = sum(perm_excl, na.rm = TRUE),
@@ -151,7 +151,7 @@ send <- read_csv("data/exc_characteristics_fy.csv") |>
     one_plus_susp_rate = as.numeric(round_half_up(one_plus_susp_rate, 2))
   ) |>
   pivot_wider(
-    names_from = "school_type", "code_urn",
+    names_from = "education_phase", "code_urn",
     values_from = c("perm_excl", "perm_excl_rate", "suspension", "susp_rate", "one_plus_susp", "one_plus_susp_rate")
   ) |>
   mutate(

@@ -35,12 +35,12 @@ ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_stag
 #### 1. EAL data #####
 # Read in the data.
 eal_data <-
-    read_csv(unz(
-        "./data/school-pupils-and-their-characteristics_2024-25.zip",
-        "data/spc_pupils_ethnicity_and_language.csv"
-    )) |>
-   # read_csv(eal_data_link) |>
-    prep_eal_download()
+  read_csv(unz(
+    "./data/school-pupils-and-their-characteristics_2024-25.zip",
+    "data/spc_pupils_ethnicity_and_language.csv"
+  )) |>
+  # read_csv(eal_data_link) |>
+  prep_eal_download()
 
 write_excel_csv(eal_data, file = "output/eal_table.csv")
 
@@ -52,29 +52,29 @@ dbWriteTable(ai_staging_db, "_eal_percent", eal_data, overwrite = TRUE)
 #### 2. FSM data #####
 # Read in the data.
 area_fsm <-
-    readr::read_csv(base::unz(
-        "./data/school-pupils-and-their-characteristics_2024-25.zip",
-        "data/spc_pupils_fsm.csv"
-    )) |>
-    prep_fsm_area_download()
+  readr::read_csv(base::unz(
+    "./data/school-pupils-and-their-characteristics_2024-25.zip",
+    "data/spc_pupils_fsm.csv"
+  )) |>
+  prep_fsm_area_download()
 
 school_fsm <-
-    readr::read_csv(base::unz(
-        "./data/school-pupils-and-their-characteristics_2024-25.zip",
-        "supporting-files/spc_school_level_underlying_data_2025.csv"
-    ))  |>
-    prep_fsm_school_download()
+  readr::read_csv(base::unz(
+    "./data/school-pupils-and-their-characteristics_2024-25.zip",
+    "supporting-files/spc_school_level_underlying_data_2025.csv"
+  ))  |>
+  prep_fsm_school_download()
 
 
 # 5. Append the two tables.
 fsm_table <- dplyr::bind_rows(
-    area_fsm,
-    school_fsm
+  area_fsm,
+  school_fsm
 ) |>
-    # do rounding here for consistency and to apply to all areas
-    dplyr::mutate(
-        fsm_percent = janitor::round_half_up(fsm_percent, 5)
-    )
+  # do rounding here for consistency and to apply to all areas
+  dplyr::mutate(
+    fsm_percent = janitor::round_half_up(fsm_percent, 5)
+  )
 
 
 # 6. Write the table to a CSV.
@@ -89,7 +89,7 @@ dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 #### 3. Cross border movement data #####
 cross_border_movement_data <- read_csv(cbm_data_link) |>
-    prep_cross_border_movement_data()
+  prep_cross_border_movement_data()
 
 
 # quick check correct number of rows
