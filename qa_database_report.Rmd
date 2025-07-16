@@ -375,7 +375,7 @@ fsm_table <-
         daisy_area_insights_staging,
         I("dbo._fsm_percent") 
     ) |>
-    select(-fsm_number_pupils) |>
+    select(code_urn, fsm_percent) |>
     collect()
 
 schools_joined <-
@@ -1945,7 +1945,7 @@ cat(attainment_row_result$message)
 
 2. Are there unexpected Null values in the table?
 
-```{r class.output=chunk_pass(attainment_blank_result_blank_result)}
+```{r class.output=chunk_pass(attainment_blank_result)}
 #| label: print_attainment_blank_result
 #| include: TRUE
 
