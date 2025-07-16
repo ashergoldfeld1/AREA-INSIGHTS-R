@@ -1137,6 +1137,257 @@ prep_fsm_sen_attendance <- function(fsm_data, sen_data, term_name) {
 }
 
 
+attainment_filter_columns <- function(dfe_data) {
+    #' Filters attainment data from the DfE characteristics download to include
+    #' data for total, FSM, EAL, SEN and EHCP in the most recent year.
+    #'
+    #' Args:
+    #'   dfe_data: (data.frame) the characteristics data downlaoded from the
+    #'     DfE.
+    #'
+    #' Returns:
+    #'   A data.frame with the records filtered to the most recent year.
+    dfe_data |>
+        slice_max(time_period) |>
+        filter(
+            sex == "Total",
+            breakdown_topic %in% c("All pupils", "First language", "Free school meal status", "SEN status", "School type"),
+            breakdown %in% c("Total", "FSM eligible", "Known or believed to be other than English", "SEN support", "EHC plan", "All SEN")
+        ) |>
+        mutate(
+            code_urn = case_when(
+                geographic_level == "Local authority" ~ new_la_code,
+                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code,
+            ),
+            breakdown = factor(
+                breakdown,
+                levels = c("Total", "FSM eligible", "Known or believed to be other than English", "SEN support", "EHC plan", "All SEN"),
+                labels = c("total", "fsm", "eal", "sen", "ehcp", "all_sen")
+            ),
+            across(starts_with("t_"), as.numeric)
+        )
+}
+
+arrange_key_stage_2_data <- function(dfe_data) {
+    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #'
+    #' Args:
+    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'
+    #' Returns:
+    #'   A wide data.frame with key stage 2 attainment numbers and percentages
+    #'   for RWM expected and higher standards, for each characteristic.
+    dfe_data |>
+        attainment_filter_columns() |>
+        select(
+            code_urn,
+            breakdown,
+            t_rwm_met_expected_standard,
+            t_rwm_met_higher_standard,
+            t_rwm_eligible_pupils
+        ) |>
+        group_by(code_urn, breakdown) |>
+        summarise(
+            pupils_rwm_met_expected_standard = sum(t_rwm_met_expected_standard),
+            pupils_rwm_met_higher_standard = sum(t_rwm_met_higher_standard),
+            percent_rwm_met_expected_standard =
+                round_half_up(
+                    sum(t_rwm_met_expected_standard) / sum(t_rwm_eligible_pupils) * 100,
+                    5
+                ),
+            percent_rwm_met_higher_standard =
+                round_half_up(
+                    sum(t_rwm_met_higher_standard) / sum(t_rwm_eligible_pupils) * 100,
+                    5
+                )
+        ) |>
+        pivot_wider(
+            names_from = breakdown,
+            values_from = c("pupils_rwm_met_expected_standard", "pupils_rwm_met_higher_standard", "percent_rwm_met_expected_standard", "percent_rwm_met_higher_standard"),
+            names_glue = "{breakdown}_{.value}"
+        ) |>
+        mutate(
+            across(
+                ends_with("standard"),
+                \(x) {
+                    case_when(
+                        is.na(x) ~ -999,
+                        TRUE ~ x
+                    )
+                }
+            )
+        )
+}
+
+
+arrange_multiplication_tables_data <- function(dfe_data) {
+    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #'
+    #' Args:
+    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'
+    #' Returns:
+    #'   A wide data.frame with multiplication attainment numbers and
+    #'   percentages for scoring 25 (full) marks, for each characteristic.
+    dfe_data |>
+        attainment_filter_columns() |>
+        select(
+            code_urn,
+            breakdown,
+            t_mtc_scored_25,
+            t_mtc_eligible_pupils
+        ) |>
+        group_by(code_urn, breakdown) |>
+        summarise(
+            pupils_mtc_scored_25 = sum(t_mtc_scored_25),
+            percent_mtc_scored_25 =
+                round_half_up(
+                    sum(t_mtc_scored_25) / sum(t_mtc_eligible_pupils) * 100,
+                    5
+                )
+        ) |>
+        pivot_wider(
+            names_from = breakdown,
+            values_from = c("pupils_mtc_scored_25", "percent_mtc_scored_25"),
+            names_glue = "{breakdown}_{.value}"
+        ) |>
+        mutate(
+            across(
+                ends_with("scored_25"),
+                \(x) {
+                    case_when(
+                        is.na(x) ~ -999,
+                        TRUE ~ x
+                    )
+                }
+            )
+        )
+}
+
+
+arrange_phonics_data <- function(dfe_data) {
+    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #'
+    #' Args:
+    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'
+    #' Returns:
+    #'   A wide data.frame with multiplication attainment numbers and
+    #'   percentages for meeting the phonics standard, for each characteristic.
+    dfe_data |>
+        mutate(
+            breakdown_topic = str_replace(breakdown_topic, "All Pupils", "All pupils")
+        ) |>
+        attainment_filter_columns() |>
+        select(
+            code_urn,
+            breakdown,
+            t_phonics_y1_eligible_pupils,
+            t_phonics_y1_met_expected_standard
+        ) |>
+        group_by(code_urn, breakdown) |>
+        summarise(
+            pupils_phonics_y1_met_expected_standard = sum(t_phonics_y1_met_expected_standard),
+            percent_phonics_y1_met_expected_standard =
+                round_half_up(
+                    sum(t_phonics_y1_met_expected_standard) / sum(t_phonics_y1_eligible_pupils) * 100,
+                    5
+                )
+        ) |>
+        pivot_wider(
+            names_from = breakdown,
+            values_from = c("pupils_phonics_y1_met_expected_standard", "percent_phonics_y1_met_expected_standard"),
+            names_glue = "{breakdown}_{.value}"
+        ) |>
+        mutate(
+            across(
+                ends_with("standard"),
+                \(x) {
+                    case_when(
+                        is.na(x) ~ -999,
+                        TRUE ~ x
+                    )
+                }
+            )
+        )
+}
+
+arrange_key_stage_4_data <- function(dfe_data) {
+    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #'
+    #' Args:
+    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'
+    #' Returns:
+    #'   A wide data.frame with key stage 4 attainment for attainment 8, for each characteristic.
+    dfe_data |>
+        slice_max(time_period) |>
+        filter(
+            sex == "Total",
+            ethnicity_major == "Total",
+            free_school_meals %in% c("FSM", "Total"),
+            sen_provision %in% c("Total", "SEN Supp", "SEN State EHC"),
+            sen_status == "Total",
+            disadvantage == "Total",
+            first_language == "Total"
+        ) |>
+        mutate(
+            code_urn = case_when(
+                geographic_level == "Local authority" ~ new_la_code,
+                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code,
+            ),
+            breakdown = case_when(
+                breakdown %in% c("Free school meals", "Total") ~ breakdown,
+                sen_provision == "SEN State EHC" ~ "EHC plan",
+                sen_provision == "SEN Supp" ~ "SEN support"
+            ),
+            breakdown = factor(
+                breakdown,
+                levels = c("Total", "Free school meals", "EHC plan", "SEN support"),
+                labels = c("total", "fsm", "ehcp", "sen")
+            ),
+            across(starts_with("t_"), as.numeric)
+        ) |>
+        select(
+            code_urn,
+            breakdown,
+            t_pupils,
+            t_att8,
+            avg_att8
+         ) |> 
+        group_by(code_urn, breakdown) |>
+        summarise(
+            pupils_attainment8 = sum(t_pupils),
+            avg_attainment8 =
+                round_half_up(
+                    sum(t_att8) / sum(t_pupils),
+                    5
+                )
+        ) |>
+        pivot_wider(
+            names_from = breakdown,
+            values_from = c("pupils_attainment8", "avg_attainment8"),
+            names_glue = "{breakdown}_{.value}"
+        ) |>
+        mutate(
+            across(
+                ends_with("attainment8"),
+                \(x) {
+                    case_when(
+                        is.na(x) ~ -999,
+                        TRUE ~ x
+                    )
+                }
+            )
+        )
+}
+
+
+
 prep_cross_border_movement_data <- function(cbm_data) {
     #' Loads and filters the cross border movement data. Also
     #' combines NE and YH regions into one value. Returns the percentage for

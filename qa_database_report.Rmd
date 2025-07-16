@@ -375,7 +375,7 @@ fsm_table <-
         daisy_area_insights_staging,
         I("dbo._fsm_percent") 
     ) |>
-    select(-fsm_number_pupils) |>
+    select(code_urn, fsm_percent) |>
     collect()
 
 schools_joined <-
@@ -1854,6 +1854,115 @@ display_table_mismatches(ey_provider_agg_data_match)
 ```
 
 
+# Table `[_attainment]`
+
+Download all the latest data in ZIP files from:
+
+* <https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/> 
+* <https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment/>
+* <https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/>
+* <https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/>
+
+and place into the `data` directory.
+
+You don't need to extract the files from the ZIP files.
+
+```{r}
+#| label: load_attainment_data
+attainment_data <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_attainment")
+    ) |>
+    collect()
+
+phonics_download <-
+    read_csv(unz(
+        "./data/phonics-screening-check-attainment_2023-24.zip",
+        "data/phonics_regional_and_local_authority_2012_to_2024_provisional.csv"
+    )) |>
+    arrange_phonics_data()
+
+multiplication_download <-
+    read_csv(unz(
+        "data/multiplication-tables-check-attainment_2023-24.zip",
+        "data/regional_and_local_authority_by_pupil_characteristics_2024.csv"
+    )) |>
+    arrange_multiplication_tables_data()
+
+key_stage_2_download <-
+    read_csv(unz(
+        "data/key-stage-2-attainment_2023-24.zip",
+        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2024_revised_1.csv"
+    )) |>
+    arrange_key_stage_2_data()
+
+key_stage_4_download <-
+    read_csv(unz(
+        "data/key-stage-4-performance_2023-24.zip",
+        "data/202324_la_char_data_revised.csv"
+    )) |>
+    arrange_key_stage_4_data() 
+
+area_attainment <-
+    phonics_download |>
+    full_join(multiplication_download) |>
+    full_join(key_stage_2_download) |>
+    full_join(key_stage_4_download) |>
+    mutate(
+        across(
+            c(ends_with("pupils"), ends_with("attainment8")),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
+    )
+```
+
+
+```{r}
+#| label: attainment_checks
+
+number_attainment <- nrow(area_attainment)
+attainment_row_result <- check_row_numbers(attainment_data, number_attainment)
+
+attainment_blank_result <- check_no_nulls(attainment_data, "~all")
+
+attainment_data_match <- check_data_tables_match(attainment_data, area_attainment, "code_urn")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(attainment_row_result)}
+#| label: print_attainment_row_result
+#| include: TRUE
+
+cat(attainment_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+
+```{r class.output=chunk_pass(attainment_blank_result)}
+#| label: print_attainment_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(attainment_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(attainment_data_match)}
+#| label: print_attainment_data_matching
+#| include: TRUE
+
+display_table_mismatches(attainment_data_match)
+```
+
+
 # Table `[_pupil_cross_border_movement]`
 
 The most recent data for pupil cross border movement can be downloaded from [Explore education statistics - schools, pupils and their characteristics](https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/). The file does not need to be unzipped.
@@ -1951,7 +2060,7 @@ cat(ehe_data_row_result$message)
 
 2. Are there unexpected Null values in the table?
 
-```{r class.output=chunk_pass(ehe_data_blank_result}
+```{r class.output=chunk_pass(ehe_data_blank_result)}
 #| label: print_ehe_data_blank_result
 #| include: TRUE
 
