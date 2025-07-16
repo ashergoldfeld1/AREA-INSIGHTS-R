@@ -2050,11 +2050,7 @@ display_check_no_nulls_result(ehe_data_blank_result)
 display_table_mismatches(ehe_data_data_match)
 ```
 
-<<<<<<< HEAD
-=======
 
-
->>>>>>> 0a401ab (Add exclusion and suspension data)
 # Table `[exc_sus_total]`
 
 ```{r}
@@ -2062,11 +2058,7 @@ display_table_mismatches(ehe_data_data_match)
 
 exc_sus_ai <- tbl(
   daisy_area_insights_staging,
-<<<<<<< HEAD
   in_schema(sql("dbo"), "_exclusions_suspensions")
-=======
-  in_schema(sql("dbo"), "_exc_sus_total")
->>>>>>> 0a401ab (Add exclusion and suspension data)
 ) |>
   collect()
 
@@ -2109,8 +2101,5 @@ display_check_no_nulls_result(exc_sus_blank_result)
 #| include: TRUE
 
 display_table_mismatches(exc_sus_data_match)
-<<<<<<< HEAD
 ```
-=======
-```
->>>>>>> 0a401ab (Add exclusion and suspension data)
+
