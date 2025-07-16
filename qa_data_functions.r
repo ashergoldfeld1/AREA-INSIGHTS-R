@@ -1385,3 +1385,74 @@ arrange_key_stage_4_data <- function(dfe_data) {
             )
         )
 }
+
+
+
+prep_cross_border_movement_data <- function(cbm_data) {
+    #' Loads and filters the cross border movement data. Also
+    #' combines NE and YH regions into one value. Returns the percentage for
+    #' each phase.
+    #'
+    #' Args:
+    #'   cbm_data: (data.frame) the data loaded from the DfE download.
+    #' 
+    #' Returns:
+    #'   A data.frame with the area codes number of pupils and 
+    #'   percentages for each phase.
+    
+    cbm_data <- cbm_data |>
+        filter(
+            time_period == max(time_period),
+            boarder == "Total",
+            ncyear == "Total",
+        ) |>
+        mutate(
+        code_urn = case_when(
+            geographic_level == "Local authority" ~ new_la_code,
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code,
+        ),
+        code_urn = case_when(
+            code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
+            TRUE ~ code_urn
+        ),
+        school_outside_la = as.character(school_outside_la),
+            school_outside_la = ifelse(!grepl("^[0-9.]+$", school_outside_la), -999, school_outside_la),  # Replace non-numeric with -999 flag
+            school_outside_la = as.numeric(school_outside_la),
+        percent = (school_outside_la / resident_headcount) * 100 # find percentage of pupils from resident headcount column
+        ) 
+
+    cbm_wide <- pivot_wider(cbm_data, 
+        names_from = "phase-type_grouping", 
+        values_from = c("school_outside_la", "percent"),
+        names_glue = "{`phase-type_grouping`}_{.value}") |>
+        rename(
+            primary_outside_la = Primary_school_outside_la, 
+            secondary_outside_la = Secondary_school_outside_la, 
+            special_school_outside_la = `Special School_school_outside_la`,
+            primary_outside_la_percent = Primary_percent, 
+            secondary_outside_la_percent = Secondary_percent, 
+            special_school_outside_la_percent = `Special School_percent`
+        ) |>
+        select(code_urn, primary_outside_la, 
+            secondary_outside_la, special_school_outside_la,
+            primary_outside_la_percent, secondary_outside_la_percent, 
+            special_school_outside_la_percent) |>
+        group_by(code_urn) |>
+        summarise(across(ends_with(c("_outside_la", "_percent")), ~ sum(.x, na.rm = TRUE)),
+                    .groups = 'drop'
+        ) |>
+        mutate(
+            across(
+                ends_with(c("_outside_la", "_percent")),
+                \(x) {
+                    case_when(
+                        is.na(x) ~ -999,
+                        TRUE ~ x
+                    )
+                }
+            )
+        ) |>
+        filter(!code_urn %in% c("z"))
+
+}
