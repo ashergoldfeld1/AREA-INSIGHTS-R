@@ -2060,7 +2060,7 @@ cat(ehe_data_row_result$message)
 
 2. Are there unexpected Null values in the table?
 
-```{r class.output=chunk_pass(ehe_data_blank_result}
+```{r class.output=chunk_pass(ehe_data_blank_result)}
 #| label: print_ehe_data_blank_result
 #| include: TRUE
 
