@@ -5,6 +5,68 @@ library(tidyr)
 library(stringr)
 library(janitor)
 
+
+prep_health_index_download <- function(health_data_ons) {
+    #' Extracts and filters the ONS health index data from the
+    #' It manually adds rows for Cumberland, Westmorland and Furness, City of London, and Isles of Scilly
+    #'
+    #' Args:
+    #'   health_data_ons: (data.frame) the data from ons file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, names, area type, and health indices
+    #'     
+    health_index_data <- health_data_ons |>
+    dplyr::select(
+        area_code = `Area Code`,
+        area_name = `Area Name`,
+        area_type = `Area Type [Note 3]`,
+        health_index_2021 = `2021`
+    ) |>
+    dplyr::mutate(
+        area_name = ifelse(area_name == "ENGLAND", "England", area_name)
+    ) |>
+    dplyr::mutate(area_code = case_when(
+        area_code %in% c("E10000023") ~ "E06000065",
+        area_code %in% c("E10000027") ~ "E06000066",
+        TRUE ~ area_code
+    ))
+
+    # Check for missing values
+    if (any(is.na(health_index_data))) stop("The health index data has NAs: check the source data file.")
+
+    # 3. Create new LA rows for Cumberland using Cumbria data
+
+    cumberland <- health_index_data |>
+    dplyr::filter(area_name == "Cumbria")|>
+    dplyr::mutate(
+        area_code = "E06000063",
+        area_name = "Cumberland"
+    )
+
+    # 4. Create new LA rows for Westmorland and Furness using Cumbria data
+    westmorland_and_furness <-
+    health_index_data |> 
+    dplyr::filter(area_name == "Cumbria") |>
+    dplyr::mutate(
+        area_code = "E06000064",
+        area_name = "Westmorland and Furness"
+    )
+
+    # 5. Combine all rows into the staging table
+    health_index <-
+    dplyr::bind_rows(
+        health_index_data,
+        cumberland,
+        westmorland_and_furness
+    )
+
+    # need to manually add in city of london and isles of scilly
+    city_london <- c("E09000001",'City of London','UTLA', -999)
+    isles_scilly <- c("E06000053",'Isles of Scilly','UTLA', -999)
+    health_index <- rbind(health_index, city_london, isles_scilly)
+}
+
 prep_eal_download <- function(eal_data_dfe) {
     #' Extracts and filters the DfE EAL data from the
     #' schools-pupils-and-their-characteristics zip file. It also combines

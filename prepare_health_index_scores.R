@@ -13,67 +13,22 @@ use("readr", "write_excel_csv")
 use("odbc", "odbc")
 use("DBI", c("dbConnect", "dbWriteTable"))
 
-# 2. Read and clean the raw Health Index data (Sheet 5, skip 2 rows)
+base::source("./qa_data_functions.r")
 
-health_index_data <-
+# 2. Read and clean the raw Health Index data (Sheet 5, skip 2 rows)
+health_index <-
   readxl::read_excel(
     "./data/healthindexscoresengland.xlsx",
     sheet = 5,
     skip = 2
   ) |>
-  dplyr::select(
-    area_code = `Area Code`,
-    area_name = `Area Name`,
-    area_type = `Area Type [Note 3]`,
-    health_index_2021 = `2021`
-  ) |>
-  dplyr::mutate(
-    area_name = ifelse(area_name == "ENGLAND", "England", area_name)
-  ) |>
-  dplyr::mutate(area_code = case_when(
-    area_code %in% c("E10000023") ~ "E06000065",
-    area_code %in% c("E10000027") ~ "E06000066",
-    TRUE ~ area_code
-  ))
-
-# Check for missing values
-if (any(is.na(health_index_data))) stop("The health index data has NAs: check the source data file.")
-
-# 3. Create new LA rows for Cumberland using Cumbria data
-
-cumberland <- health_index_data |>
-  dplyr::filter(area_name == "Cumbria")|>
-  dplyr::mutate(
-    area_code = "E06000063",
-    area_name = "Cumberland"
-  )
-
-# 4. Create new LA rows for Westmorland and Furness using Cumbria data
-westmorland_and_furness <-
-  health_index_data |> 
-  dplyr::filter(area_name == "Cumbria") |>
-  dplyr::mutate(
-    area_code = "E06000064",
-    area_name = "Westmorland and Furness"
-  )
-
-# 5. Combine all rows into the staging table
-health_index <-
-  dplyr::bind_rows(
-    health_index_data,
-    cumberland,
-    westmorland_and_furness
-  )
-
-# Check if the number of rows is correct
-if (nrow(health_index) != (nrow(health_index_data) + nrow(cumberland) + nrow(westmorland_and_furness))) {
-  stop("Number of rows in health index is incorrect, check the joins.")
-}
+  prep_health_index_download()
+  
 
 # 6. Write the table to a CSV.
 readr::write_excel_csv(health_index, file = "output/health_index.csv")
 
 # 7. Must set up and ODBC connection to 'daisy' server.
-daisy <- DBI::dbConnect(odbc::odbc(), "daisy", database = "area_insights")
+daisy <- DBI::dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 DBI::dbWriteTable(daisy, "_health_index", health_index, overwrite = TRUE)

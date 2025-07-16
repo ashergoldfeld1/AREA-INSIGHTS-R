@@ -471,63 +471,30 @@ display_table_mismatches(schools_context_data_match)
 ```{r}
 #| label: health_index-data
 
-health_index_data <- tbl(
-    daisy_area_insights,
+health_index_db <- tbl(
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_health_index")
 ) |>
     collect()
+
 
 health_download <- read_excel(
     "data/healthindexscoresengland.xlsx",
     sheet = 5,
     skip = 2
 ) |>
-    select(
-        area_code = `Area Code`,
-        area_name = `Area Name`,
-        area_type = `Area Type [Note 3]`,
-        health_index_2021 = `2021`
-    ) |>
-    mutate(
-        area_name = case_when(
-            area_name == "ENGLAND" ~ "England",
-            TRUE ~ area_name
-        )
-    )
-
-# Duplicate data for Cumbria and apply to Cumberland and Westmorland and Furness
-cumbria <- health_download |>
-    filter(area_name == "Cumbria")
-
-cumberland <- cumbria |>
-    mutate(
-        area_code = "E06000063",
-        area_name = "Cumberland"
-    )
-
-westmorland_and_furness <- cumbria |>
-    mutate(
-        area_code = "E06000064",
-        area_name = "Westmorland and Furness"
-    )
-
-health_download <-
-    bind_rows(
-        health_download,
-        cumberland,
-        westmorland_and_furness
-    )
+    prep_health_index_download()
 ```
 
 ```{r}
 #| label: health_index_checks
 
 number_health_index <- nrow(health_download)
-health_index_row_result <- check_row_numbers(health_index_data, number_health_index)
+health_index_row_result <- check_row_numbers(health_index_db, number_health_index)
 
-health_index_blank_result <- check_no_nulls(health_index_data, "~all")
+health_index_blank_result <- check_no_nulls(health_index_db, "~all")
 
-health_index_data_match <- check_data_tables_match(health_index_data, health_download, "area_code")
+health_index_data_match <- check_data_tables_match(health_index_db, health_download, "area_code")
 ```
 
 1. Does the number of records match the expected number of records?
