@@ -2050,7 +2050,7 @@ display_table_mismatches(ehe_data_data_match)
 
 exc_sus_ai <- tbl(
   daisy_area_insights_staging,
-  in_schema(sql("dbo"), "_exc_sus_total")
+  in_schema(sql("dbo"), "_exclusions_suspensions")
 ) |>
   collect()
 
