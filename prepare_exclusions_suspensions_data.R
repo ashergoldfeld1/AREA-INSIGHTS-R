@@ -25,4 +25,3 @@ write_excel_csv(exclsus_data, file = "output/exc_sus_total.csv")
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_staging_db, "_exclusions_suspensions", exclsus_data, overwrite = TRUE)
-

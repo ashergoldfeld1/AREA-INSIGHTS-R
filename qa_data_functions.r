@@ -1518,3 +1518,64 @@ prep_cross_border_movement_data <- function(cbm_data) {
         filter(!code_urn %in% c("z"))
 
 }
+
+
+filter_exclusions_suspensions_data <- function(exclsus_data) {
+    exclsus_data |>
+    slice_max(time_period) |>
+    filter(
+        education_phase != "Total",
+        characteristic %in% c("FSM - Eligible", "SEN support", "EHC plan")
+    ) |>
+    mutate(
+        code_urn = case_when(
+            geographic_level == "Local authority" ~ new_la_code,
+            #region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code,
+        ),
+        perm_excl_rate = as.numeric(perm_excl_rate),
+        perm_excl_rate = round_half_up(perm_excl_rate, 2),
+        susp_rate = as.numeric(susp_rate),
+        susp_rate = round_half_up(susp_rate, 2),
+        one_plus_susp_rate = as.numeric(one_plus_susp_rate),
+        one_plus_susp_rate = round_half_up(one_plus_susp_rate, 2),
+        education_phase = factor(
+            education_phase,
+            levels = c("State-funded primary", "State-funded secondary", "State-funded special"),
+            labels = c("primary", "secondary", "special")
+        ),
+        characteristic = factor(
+            characteristic,
+            levels = c("FSM - Eligible", "SEN support", "EHC plan"),
+            labels = c("fsm", "sen", "ehcp")
+        )
+    ) |>
+    select(
+        code_urn,
+        education_phase,
+        characteristic,
+        perm_excl,
+        perm_excl_rate,
+        suspension,
+        susp_rate,
+        one_plus_susp,
+        one_plus_susp_rate
+    ) |>
+    pivot_wider(
+        names_from = c("education_phase", "characteristic"),
+        values_from = c("perm_excl", "perm_excl_rate","suspension", "susp_rate", "one_plus_susp", "one_plus_susp_rate"),
+        names_glue = "{education_phase}_{characteristic}_{.value}"
+    ) |>
+    mutate(
+        across(
+            ends_with(c("_excl", "suspension", "_rate", "_susp")),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
+    )
+}
