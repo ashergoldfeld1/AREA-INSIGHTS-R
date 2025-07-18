@@ -88,8 +88,9 @@ dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 
 #### 3. Cross border movement data #####
-cross_border_movement_data <- read_csv(cbm_data_link) |>
-  prep_cross_border_movement_data()
+cross_border_movement_data <-
+    read_csv(cbm_data_link) |>
+    prep_cross_border_movement_data()
 
 
 # quick check correct number of rows
