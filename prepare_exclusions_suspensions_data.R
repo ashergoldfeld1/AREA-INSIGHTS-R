@@ -190,5 +190,5 @@ write_excel_csv(exc_sus_total, file = "output/exc_sus_total.csv")
 # Must set up and ODBC connection to 'daisy' server.
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
-dbWriteTable(ai_staging_db, "_exclusion_suspension", exc_sus_total, overwrite = TRUE)
+dbWriteTable(ai_staging_db, "_exclusions_suspensions", exc_sus_total, overwrite = TRUE)
 
