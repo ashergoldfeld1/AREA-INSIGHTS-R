@@ -1532,7 +1532,7 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
       characteristic = ifelse(characteristic == "EHC plan", "SEN provision - combined", characteristic),
       code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
-        #region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+        region_code %in% c("E12000001", "E12000003") ~ "E12000099",
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
       ),
