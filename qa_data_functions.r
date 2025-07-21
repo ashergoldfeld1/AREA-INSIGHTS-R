@@ -1525,15 +1525,33 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
     slice_max(time_period) |>
     filter(
         education_phase != "Total",
-        characteristic %in% c("FSM - Eligible", "SEN support", "EHC plan")
+        characteristic %in% c("Total", "FSM - Eligible", "SEN support", "EHC plan")
     ) |>
     mutate(
-        code_urn = case_when(
-            geographic_level == "Local authority" ~ new_la_code,
-            #region_code %in% c("E12000001", "E12000003") ~ "E12000099",
-            geographic_level == "Regional" ~ region_code,
-            geographic_level == "National" ~ country_code,
-        ),
+      characteristic = ifelse(characteristic == "SEN support", "SEN provision - combined", characteristic),
+      characteristic = ifelse(characteristic == "EHC plan", "SEN provision - combined", characteristic),
+      code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        #region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+      ),
+    ) |>
+    group_by(code_urn, education_phase, characteristic) |>
+    summarise(
+      headcount = sum(headcount, na.rm=TRUE),
+      perm_excl = sum(perm_excl, na.rm=TRUE),
+      suspension =sum(suspension, na.rm=TRUE),
+      one_plus_susp = sum(suspension, na.rm=TRUE),
+      .groups = "drop"
+    ) |>
+    mutate(
+        perm_excl_rate = (perm_excl/headcount)*100,
+        susp_rate = (suspension/headcount)*100,
+        one_plus_susp_rate = (one_plus_susp/headcount)*100,
+        perm_excl_rate = as.numeric(round_half_up(perm_excl_rate, 2)),
+        susp_rate = as.numeric(round_half_up(susp_rate, 2)),
+        one_plus_susp_rate = as.numeric(round_half_up(one_plus_susp_rate, 2)),
         perm_excl_rate = as.numeric(perm_excl_rate),
         perm_excl_rate = round_half_up(perm_excl_rate, 2),
         susp_rate = as.numeric(susp_rate),
@@ -1547,20 +1565,20 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
         ),
         characteristic = factor(
             characteristic,
-            levels = c("FSM - Eligible", "SEN support", "EHC plan"),
-            labels = c("fsm", "sen", "ehcp")
+            levels = c("Total", "FSM - Eligible", "SEN provision - combined", "EHC plan"),
+            labels = c("total", "fsm", "sen", "ehcp")
         )
     ) |>
     select(
-        code_urn,
-        education_phase,
-        characteristic,
-        perm_excl,
-        perm_excl_rate,
-        suspension,
-        susp_rate,
-        one_plus_susp,
-        one_plus_susp_rate
+      code_urn,
+      education_phase,
+      characteristic,
+      perm_excl,
+      suspension,
+      one_plus_susp,
+      perm_excl_rate,
+      susp_rate,
+      one_plus_susp_rate
     ) |>
     pivot_wider(
         names_from = c("education_phase", "characteristic"),
@@ -1578,4 +1596,4 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
             }
         )
     )
-}
+ }
