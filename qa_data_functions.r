@@ -1518,3 +1518,82 @@ prep_cross_border_movement_data <- function(cbm_data) {
         filter(!code_urn %in% c("z"))
 
 }
+
+
+filter_exclusions_suspensions_data <- function(exclsus_data) {
+    #' Loads and filters the exclusions and suspensions data. Also
+    #' combines NE and YH regions into one value. Returns the percentage for
+    #' each phase for each cohort.
+    #'
+    #' Args:
+    #'   exclsus_data: (data.frame) the data loaded from the DfE download.
+    #' 
+    #' Returns:
+    #'   A data.frame with the area codes number of pupils and 
+    #'   percentages for each phase. 
+    exclsus_data |>
+    slice_max(time_period) |>
+    filter(
+        education_phase != "Total",
+        characteristic %in% c("Total", "FSM - Eligible", "SEN support", "EHC plan")
+    ) |>
+    mutate(
+      characteristic = ifelse(characteristic == "SEN support", "SEN provision - combined", characteristic),
+      characteristic = ifelse(characteristic == "EHC plan", "SEN provision - combined", characteristic),
+      code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+      ),
+    ) |>
+    group_by(code_urn, education_phase, characteristic) |>
+    summarise(
+      perm_excl = sum(perm_excl),
+      suspension =sum(suspension),
+      one_plus_susp = sum(one_plus_susp),
+      perm_excl_rate = round_half_up(sum(perm_excl) / sum(headcount) * 100, 5),
+      susp_rate = round_half_up(sum(suspension) / sum(headcount) * 100, 5),
+      one_plus_susp_rate = round_half_up(sum(one_plus_susp) / sum(headcount) * 100, 5),
+      .groups = "drop"
+    ) |>
+    mutate(
+        education_phase = factor(
+            education_phase,
+            levels = c("State-funded primary", "State-funded secondary", "State-funded special"),
+            labels = c("primary", "secondary", "special")
+        ),
+        characteristic = factor(
+            characteristic,
+            levels = c("Total", "FSM - Eligible", "SEN provision - combined", "EHC plan"),
+            labels = c("total", "fsm", "sen", "ehcp")
+        )
+    ) |>
+    # select(
+    #   code_urn,
+    #   education_phase,
+    #   characteristic,
+    #   perm_excl,
+    #   suspension,
+    #   one_plus_susp,
+    #   perm_excl_rate,
+    #   susp_rate,
+    #   one_plus_susp_rate
+    # ) |>
+    pivot_wider(
+        names_from = c("education_phase", "characteristic"),
+        values_from = c("perm_excl", "perm_excl_rate","suspension", "susp_rate", "one_plus_susp", "one_plus_susp_rate"),
+        names_glue = "{education_phase}_{characteristic}_{.value}"
+    ) |>
+    mutate(
+        across(
+            ends_with(c("_excl", "suspension", "_rate", "_susp")),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
+    )
+ }
