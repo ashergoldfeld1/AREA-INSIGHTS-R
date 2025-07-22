@@ -1820,15 +1820,7 @@ display_check_no_nulls_result(ey_provider_agg_blank_result)
 display_table_mismatches(ey_provider_agg_data_match)
 ```
 
-<<<<<<< HEAD
-<<<<<<< HEAD
 
-=======
-# Table `[exc_sus_total]`
-
-=======
-
->>>>>>> dcfa38e (Update)
 # Table `[_attainment]`
 
 Download all the latest data in ZIP files from:
