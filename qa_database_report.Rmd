@@ -2053,6 +2053,10 @@ display_table_mismatches(ehe_data_data_match)
 
 # Table `[exc_sus_total]`
 
+Download the most recent data from the DfE Explore education statistics [Suspensions and permanent exclusions](https://explore-education-statistics.service.gov.uk/find-statistics/suspensions-and-permanent-exclusions-in-england/). Place the ZIP file into the `data/` directory. You don't need to extract the ZIP file.
+
+Run `prepare_exclusions_suspension.r` to produce the output file.
+
 ```{r}
 #| load: load_exc_sus_data
 
@@ -2096,7 +2100,7 @@ display_check_no_nulls_result(exc_sus_blank_result)
 
 3. Does the data match between tables?
 
-```{r class.outpu=chunk_pass(exc_sus_data_match)}
+```{r class.output=chunk_pass(exc_sus_data_match)}
 #| label: print_exc_sus_data_matching
 #| include: TRUE
 
