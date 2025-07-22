@@ -868,7 +868,7 @@ You don't need to extract the files from the ZIP file.
 #| label: load_sen_ey_data
 sen_data <- tbl(
     daisy_area_insights_staging,
-    I("dbo._sen_age_ey_percent")
+    I("dbo._sen_agegroup_percent")
 ) |>
     collect()
 
@@ -920,6 +920,68 @@ display_check_no_nulls_result(sen_ey_age_percent_blank_result)
 display_table_mismatches(sen_ey_age_percent_data_match)
 ```
 
+
+# Table `[_ehcp_agegroup_percent]`
+
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/education-health-and-care-plans/> and put into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
+```{r}
+#| label: load_ehcp_agegroup_data
+ehcp_db_data <- tbl(
+    daisy_area_insights_staging,
+    I("dbo._ehcp_agegroup_percent")
+) |>
+    collect()
+
+
+ehcp_download_data <-
+    read_csv(unz(
+        "./data/education-health-and-care-plans_2025.zip",
+        "data/caseload.csv"
+    )) |>
+    prep_ehcp_agegroup_area_download()
+```
+
+```{r}
+#| label: sen_ehcp_agegroup_checks
+
+number_ehcp_agegroup <- nrow(ehcp_download_data)
+ehcp_agegroup_row_result <- check_row_numbers(ehcp_db_data, number_ehcp_agegroup)
+
+ehcp_agegroup_blank_result <- check_no_nulls(ehcp_db_data, "~all")
+
+ehcp_agegroup_data_match <- check_data_tables_match(ehcp_db_data, ehcp_download_data, "code_urn")
+
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(ehcp_agegroup_row_result)}
+#| label: print_ehcp_agegroup_row_result
+#| include: TRUE
+
+cat(ehcp_agegroup_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(ehcp_agegroup_blank_result)}
+#| label: print_ehcp_agegroup_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(ehcp_agegroup_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(ehcp_agegroup_data_match)}
+#| label: print_ehcp_agegroup_data_matching
+#| include: TRUE
+
+display_table_mismatches(ehcp_agegroup_data_match)
+```
 
 
 # Table `[_lookedafter_percent]`

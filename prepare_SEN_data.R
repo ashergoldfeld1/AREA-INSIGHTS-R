@@ -1,8 +1,9 @@
 #' This code prepares a data file of population data for, LAs and GORs for upload to the Area Insights database.
-#' Prepares from the DfE publication on SEND 
+#' Prepares from the DfE publication on SEND and the EHC plan by age
 #' Outputs:
 #'   - table by phase
-#'   - table by age group (only EY ages) 
+#'   - table by age group
+#'   - table of EHC plans (only EY ages)
 
 
 # 1. Load the required libraries.
@@ -12,6 +13,7 @@ library(stringr)
 library(janitor)
 library(odbc)
 library(dbplyr)
+library(tidyr)
 
 
 # import functions 
@@ -65,7 +67,31 @@ if (nrow(sen_ey_data) != n_count) stop("Number of rows is incorrect.")
 
 
 # Write the data to a CSV file
-write_csv(sen_ey_data, file = "output/sen_age_ey_percent.csv")
+write_csv(sen_ey_data, file = "output/sen_agegroup_percent.csv")
 
 # Write the table directly to the database
-dbWriteTable(ai_staging_db, "_sen_age_ey_percent", sen_ey_data, overwrite = TRUE)
+dbWriteTable(ai_staging_db, "_sen_agegroup_percent", sen_ey_data, overwrite = TRUE)
+
+
+########################
+### EHC plans by age ###
+########################
+
+base::source("./qa_data_functions.r")
+
+
+ehcp_data <-
+    read_csv(unz(
+        "./data/education-health-and-care-plans_2025.zip",
+        "data/caseload.csv"
+    )) |>
+    prep_ehcp_agegroup_area_download()
+
+
+if (nrow(ehcp_data) != n_count) stop("Number of rows is incorrect.")
+
+# Write the data to a CSV file
+write_csv(ehcp_data, file = "output/ehcp_agegroup_percent.csv")
+
+# Write the table directly to the database
+dbWriteTable(ai_staging_db, "_ehcp_agegroup_percent", ehcp_data, overwrite = TRUE)

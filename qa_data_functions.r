@@ -706,6 +706,10 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
         sen_primary_need == "Total",
     ) |>
     mutate(
+        sen_status = case_when(
+            sen_status == "Education, Health and Care plans" ~ "ehcp", 
+            sen_status == "SEN support / SEN without an EHC plan" ~ "sen_support", 
+        ),
       code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
         geographic_level == "Regional" ~ region_code,
@@ -717,35 +721,160 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
       ),
       age_5_and_under = rowSums(across(c("age_2_and_under", "age_3", "age_4", "age_5"), ~ as.integer(.))), # summing under 2 to 5
       age_5_and_under_percent = rowSums(across(c("age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent"), ~ as.numeric(.))), # summing under 5 percents
+    ) |>
+    select(
+        code_urn, sen_status, number_of_pupils,
+        age_2_and_under, age_3, age_4, age_5, age_5_and_under,
+    ) |>
+    group_by(code_urn, sen_status) |>
+    summarise(
+        across(c("number_of_pupils", starts_with("age_")), sum)
+    ) |>
+    mutate(
+        across(
+            starts_with("age_"),
+            \(x) round_half_up(x / number_of_pupils * 100, 5),
+            .names = "{.col}_percent"
+        )
     )
 
-    # pivot the table long to reduce the columns into a age group column
-    sen_ey_age_data_area_dfe |>
-        # pivot_longer(
-        #     cols = c("age_2_and_under", "age_3", "age_4", "age_5", "age_5_and_under",
-        #             "age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent", "age_5_and_under_percent"),
-        #     names_to = c("age_group", "measure"),
-        #     names_pattern = "^(age_2_and_under|age_3|age_4|age_5|age_5_and_under)_?(percent)?$",
-        #     values_to = "value"
-        # ) |>
-        select(
-            code_urn, sen_status, number_of_pupils,
-            age_2_and_under, age_3, age_4, age_5, age_5_and_under,
-            # age_2_and_under_percent, age_3_percent, age_4_percent, age_5_percent, age_5_and_under_percent
-        ) |>
-        group_by(code_urn) |>
-        summarise(
-            across(c("number_of_pupils", starts_with("age_")), sum)
-        ) |>
-        mutate(
-            across(
-                starts_with("age_"),
-                \(x) round_half_up(x / number_of_pupils * 100, 5),
-                .names = "{.col}_percent"
-            )
-        ) |>
+    # pivot wider    
+    sen_age_wider <- sen_ey_age_data_area_dfe |>
+        pivot_wider(
+        names_from = "sen_status",
+        values_from = c(starts_with("age_"))
+    ) |>
+    group_by(code_urn) |>
+    summarise(
+        across(c("number_of_pupils", starts_with("age_")), \(x) sum(x, na.rm = TRUE))
+    ) 
+
+    # add a total column 
+    sen_age_total <- sen_age_wider |>
+    rowwise() |>
+    mutate(
+        age_2_and_under = sum(age_2_and_under_ehcp, age_2_and_under_sen_support, na.rm = TRUE),
+        age_3 = sum(age_3_ehcp, age_3_sen_support, na.rm = TRUE),
+        age_4 = sum(age_4_ehcp, age_4_sen_support, na.rm = TRUE),
+        age_5 = sum(age_5_ehcp, age_5_sen_support, na.rm = TRUE), 
+        age_5_and_under = sum(age_5_and_under_ehcp, age_5_and_under_sen_support, na.rm = TRUE), 
+        age_2_and_under_percent = sum(age_2_and_under_percent_ehcp, age_2_and_under_percent_sen_support, na.rm = TRUE),
+        age_3_percent = sum(age_3_percent_ehcp, age_3_percent_sen_support, na.rm = TRUE),
+        age_4_percent = sum(age_4_percent_ehcp, age_4_percent_sen_support, na.rm = TRUE),
+        age_5_percent = sum(age_5_percent_ehcp, age_5_percent_sen_support, na.rm = TRUE),
+        age_5_and_under_percent = sum(age_5_and_under_percent_ehcp, age_5_and_under_percent_sen_support, na.rm = TRUE), 
+    ) |>
+    ungroup() |>
         select(-number_of_pupils)
+    sen_age_total[is.na(sen_age_total)] <- -999
+    return(sen_age_total)
 }
+
+
+prep_ehcp_agegroup_area_download <- function(ehcp_agegroup_dfe) {
+    #' Filters the DfE EHC plan data from the
+    #' education-health-and-care-plans-in-england data. It also combines
+    #' NE and Y&H regions into one. Isles of Scilly had to be manually added as well
+    #'
+    #' Args:
+    #'   ehcp_agegroup_dfe: (data.frame) the data from  `caseload.csv`` file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes and EHCP numbers and percentages by age group.
+    ehcp_agegroup_dfe <- ehcp_agegroup_dfe |> 
+    filter(
+        time_period == max(time_period),
+        breakdown_topic == "Child or young persons age",
+        breakdown %in% c("under 3", "age 3", "age 4", "age 5"),
+    ) |>
+    mutate(
+      code_urn = case_when(
+        geographic_level == "Local authority" ~ new_la_code,
+        geographic_level == "Regional" ~ region_code,
+        geographic_level == "National" ~ country_code,
+      ),
+      code_urn = case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
+        TRUE ~ code_urn
+      ),
+      ehcplans = as.numeric(case_when(
+            ehcplans %in% c("z", "x", "c", "k") ~ NA,
+            TRUE ~ ehcplans))
+        ) |>
+    select(code_urn, breakdown, ehcplans) |>
+    group_by(code_urn, breakdown) |>
+    summarise(across(c(ehcplans),sum),
+                .groups = 'drop'
+    ) 
+        
+    #need to manually add the isles of scilly
+    isles_scilly <- data.frame(code_urn = "E06000053", breakdown = "under 3", ehcplans = NA)
+    isles_scilly_3 <- data.frame(code_urn = "E06000053", breakdown = "age 3", ehcplans = NA)
+    isles_scilly_4 <- data.frame(code_urn = "E06000053", breakdown = "age 4", ehcplans = NA)
+    isles_scilly_5 <- data.frame(code_urn = "E06000053", breakdown = "age 5", ehcplans = NA)
+
+    ehcp_agegroup_dfe <- rbind(ehcp_agegroup_dfe, isles_scilly, isles_scilly_3, isles_scilly_4, isles_scilly_5)
+    
+    # get populations data from staging database
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+
+    ey_populations_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_area_populations")
+        ) |>
+            collect()    
+        
+
+    # joined with the population estimates
+    ehcp_joined <- left_join(
+        ehcp_agegroup_dfe,
+        ey_populations_data,
+        by = c("code_urn" = "area_code")
+        ) 
+        
+    # do some manipulation to get the population percent
+    # percent is number age group / total population of age group
+    ehcp_percent <- ehcp_joined |>
+    mutate(
+        pupil_percent = case_when(
+            is.na(ehcplans) ~ -999,
+            breakdown == "under 3" ~ (ehcplans / (age_0_population + age_1_population + age_2_population)) * 100,
+            breakdown == "age 3" ~ (ehcplans / (age_3_population)) * 100,
+            breakdown == "age 4" ~ (ehcplans / (age_4_population)) * 100,
+            breakdown == "age 5" ~ (ehcplans / (age_5_population)) * 100,
+            TRUE ~ NA_real_
+        ),
+        pupil_percent = round_half_up(pupil_percent, 5),
+        ) |>
+        select(code_urn, breakdown, number = ehcplans, pupil_percent)    
+
+    # pivot wider    
+    ehcp_wider <- ehcp_percent |>
+        pivot_wider(
+        names_from = "breakdown",
+        values_from = c(number, pupil_percent)
+    ) 
+    colnames(ehcp_wider) = gsub(" ", "_", colnames(ehcp_wider))
+
+    # adding sum columns for under 5 total
+    ehcp_wider <- ehcp_wider |>
+    rowwise() |>
+        mutate(
+            number_under_5 = sum(number_age_3, number_age_4, number_age_5, number_under_3, na.rm = TRUE),
+            percent_under_5 = sum(pupil_percent_age_3, pupil_percent_age_4, pupil_percent_age_5, pupil_percent_under_3, na.rm = TRUE)
+        ) |>
+    ungroup()
+
+    ehcp_wider[is.na(ehcp_wider)] <- -999
+    return(ehcp_wider)
+}
+
 
 
 prep_lookedafter_area_download <- function(lookedafter_data_area_dfe) {
