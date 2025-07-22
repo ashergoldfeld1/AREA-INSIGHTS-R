@@ -77,9 +77,6 @@ dbWriteTable(ai_staging_db, "_sen_agegroup_percent", sen_ey_data, overwrite = TR
 ### EHC plans by age ###
 ########################
 
-base::source("./qa_data_functions.r")
-
-
 ehcp_data <-
     read_csv(unz(
         "./data/education-health-and-care-plans_2025.zip",
