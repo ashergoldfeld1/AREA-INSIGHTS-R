@@ -720,7 +720,6 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
         TRUE ~ code_urn
       ),
       age_5_and_under = rowSums(across(c("age_2_and_under", "age_3", "age_4", "age_5"), ~ as.integer(.))), # summing under 2 to 5
-      age_5_and_under_percent = rowSums(across(c("age_2_and_under_percent", "age_3_percent", "age_4_percent", "age_5_percent"), ~ as.numeric(.))), # summing under 5 percents
     ) |>
     select(
         code_urn, sen_status, number_of_pupils,
@@ -729,45 +728,106 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
     group_by(code_urn, sen_status) |>
     summarise(
         across(c("number_of_pupils", starts_with("age_")), sum)
-    ) |>
-    mutate(
-        across(
-            starts_with("age_"),
-            \(x) round_half_up(x / number_of_pupils * 100, 5),
-            .names = "{.col}_percent"
-        )
+    ) 
+
+    # creating a total column that is ehcp and sen support summed
+    sen_agegroup_with_totals <- sen_ey_age_data_area_dfe |>
+        filter(sen_status %in% c("sen_support", "ehcp")) |>
+        group_by(code_urn) |>
+        summarise(across(where(is.numeric), \(x) sum(x, na.rm = TRUE)), .groups = "drop") |>
+        mutate(sen_status = "total") |>
+        bind_rows(sen_ey_age_data_area_dfe) |>
+        arrange(code_urn, match(sen_status, c("sen_support", "ehcp", "total")))
+
+    # get populations data from staging database
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
     )
 
+    ey_populations_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_area_populations")
+        ) |>
+            collect()    
+        
+
+    # joined with the population estimates
+    sen_agegroup_joined <- left_join(
+        sen_agegroup_with_totals,
+        ey_populations_data,
+        by = c("code_urn" = "area_code")
+        ) 
+
+    # do some manipulation to get the population percent
+    # percent is number age group / total population of age group
+    sen_agegroup_percent <- sen_agegroup_joined |>
+    mutate(
+        age_2_and_under_percent = if_else(
+            sen_status %in% c("ehcp", "sen_support", "total"),
+            (age_2_and_under / (age_0_population + age_1_population + age_2_population)) * 100,
+            NA_real_
+        ),
+        age_3_percent = if_else(
+            sen_status %in% c("ehcp", "sen_support", "total"),
+            (age_3 / age_3_population) * 100,
+            NA_real_
+        ),
+        age_4_percent = if_else(
+            sen_status %in% c("ehcp", "sen_support", "total"),
+            (age_4 / age_4_population) * 100,
+            NA_real_
+        ),
+        age_5_percent = if_else(
+            sen_status %in% c("ehcp", "sen_support", "total"),
+            (age_5 / age_5_population) * 100,
+            NA_real_
+        ),
+        age_5_and_under_percent = if_else(
+            sen_status %in% c("ehcp", "sen_support", "total"),
+            (age_5_and_under / (age_0_population + age_1_population + age_2_population +
+                                age_3_population + age_4_population + age_5_population)) * 100,
+            NA_real_
+        ),
+        age_2_and_under_percent = round_half_up(age_2_and_under_percent, 5),
+        age_3_percent = round_half_up(age_3_percent, 5),
+        age_4_percent = round_half_up(age_4_percent, 5),
+        age_5_percent = round_half_up(age_5_percent, 5),
+        age_5_and_under_percent = round_half_up(age_5_and_under_percent, 5),
+        ) |>
+        select(code_urn, sen_status, number_of_pupils, age_2_and_under, age_3, age_4, age_5, age_5_and_under,
+                    age_2_and_under_percent, age_3_percent, age_4_percent, age_5_percent, age_5_and_under_percent)         
+
     # pivot wider    
-    sen_age_wider <- sen_ey_age_data_area_dfe |>
+    sen_age_wider <- sen_agegroup_percent |>
         pivot_wider(
         names_from = "sen_status",
-        values_from = c(starts_with("age_"))
+        values_from = c(starts_with("age_"), ends_with("_percent")),
+        values_fill = 0
     ) |>
     group_by(code_urn) |>
     summarise(
-        across(c("number_of_pupils", starts_with("age_")), \(x) sum(x, na.rm = TRUE))
-    ) 
-
-    # add a total column 
-    sen_age_total <- sen_age_wider |>
-    rowwise() |>
-    mutate(
-        age_2_and_under = sum(age_2_and_under_ehcp, age_2_and_under_sen_support, na.rm = TRUE),
-        age_3 = sum(age_3_ehcp, age_3_sen_support, na.rm = TRUE),
-        age_4 = sum(age_4_ehcp, age_4_sen_support, na.rm = TRUE),
-        age_5 = sum(age_5_ehcp, age_5_sen_support, na.rm = TRUE), 
-        age_5_and_under = sum(age_5_and_under_ehcp, age_5_and_under_sen_support, na.rm = TRUE), 
-        age_2_and_under_percent = sum(age_2_and_under_percent_ehcp, age_2_and_under_percent_sen_support, na.rm = TRUE),
-        age_3_percent = sum(age_3_percent_ehcp, age_3_percent_sen_support, na.rm = TRUE),
-        age_4_percent = sum(age_4_percent_ehcp, age_4_percent_sen_support, na.rm = TRUE),
-        age_5_percent = sum(age_5_percent_ehcp, age_5_percent_sen_support, na.rm = TRUE),
-        age_5_and_under_percent = sum(age_5_and_under_percent_ehcp, age_5_and_under_percent_sen_support, na.rm = TRUE), 
+        across(c("number_of_pupils", starts_with("age_"), ends_with("_percent")), \(x) sum(x, na.rm = TRUE))
+    ) |> 
+    rename(
+        age_2_and_under = age_2_and_under_total,
+        age_3 = age_3_total,
+        age_4 = age_4_total,
+        age_5 = age_5_total, 
+        age_5_and_under = age_5_and_under_total, 
+        age_2_and_under_percent = age_2_and_under_percent_total,
+        age_3_percent = age_3_percent_total,
+        age_4_percent = age_4_percent_total,
+        age_5_percent = age_5_percent_total,
+        age_5_and_under_percent = age_5_and_under_percent_total
     ) |>
-    ungroup() |>
-        select(-number_of_pupils)
-    sen_age_total[is.na(sen_age_total)] <- -999
-    return(sen_age_total)
+    select(-number_of_pupils)
+
+    sen_age_wider[is.na(sen_age_wider)] <- -999
+    return(sen_age_wider)
 }
 
 
@@ -795,6 +855,9 @@ prep_ehcp_agegroup_area_download <- function(ehcp_agegroup_dfe) {
       ),
       code_urn = case_when(
         code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
+        code_urn %in% c("E10000023") ~ "E06000065", # north yorkshire
+        code_urn %in% c("E10000027") ~ "E06000066", # somerset
+        code_urn %in% c("E10000002") ~ "E06000060", # buckinghamshire
         TRUE ~ code_urn
       ),
       ehcplans = as.numeric(case_when(
@@ -852,13 +915,14 @@ prep_ehcp_agegroup_area_download <- function(ehcp_agegroup_dfe) {
         ),
         pupil_percent = round_half_up(pupil_percent, 5),
         ) |>
-        select(code_urn, breakdown, number = ehcplans, pupil_percent)    
+        rename(number = ehcplans)  
 
     # pivot wider    
     ehcp_wider <- ehcp_percent |>
         pivot_wider(
         names_from = "breakdown",
-        values_from = c(number, pupil_percent)
+        values_from = c(number, pupil_percent),
+        values_fill = 0
     ) 
     colnames(ehcp_wider) = gsub(" ", "_", colnames(ehcp_wider))
 
@@ -866,10 +930,12 @@ prep_ehcp_agegroup_area_download <- function(ehcp_agegroup_dfe) {
     ehcp_wider <- ehcp_wider |>
     rowwise() |>
         mutate(
-            number_under_5 = sum(number_age_3, number_age_4, number_age_5, number_under_3, na.rm = TRUE),
-            percent_under_5 = sum(pupil_percent_age_3, pupil_percent_age_4, pupil_percent_age_5, pupil_percent_under_3, na.rm = TRUE)
+            number_under_5 = sum(number_age_3, number_age_4, number_age_5, number_under_3),
+            pupil_percent_under_5 = (sum(number_age_3, number_age_4, number_age_5, number_under_3) / 
+                (age_0_population + age_1_population + age_2_population + age_3_population + age_4_population + age_5_population))*100
         ) |>
-    ungroup()
+    ungroup() |>
+    select(code_urn, starts_with("number_"), starts_with("pupil_percent_"))
 
     ehcp_wider[is.na(ehcp_wider)] <- -999
     return(ehcp_wider)
