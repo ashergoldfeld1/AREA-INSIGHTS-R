@@ -13,7 +13,6 @@ Outputs:
     Sets NA to 'Not provided'
 
 Notes and issues:
-    West Sussex has to be added manually (as at 12th June 25 - see line 86)
     Northamptonshire has to be manually removed because it doesn't exist anymore and the fuzzy matching gets confused (as at 12th June 25 - see line 98)
     There is a messy fix because York was getting confused in the fuzzy matching as East Riding of Yorkshire (see line 134)
 """
@@ -82,15 +81,6 @@ if response.status_code == 200:
             "region": region
         })
 
-    # West Sussex is missing so manually entering
-    data_list.append({
-            "local_authority_name": "West Sussex",
-            "dcs_name": "Vince Clark",
-            "job_title": "Interim Executive Director of Children, Young People and Learning",
-            "email": "vince.clark@westsussex.gov.uk",
-            "region": "SE"
-        })
-
     # Convert to df and save as csv
     df = pd.DataFrame(data_list)
     
@@ -112,7 +102,7 @@ if response.status_code == 200:
     
     # read sql table of the ons codes    
     ons_codes = pd.read_sql_table('_local_authority_codes_lookup', con=engine)
-    
+
     # function to clean the la name, removes whitespace and commas and common suffixes from the la name on the dcs website
     def clean_la_name(name):
         if pd.isna(name):
