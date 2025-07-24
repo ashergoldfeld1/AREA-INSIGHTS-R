@@ -137,9 +137,9 @@ prep_area_send_download <- function(area_send_data) {
         ) |>
         mutate(
             outcome_sentence = case_when(
-            outcome %in% c("Typically positive experiences and outcomes") ~ "The local area partnership's SEND arrangements typically lead to positive experiences and outcomes for children and young people with SEND. The local area partnership is taking action where improvements are needed.",
-            outcome %in% c("Inconsistent experiences and outcomes") ~ "The local area partnership's arrangements lead to inconsistent experiences and outcomes for children and young people with SEND. The local area partnership must work jointly to make improvements.",
-            outcome %in% c("Widespread and/or systemic failings") ~ "There are widespread and/or systemic failings leading to significant concerns about the experiences and outcomes of children and young people with SEND, which the local area partnership must address urgently. The local area partnership must prepare and submit a priority area SEND action plan addressing the areas for priority action that we identified.",
+            outcome %in% c("Typically positive experiences and outcomes") ~ "The local area partnership's SEND arrangements typically lead to <b>positive experiences and outcomes for children and young people with SEND</b>. The local area partnership is taking action where improvements are needed.",
+            outcome %in% c("Inconsistent experiences and outcomes") ~ "The local area partnership's arrangements lead to <b>inconsistent experiences and outcomes for children and young people with SEND</b>. The local area partnership must work jointly to make improvements.",
+            outcome %in% c("Widespread and/or systemic failings") ~ "There are <b>widespread and/or systemic failings leading to significant concerns about the experiences and outcomes of children and young people with SEND</b>, which the local area partnership must address urgently. The local area partnership must prepare and submit a priority area SEND action plan addressing the areas for priority action that we identified.",
             TRUE ~ outcome),
             next_inspection = case_when(
             outcome %in% c("Typically positive experiences and outcomes") ~ "The next full Area SEND inspection will be within approximately 5 years.",
