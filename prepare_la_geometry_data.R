@@ -93,7 +93,7 @@ write_excel_csv(csv_table, "boundaries.csv")
 library(odbc)
 library(dbplyr)
 
-daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
+daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(daisy, "_localauthority", csv_table, overwrite = TRUE)
 

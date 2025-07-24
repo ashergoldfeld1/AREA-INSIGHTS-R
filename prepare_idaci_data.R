@@ -168,7 +168,7 @@ idaci_score <-
     df_to_write
   )
 
-# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_idaci_score], or go to step 8.
+# Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_idaci_score], or go to step 8.
 write_csv(idaci_score, file = "output/idaci_score.csv")
 
 
@@ -177,7 +177,7 @@ library(odbc)
 library(dbplyr)
 
 # Must set up an ODBC connection to 'daisy' server.
-daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
+daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(daisy, "_idaci_score", idaci_score, overwrite = TRUE)
 
