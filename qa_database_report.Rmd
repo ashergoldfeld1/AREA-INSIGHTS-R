@@ -2112,6 +2112,10 @@ la_names_data <- tbl(
 
 
 la_names_download <- read_csv("data/Common LA names and ons codes.csv")
+<<<<<<< HEAD
+=======
+
+>>>>>>> 9ada9bf (Adding la name lookup table to QA report)
 ```
 
 ```{r}
@@ -2123,6 +2127,10 @@ la_names_data_row_result <- check_row_numbers(la_names_data, number_la_names_dat
 la_names_data_blank_result <- check_no_nulls(la_names_data, "~all")
 
 la_names_data_data_match <- check_data_tables_match(la_names_data, la_names_download, c("la_name","ons_code"))
+<<<<<<< HEAD
+=======
+
+>>>>>>> 9ada9bf (Adding la name lookup table to QA report)
 ```
 
 1. Does the number of records match the expected number of records?
