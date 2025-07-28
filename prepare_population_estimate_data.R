@@ -9,6 +9,10 @@ n_msoa <- 6856
 n_la <- 153
 n_region <- 8
 
+# Update this when theres a new publication
+# needs to be in DD month in words then YYYY
+publication_date_str <- '08 October 2024'
+
 # 2. Read all the data.
 
 msoa_population <-
@@ -131,3 +135,44 @@ library(dbplyr)
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_staging_db, "_area_populations", young_population, overwrite = TRUE)
+
+
+
+# get data sources from staging database
+daisy_area_insights_staging <- dbConnect(
+    odbc::odbc(),
+    "daisy",
+    database = "area_insights_staging",
+    driver = "ODBC Driver 17 for SQL Server"
+)
+
+data_sources <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_data_sources")
+    ) |>
+        collect() |>
+    mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
+
+
+# if the record already exists then update the update date and publication date (line 13)
+# otherwise create the record
+if (any(data_sources$publication_identifier == 'area_populations')){
+  data_sources$update_date[data_sources$publication_identifier == 'area_populations'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
+  data_sources$publication_date[data_sources$publication_identifier == 'area_populations'] <- as.Date(publication_date_str, format = "%d %B %Y")
+
+} else {
+  new_row <- data.frame(publication_identifier = "area_populations", publication_name = "Mid-year population estimates",
+    publisher = "Office for National Statistics, NOMIS", publication_url = "https://www.nomisweb.co.uk/sources/pest",
+    publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
+    update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
+    description_of_publication = "The midyear (30 June) estimates of population are based on results from the latest Census of Population with allowance for under-enumeration. Available at Local Authority level and small area by single year of age",
+    geographies = "Local authority, middle layer super output area (MSOA)"
+    )
+
+  data_sources <- data_sources |> 
+    add_row(new_row)
+}
+
+# write to data sources table
+dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
