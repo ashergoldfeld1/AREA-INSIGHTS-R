@@ -537,8 +537,21 @@ area_populations_data <-
     ) |>
         collect()
 
-populations_download <-
-    read_csv("output/young_population.csv")
+msoa_population <-
+  read_csv(
+    "./data/msoa-population-estimate.csv",
+    skip = 6,
+    n_max = 7264
+  ) 
+
+la_population <-
+  read_csv(
+    "./data/la-population-estimate.csv",
+    skip = 5,
+    n_max = 231
+  ) 
+
+populations_download <- prep_area_populations_download(msoa_population, la_population)
 ```
 
 ```{r}
