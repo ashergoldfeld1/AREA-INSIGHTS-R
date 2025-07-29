@@ -3,7 +3,8 @@
 #' 1. EAL
 #' 2. FSM
 #' 3. Cross border movement (pupil mobility) - currently from last years publication (23/24)
-
+#' Then also updates the data sources table on AI staging with the publication date (line 23/24)
+#' and update date (whenever it was ran)
 
 # 1. Load the required libraries.
 library(readr)
@@ -14,8 +15,12 @@ library(odbc)
 library(dbplyr)
 
 # need to download the files anyway for the supporting files (cbm is still 23/24 publication so using the link)
-#eal_data_link <- "https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/04ead355-2db9-48c8-87ab-fcc2477bda73/csv"
 cbm_data_link <- "https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/56f3447c-3950-4075-9aab-4ddc62977806/csv"
+
+# Update this when theres a new publication
+# needs to be in DD month in words then YYYY
+publication_date_str <- '05 June 2025'
+publication_date_str_cbm <- '06 June 2024' # change this back when it's available in 24/25 publication
 
 # set proxies
 Sys.setenv(http_proxy = "http://proxy:8080") 
@@ -30,6 +35,15 @@ options("scipen" = 10)
 # Must set up and ODBC connection to 'daisy' server.
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
+
+# get data sources from staging database
+data_sources <-
+    tbl(
+        ai_staging_db,
+        in_schema(sql("dbo"), "_data_sources")
+    ) |>
+        collect() |>
+    mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
 
 
 #### 1. EAL data #####
@@ -47,6 +61,25 @@ write_excel_csv(eal_data, file = "output/eal_table.csv")
 
 # Write the table to the database.
 dbWriteTable(ai_staging_db, "_eal_percent", eal_data, overwrite = TRUE)
+
+
+# Update data sources table
+# if the record already exists then update the update date and publication date (line 21)
+# otherwise create the record
+if (any(data_sources$publication_identifier == 'eal_percent')){
+  data_sources$update_date[data_sources$publication_identifier == 'eal_percent'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
+  data_sources$publication_date[data_sources$publication_identifier == 'eal_percent'] <- as.Date(publication_date_str, format = "%d %B %Y")
+} else {
+  new_row <- data.frame(publication_identifier = "eal_percent", publication_name = "Schools, pupils and their characteristics",
+    publisher = "Department for Education, Explore education statistics", publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
+    publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
+    update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
+    description_of_publication = "Numbers and percentages of pupils whose first language is not English. Total values categorised by school phase.",
+    geographies = "National, regional, Local authority"
+    )
+  data_sources <- data_sources |> 
+    add_row(new_row)
+}
 
 
 #### 2. FSM data #####
@@ -84,6 +117,25 @@ readr::write_excel_csv(fsm_table, file = "fsm_table.csv")
 dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 
+# Update data sources table
+# if the record already exists then update the update date and publication date (line 21)
+# otherwise create the record
+if (any(data_sources$publication_identifier == 'fsm_percent')){
+  data_sources$update_date[data_sources$publication_identifier == 'fsm_percent'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
+  data_sources$publication_date[data_sources$publication_identifier == 'fsm_percent'] <- as.Date(publication_date_str, format = "%d %B %Y")
+} else {
+  new_row <- data.frame(publication_identifier = "fsm_percent", publication_name = "Schools, pupils and their characteristics",
+    publisher = "Department for Education, Explore education statistics", publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
+    publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
+    update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
+    description_of_publication = "Numbers and percentages of pupils eligible for free school meals. Total values categorised by school phase.",
+    geographies = "National, regional, Local authority"
+    )
+  data_sources <- data_sources |> 
+    add_row(new_row)
+}
+
+
 #### 3. Cross border movement data #####
 cross_border_movement_data <-
     read_csv(cbm_data_link) |>
@@ -106,3 +158,24 @@ write_csv(cross_border_movement_data, file = "output/spc_cross_border_movement.c
 dbWriteTable(ai_staging_db, "_pupil_cross_border_movement", cross_border_movement_data, overwrite = TRUE)
 
 
+# Update data sources table
+# if the record already exists then update the update date and publication date (line 21)
+# otherwise create the record
+if (any(data_sources$publication_identifier == 'cross_border_movement')){
+  data_sources$update_date[data_sources$publication_identifier == 'cross_border_movement'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
+  data_sources$publication_date[data_sources$publication_identifier == 'cross_border_movement'] <- as.Date(publication_date_str_cbm, format = "%d %B %Y")
+} else {
+  new_row <- data.frame(publication_identifier = "cross_border_movement", publication_name = "Schools, pupils and their characteristics",
+    publisher = "Department for Education, Explore education statistics", publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
+    publication_date = as.Date(publication_date_str_cbm, format = "%d %B %Y"),
+    update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
+    description_of_publication = "Numbers and percentages of pupils who live in one local authority area while receiving state-funded education in another. Total values categorised by school phase.",
+    geographies = "National, regional, Local authority"
+    )
+  data_sources <- data_sources |> 
+    add_row(new_row)
+}
+
+
+# write to data sources table
+dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
