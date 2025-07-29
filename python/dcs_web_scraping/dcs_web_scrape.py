@@ -1,20 +1,18 @@
 # -*- coding: utf-8 -*-
 """
 Code to web scrape from the directors of childrens services directory list. 
-Fuzzy matching between la name on DCS site and ONS name to get ONS code. See notes and issues.
+Joins between la name on DCS site and ADCS name to get ONS code. 
 
 Inputs:
-    URL for the website (line 31)
-    ONS codes from area_insights_staging SQL database _local_authority_codes_lookup (line 114)
+    URL for the website (line 27)
+    ONS codes from SC_LUT SQL database lut_localauthorities (line 45 connection string)
 
 Outputs:
-    Saves an Excel with the dataframe and a sheet on when the scraping happened (can change path on line 151)
+    Saves an Excel with the dataframe and a sheet on when the scraping happened (can change path on line 166)
     Uploads to area_insights_staging SQL database _dcs_information
-    Sets NA to 'Not provided'
+    Sets NA to 'Not provided' - this is currently what happens with trusts, need to see what SC do with these and copy
+    Updates the data sources table on AI staging with the current time for the update date
 
-Notes and issues:
-    Northamptonshire has to be manually removed because it doesn't exist anymore and the fuzzy matching gets confused (as at 12th June 25 - see line 98)
-    There is a messy fix because York was getting confused in the fuzzy matching as East Riding of Yorkshire (see line 134)
 """
 
 import requests 
@@ -22,8 +20,8 @@ from bs4 import BeautifulSoup
 import pandas as pd
 from datetime import datetime
 from sqlalchemy import create_engine
-from fuzzywuzzy import process
-import re
+#from fuzzywuzzy import process
+#import re
 
 
 # URL of the website. 
@@ -35,7 +33,7 @@ proxies = {
               "https" : "http://proxy:8080"
             }
 
-# connection string for SQL connection
+# connection string for SQL connection to AI staging
 connection_string = (
     'mssql+pyodbc://@daisql1hq.ofsteded.ofsted.gov.uk/area_insights_staging'
     '?driver=ODBC+Driver+17+for+SQL+Server'
@@ -43,6 +41,8 @@ connection_string = (
     '&TrustServerCertificate=yes' 
 )
 
+# connection string for the social care lu database 
+# where we get the adcs name from to join with ons/gss code
 connection_string_sc = (
     'mssql+pyodbc://@daisql1hq.ofsteded.ofsted.gov.uk/SC_LUT'
     '?driver=ODBC+Driver+17+for+SQL+Server'
@@ -92,25 +92,23 @@ if response.status_code == 200:
     # Convert to df and save as csv
     df = pd.DataFrame(data_list)
     
-    # manual removal of northamptonshire - doesnt exist anymore
-    i = df[(df.local_authority_name == "Northamptonshire Children’s Trust")].index
-    df = df.drop(i)
+    # manual removal of northamptonshire
+    # put back in if using the fuzzy matching
+    #i = df[(df.local_authority_name == "Northamptonshire Children’s Trust")].index
+    #df = df.drop(i)
     
     df.dropna(how='all', inplace=True) # delete the rows with all null
 
-    # upload and get table  to/from SQL
+    # Test the connection to AI staging
     engine = create_engine(connection_string)
 
-    # Test the connection
-    # try:
-    #     with engine.connect() as connection:
-    #         print("Connection to area insights database using Windows Authentication successful!")
-    # except Exception as e:
-    #     print(f"Connection to area insights failed: {e}")
-    
-    # read sql table of the ons codes    
-    # ons_codes = pd.read_sql_table('_local_authority_codes_lookup', con=engine)
+    try:
+        with engine.connect() as connection:
+            print("Connection to area insights database using Windows Authentication successful!")
+    except Exception as e:
+        print(f"Connection to area insights failed: {e}")
 
+    # Test the connection to social care lut tables
     engine_sc = create_engine(connection_string_sc)
 
     try:
@@ -125,6 +123,10 @@ if response.status_code == 200:
     df_joined = df.merge(ons_codes, how='left', left_on='local_authority_name' , right_on='adcs_name')
 
     df_tidy = df_joined[['local_authority_name', 'gss_code', 'dcs_name']]
+
+    ### fuzzy matching to join to get the ons code. Leaving in incase the lut_LocalAuthorities table from social care ever goes awry ###
+    # read sql table of the ons codes    
+    # ons_codes = pd.read_sql_table('_local_authority_codes_lookup', con=engine)
 
     # function to clean the la name, removes whitespace and commas and common suffixes from the la name on the dcs website
     # def clean_la_name(name):
@@ -179,15 +181,29 @@ if response.status_code == 200:
     df_tidy.to_sql('_dcs_information', con=engine, if_exists='replace', index=False)
 
     # Update data sources page
-
     data_sources = pd.read_sql("select * from _data_sources;", engine)
 
-    #update information publication and update date time info
-    data_sources.loc[data_sources['publication_identifier'] == 'dcs_info', 'publication_date'] = pd.Timestamp.now() 
-    data_sources.loc[data_sources['publication_identifier'] == 'dcs_info', 'update_date'] = pd.Timestamp.now() 
+    if (data_sources['publication_identifier'] == 'dcs_info').any():
+        #update information publication and update date time info
+        data_sources.loc[data_sources['publication_identifier'] == 'dcs_info', 'publication_date'] = pd.Timestamp.now() 
+        data_sources.loc[data_sources['publication_identifier'] == 'dcs_info', 'update_date'] = pd.Timestamp.now() 
+    else:
+        new_row = {
+            'publication_identifier': 'dcs_info',
+            'publication_name': 'ADCS: Directory list',
+            'publisher': 'The Association of Directors of Children''s Services',
+            'publication_url': 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/',
+            'publication_date': pd.Timestamp.now(),
+            'update_date': pd.Timestamp.now(),
+            'description_of_publication': 'Names, job titles, and emails for the director of children''s services for each local authority and trust',
+            'geographies': 'Local authority and trusts' 
+        }
+        new_row_df = pd.DataFrame([new_row])
+        # Concatenate the dfs
+        data_sources = pd.concat([data_sources, new_row_df], ignore_index=True)
 
     #send data back to sql
-    data_sources.to_sql("_data_sources", engine, if_exists="replace")
+    data_sources.to_sql("_data_sources", engine, if_exists="replace", index=False)
 
 else:
     print("Failed to retrieve the webpage. Status code:", response.status_code)
