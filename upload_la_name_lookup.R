@@ -6,9 +6,6 @@
 
 # 1. Load the required libraries.
 library(readr)
-library(dplyr)
-library(stringr)
-library(janitor)
 library(odbc)
 library(dbplyr)
 
@@ -18,7 +15,7 @@ library(dbplyr)
 # https://ofsted365.sharepoint.com/sites/TM-AreaInsights/Shared%20Documents/Forms/AllItems.aspx?id=%2Fsites%2FTM%2DAreaInsights%2FShared%20Documents%2FGeneral%2FDevelopment%20%28coding%2C%20data%2C%20Figma%29%2FData&viewid=bd8e402d%2Df506%2D4292%2D8b7d%2Daf8942daca14&clickparams=eyAiWC1BcHBOYW1lIiA6ICJNaWNyb3NvZnQgT3V0bG9vayIsICJYLUFwcFZlcnNpb24iIDogIjE2LjAuMTg1MjYuMjAyODYiLCAiT1MiIDogIldpbmRvd3MiIH0%3D
 
 la_ons_codes <-
-    read.csv("data/Common LA names and ons codes.csv", fileEncoding = "UTF-8")
+    read_csv("data/Common LA names and ons codes.csv")
 
 
 
