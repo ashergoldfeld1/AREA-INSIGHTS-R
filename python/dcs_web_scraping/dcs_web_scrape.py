@@ -4,8 +4,8 @@ Code to web scrape from the directors of childrens services directory list.
 Joins between la name on DCS site and ADCS name to get ONS code. 
 
 Inputs:
-    URL for the website (line 27)
-    ONS codes from SC_LUT SQL database lut_localauthorities (line 45 connection string)
+    URL for the website (line 32)
+    ONS codes from SC_LUT SQL database lut_localauthorities (line 44 connection string - shouldnt need updating)
 
 Outputs:
     Saves an Excel with the dataframe and a sheet on when the scraping happened (can change path on line 166)
@@ -13,6 +13,10 @@ Outputs:
     Sets NA to 'Not provided' - this is currently what happens with trusts, need to see what SC do with these and copy
     Updates the data sources table on AI staging with the current time for the update date
 
+Notes:
+    Initially this was written using fuzzy matching to join to get the ons code. 
+    It's been updated to use the lut_LocalAuthorities table from social care because it has the ADCS name in
+    but I'm leaving the code in commented in incase the lut_LocalAuthorities table from social care ever goes awry
 """
 
 import requests 
@@ -26,12 +30,6 @@ from sqlalchemy import create_engine
 
 # URL of the website. 
 url = 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/' 
-
-# setting proxies so this can be run from VMs
-proxies = { 
-              "http"  : "http://proxy:8080", 
-              "https" : "http://proxy:8080"
-            }
 
 # connection string for SQL connection to AI staging
 connection_string = (
@@ -50,6 +48,11 @@ connection_string_sc = (
     '&TrustServerCertificate=yes' 
 )
 
+# setting proxies so this can be run from VMs
+proxies = { 
+              "http"  : "http://proxy:8080", 
+              "https" : "http://proxy:8080"
+            }
 
 # Send a request to the website with proxies
 response = requests.get(url, proxies=proxies)
