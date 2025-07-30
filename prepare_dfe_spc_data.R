@@ -14,6 +14,7 @@ library(janitor)
 library(odbc)
 library(dbplyr)
 
+
 # need to download the files anyway for the supporting files (cbm is still 23/24 publication so using the link)
 cbm_data_link <- "https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/56f3447c-3950-4075-9aab-4ddc62977806/csv"
 
@@ -70,8 +71,11 @@ if (any(data_sources$publication_identifier == 'eal_percent')){
   data_sources$update_date[data_sources$publication_identifier == 'eal_percent'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
   data_sources$publication_date[data_sources$publication_identifier == 'eal_percent'] <- as.Date(publication_date_str, format = "%d %B %Y")
 } else {
-  new_row <- data.frame(publication_identifier = "eal_percent", publication_name = "Schools, pupils and their characteristics",
-    publisher = "Department for Education, Explore education statistics", publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
+  new_row <- data.frame(
+    publication_identifier = "eal_percent", 
+    publication_name = "Schools, pupils and their characteristics",
+    publisher = "Department for Education, Explore education statistics", 
+    publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
     publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
     update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
     description_of_publication = "Numbers and percentages of pupils whose first language is not English. Total values categorised by school phase.",
@@ -120,12 +124,15 @@ dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
 # Update data sources table
 # if the record already exists then update the update date and publication date (line 21)
 # otherwise create the record
-if (any(data_sources$publication_identifier == 'fsm_percent')){
+if (any(data_sources$publication_identifier == 'fsm_percent')) {
   data_sources$update_date[data_sources$publication_identifier == 'fsm_percent'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
   data_sources$publication_date[data_sources$publication_identifier == 'fsm_percent'] <- as.Date(publication_date_str, format = "%d %B %Y")
 } else {
-  new_row <- data.frame(publication_identifier = "fsm_percent", publication_name = "Schools, pupils and their characteristics",
-    publisher = "Department for Education, Explore education statistics", publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
+  new_row <- data.frame(
+    publication_identifier = "fsm_percent", 
+    publication_name = "Schools, pupils and their characteristics",
+    publisher = "Department for Education, Explore education statistics", 
+    publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
     publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
     update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
     description_of_publication = "Numbers and percentages of pupils eligible for free school meals. Total values categorised by school phase.",
@@ -161,12 +168,15 @@ dbWriteTable(ai_staging_db, "_pupil_cross_border_movement", cross_border_movemen
 # Update data sources table
 # if the record already exists then update the update date and publication date (line 21)
 # otherwise create the record
-if (any(data_sources$publication_identifier == 'cross_border_movement')){
+if (any(data_sources$publication_identifier == 'cross_border_movement')) {
   data_sources$update_date[data_sources$publication_identifier == 'cross_border_movement'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
   data_sources$publication_date[data_sources$publication_identifier == 'cross_border_movement'] <- as.Date(publication_date_str_cbm, format = "%d %B %Y")
 } else {
-  new_row <- data.frame(publication_identifier = "cross_border_movement", publication_name = "Schools, pupils and their characteristics",
-    publisher = "Department for Education, Explore education statistics", publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
+  new_row <- data.frame(
+    publication_identifier = "cross_border_movement", 
+    publication_name = "Schools, pupils and their characteristics",
+    publisher = "Department for Education, Explore education statistics", 
+    publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/",
     publication_date = as.Date(publication_date_str_cbm, format = "%d %B %Y"),
     update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
     description_of_publication = "Numbers and percentages of pupils who live in one local authority area while receiving state-funded education in another. Total values categorised by school phase.",
