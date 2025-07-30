@@ -481,6 +481,67 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
     return(fsm_table)
 }
 
+
+prep_schools_inspections_outcomes <- function(schools_inspections_data) {
+    schools_inspections_data <- schools_inspections_data |> 
+    mutate(
+        framework = case_when(
+                `Inspection start date` >= '2024-09-01' ~ 'EIF_2024',
+                `Inspection start date` >= '2019-09-01' & `Inspection start date` < '2024-09-01' ~ 'EIF',
+                `Inspection start date` >= '2015-09-01' & `Inspection start date` < '2019-09-01' ~ 'CIF',
+                `Inspection start date` >= '2012-09-01' & `Inspection start date` < '2015-09-01' ~ 'Pre-CIF_1215',
+                `Inspection start date` < '2012-09-01' ~ 'Pre-CIF_pre12',
+                TRUE ~ 'Unknown')
+    ) |>
+    filter(
+        !is.na(`Publication date`)
+    ) |>
+    select(urn = URN,
+        multi_academy_trust_uid = `Multi-academy trust UID`,
+        event_type_grouping = `Event type grouping`,
+        urn_at_inspection = `URN at Inspection`,
+        inspection_type = `Inspection type`,
+        inspection_end_date = `Inspection end date`,
+        overall_effectiveness = `Overall effectiveness`,
+        sixth_form_provision = `Sixth form provision (where applicable)`,
+        early_years_provision = `Early years provision (where applicable)`,
+        outcomes_for_children_and_learners = `Outcomes for children and learners`,
+        quality_of_teaching_learning_and_assessment = `Quality of teaching, learning and assessment`,
+        quality_of_education = `Quality of education`,    
+        personal_development_behaviour_and_welfare = `Personal development, behaviour and welfare`,
+        personal_development = `Personal development`,
+        behaviour_and_attitude = `Behaviour and attitudes`,
+        effectiveness_of_leadership_and_management = `Effectiveness of leadership and management`,
+        safeguarding_is_effective = `Safeguarding is effective?`,
+        number_of_ungraded_inspections_since_last_graded_inspection = `Number of ungraded inspections since last graded inspection`,
+        date_of_latest_ungraded_inspection = `Date of latest ungraded inspection`,
+        ungraded_inspection_overall_outcome = `Ungraded inspection overall outcome`,
+        ungraded_inspection_urn_at_inspection = `Ungraded inspection URN at Inspection`,
+        framework
+    ) |>
+    mutate(
+        multi_academy_trust_uid = if_else(is.na(multi_academy_trust_uid), "0", multi_academy_trust_uid),
+        overall_effectiveness = case_when(
+            is.na(overall_effectiveness) ~ "9",
+            overall_effectiveness == "Not judged" ~ "9",
+            TRUE ~ overall_effectiveness
+        ),
+        sixth_form_provision = if_else(is.na(sixth_form_provision), "9", sixth_form_provision),
+        early_years_provision = if_else(is.na(early_years_provision), "9", early_years_provision),
+        outcomes_for_children_and_learners = if_else(is.na(outcomes_for_children_and_learners), "9", outcomes_for_children_and_learners),
+        quality_of_teaching_learning_and_assessment = if_else(is.na(quality_of_teaching_learning_and_assessment), "9", quality_of_teaching_learning_and_assessment),
+        quality_of_education = if_else(is.na(quality_of_education), "9", quality_of_education),
+        personal_development_behaviour_and_welfare = if_else(is.na(personal_development_behaviour_and_welfare), "9", personal_development_behaviour_and_welfare),
+        personal_development = if_else(is.na(personal_development), "9", personal_development),
+        behaviour_and_attitude = if_else(is.na(behaviour_and_attitude), "9", behaviour_and_attitude),
+        effectiveness_of_leadership_and_management = if_else(is.na(effectiveness_of_leadership_and_management), "9", effectiveness_of_leadership_and_management),
+        safeguarding_is_effective = if_else(is.na(safeguarding_is_effective), "9", safeguarding_is_effective),
+        number_of_ungraded_inspections_since_last_graded_inspection = if_else(is.na(number_of_ungraded_inspections_since_last_graded_inspection), 9, number_of_ungraded_inspections_since_last_graded_inspection),
+        ungraded_inspection_overall_outcome = if_else(is.na(ungraded_inspection_overall_outcome), "9", ungraded_inspection_overall_outcome),
+        ungraded_inspection_urn_at_inspection = if_else(is.na(ungraded_inspection_urn_at_inspection), "9", ungraded_inspection_urn_at_inspection)
+    )
+}
+
 prep_fsm_school_download <- function(fsm_data_school_dfe) {
     #' Filters the DfE fsm school-level data from the
     #' schools-pupils-and-their-characteristics zip file.
