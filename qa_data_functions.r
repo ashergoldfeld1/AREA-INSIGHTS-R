@@ -1759,4 +1759,59 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
             }
         )
     )
+ }
+
+
+web_scrap_new_page <- function(page, base_url, file_name) {
+#' Scrapes the DfE explore statistics page to get the new pages
+#' Unlikely to work for anything other than a DfE site
+#' 
+#' Inputs:
+#'     The publication page parsed using read_html()
+#'     The base url for the web site
+#'     The file name for the data file (can be found through the data catalogue)
+#' 
+#' Outputs:
+#'     The new parsed page
+#' 
+  page_url <- page |>
+    html_nodes("a") |>
+    html_elements(xpath = glue('//a[text()="{file_name}"]')) |>
+    html_attr("href")
+  # Convert to full URL
+  new_page_url <- paste0(base_url, page_url)
+  # read the data catalogue page
+  new_page <- read_html(new_page_url)
+}
+
+
+web_scrap_download_url <- function(page) {
+#' Scrapes the DfE explore statistics page to get the download url for the specific publication
+#' Unlikely to work for anything other than a DfE site
+#' 
+#' Inputs:
+#'     The publication page parsed using read_html()
+#' 
+#' Outputs:
+#'     The download url
+#' 
+  download_url <- page |>
+    html_node('input[data-testid="copy-download-url"]') |>
+    html_attr("value")
+}
+
+web_scrape_publication_date <- function(page) {
+#' Scrapes the DfE explore statistics page to get the pubication date for the specific publication
+#' Unlikely to work for anything other than a DfE site
+#' 
+#' Inputs:
+#'     The publication page parsed using read_html()
+#' 
+#' Outputs:
+#'     The published date
+#'    
+    published_date <- page |>
+        html_node('dd.govuk-summary-list__value[data-testid="Published-value"] time') |>
+        html_text(trim = TRUE) |>
+        lubridate::dmy()
 }
