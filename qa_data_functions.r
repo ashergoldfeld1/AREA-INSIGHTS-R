@@ -4,7 +4,8 @@ library(readr)
 library(tidyr)
 library(stringr)
 library(janitor)
-
+library(DBI)
+library(dbplyr)
 
 prep_area_populations_download <- function(msoa_population, la_population) {
     #' Extracts and filters the ONS population data
@@ -145,18 +146,15 @@ prep_area_send_download <- function(area_send_data) {
             outcome %in% c("Typically positive experiences and outcomes") ~ "The next full Area SEND inspection will be within approximately 5 years.",
             outcome %in% c("Inconsistent experiences and outcomes") ~ "The next full Area SEND inspection will be within approximately 3 years.",
             outcome %in% c("Widespread and/or systemic failings") ~ "A monitoring inspection will be carried out within approximately 18 months. The next full Area SEND inspection will be within approximately 3 years.",
-            TRUE ~ outcome)
+            TRUE ~ outcome),
+            number_of_areas_for_priority_action = replace_na(number_of_areas_for_priority_action, 0),  # set NA here to 0
+            inspection_start_date = as.Date(inspection_start_date , format = "%d/%m/%Y"),
+            publication_date = as.Date(publication_date , format = "%d/%m/%Y")
         ) |>
         select(local_area_partnership, ofsted_region, inspection_start_date, publication_date, outcome, outcome_sentence,
         priority_action_plan_required, number_of_areas_for_priority_action, next_inspection
         )
-
-    area_send_data$number_of_areas_for_priority_action[is.na(area_send_data$number_of_areas_for_priority_action)] <- 0 # set NA here to 0
-
-    # sort date formats
-    area_send_data$inspection_start_date <- as.Date(area_send_data$inspection_start_date , format = "%d/%m/%Y")
-    area_send_data$publication_date <- as.Date(area_send_data$publication_date , format = "%d/%m/%Y")
-
+        
     # get la name lookup data from staging database
     daisy_area_insights_staging <- dbConnect(
         odbc::odbc(),
