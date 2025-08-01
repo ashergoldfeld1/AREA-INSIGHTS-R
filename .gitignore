@@ -14,7 +14,9 @@ data/*
 report/*
 
 # Dont track the python env files
+.env
 python/dcs_web_scraping/env/
+python/dcs_web_scraping/.env
 
 #or pycache
 python/dcs_web_scraping/__pycache__/
