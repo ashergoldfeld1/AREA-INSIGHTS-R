@@ -607,10 +607,13 @@ area_send_db_data <-
     ) |>
         collect()
 
-area_send_download <- read_ods(data_path, sheet = 'All_ASEND_Jan_2023_to_Dec_2024', skip = 4, 
-        col_types = cols(
-                   `Inspection start date` = col_date(format = "%d/%m/%Y"),
-                   `Inspection publication date` = col_date(format = "%d/%m/%Y"))) |>
+area_send_download <- read_ods(
+    "data/Area_SEND_inspection_data_01_January_2023_to_31_December_2024.ods",
+    sheet = 'All_ASEND_Jan_2023_to_Dec_2024', skip = 4, 
+    col_types = cols(
+        `Inspection start date` = col_date(format = "%d/%m/%Y"),
+        `Inspection publication date` = col_date(format = "%d/%m/%Y")
+    )) |>
     prep_area_send_download()
 ```
 
