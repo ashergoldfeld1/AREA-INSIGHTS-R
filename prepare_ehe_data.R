@@ -29,7 +29,7 @@ ehe_data_total <- read_csv("data/ehe_census.csv") |>
     ),
     rate = as.numeric(ifelse(!grepl("^[0-9.]+$", rate), -999, rate)),
     rate = round_half_up(rate, 2),
-    number = as.numeric(number)
+    number = as.numeric(ifelse(!grepl("^[0-9.]+$", number), -999, number))
   ) |>
   filter(
     code_urn != "E13000002",
