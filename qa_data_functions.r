@@ -4,7 +4,8 @@ library(readr)
 library(tidyr)
 library(stringr)
 library(janitor)
-
+library(DBI)
+library(dbplyr)
 
 prep_area_populations_download <- function(msoa_population, la_population) {
     #' Extracts and filters the ONS population data
@@ -111,6 +112,72 @@ prep_area_populations_download <- function(msoa_population, la_population) {
         )
     )
     return(young_population)
+}
+
+
+prep_area_send_download <- function(area_send_data) {
+    #' Uploads the area send MI/OS 
+    #' Adds sentences for the outcomes and next inspection dates
+    #' Joins with la code look up table to get the la_code
+    #'
+    #' Args:
+    #'   area_send_data: (data.frame) the data from OS/MI file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, names, and inspection details
+    #' 
+    
+    area_send_data <- area_send_data |>
+    rename(local_area_partnership = "Local area partnership",
+        ofsted_region = "Ofsted region",
+        inspection_start_date = "Inspection start date",
+        publication_date = "Inspection publication date",
+        outcome =  "Inspection outcome",
+        priority_action_plan_required = "Priority action plan required?",
+        number_of_areas_for_priority_action = "Number of areas for priority action"
+        ) |>
+        mutate(
+            outcome_sentence = case_when(
+            outcome %in% c("Typically positive experiences and outcomes") ~ "The local area partnership's SEND arrangements typically lead to <b>positive experiences and outcomes for children and young people with SEND</b>. The local area partnership is taking action where improvements are needed.",
+            outcome %in% c("Inconsistent experiences and outcomes") ~ "The local area partnership's arrangements lead to <b>inconsistent experiences and outcomes for children and young people with SEND</b>. The local area partnership must work jointly to make improvements.",
+            outcome %in% c("Widespread and/or systemic failings") ~ "There are <b>widespread and/or systemic failings leading to significant concerns about the experiences and outcomes of children and young people with SEND</b>, which the local area partnership must address urgently. The local area partnership must prepare and submit a priority area SEND action plan addressing the areas for priority action that we identified.",
+            TRUE ~ outcome),
+            next_inspection = case_when(
+            outcome %in% c("Typically positive experiences and outcomes") ~ "The next full Area SEND inspection will be within approximately 5 years.",
+            outcome %in% c("Inconsistent experiences and outcomes") ~ "The next full Area SEND inspection will be within approximately 3 years.",
+            outcome %in% c("Widespread and/or systemic failings") ~ "A monitoring inspection will be carried out within approximately 18 months. The next full Area SEND inspection will be within approximately 3 years.",
+            TRUE ~ outcome),
+            number_of_areas_for_priority_action = replace_na(number_of_areas_for_priority_action, 0),  # set NA here to 0
+            inspection_start_date = as.Date(inspection_start_date , format = "%d/%m/%Y"),
+            publication_date = as.Date(publication_date , format = "%d/%m/%Y")
+        ) |>
+        select(local_area_partnership, ofsted_region, inspection_start_date, publication_date, outcome, outcome_sentence,
+        priority_action_plan_required, number_of_areas_for_priority_action, next_inspection
+        )
+        
+    # get la name lookup data from staging database
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+
+    lookup_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_common_la_names_ons_codes")
+        ) |>
+            collect()
+
+
+    # joined with la name lookup table
+    area_send_data_joined <- left_join(
+        area_send_data,
+        lookup_data,
+        by = c("local_area_partnership" = "la_name")
+    ) |>
+    rename(la_code = ons_code)
 }
 
 

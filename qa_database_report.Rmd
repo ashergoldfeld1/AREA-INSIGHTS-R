@@ -593,6 +593,68 @@ display_table_mismatches(area_populations_data_match)
 ```
 
 
+# Table `[_areasend]`
+
+Download most recent ods data file from [Area SEND statistics](https://www.gov.uk/government/collections/area-send-statistics).
+
+```{r}
+#| label: area_send_data
+
+area_send_db_data <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_areasend")
+    ) |>
+        collect()
+
+area_send_download <- read_ods(
+    "data/Area_SEND_inspection_data_01_January_2023_to_31_December_2024.ods",
+    sheet = 'All_ASEND_Jan_2023_to_Dec_2024', skip = 4, 
+    col_types = cols(
+        `Inspection start date` = col_date(format = "%d/%m/%Y"),
+        `Inspection publication date` = col_date(format = "%d/%m/%Y")
+    )) |>
+    prep_area_send_download()
+```
+
+```{r}
+#| label: area_send_checks
+
+number_area_send <- nrow(area_send_download)
+area_send_row_result <- check_row_numbers(area_send_db_data, number_area_send)
+
+area_send_blank_result <- check_no_nulls(area_send_db_data, "~all")
+
+area_send_data_match <- check_data_tables_match(area_send_db_data, area_send_download, "la_code")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(area_send_row_result)}
+#| label: print_area_sends_row_result
+#| include: TRUE
+
+cat(area_send_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(area_send_blank_result)}
+#| label: print_area_send_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(area_send_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(area_send_data_match)}
+#| label: print_area_send_data_matching
+#| include: TRUE
+
+display_table_mismatches(area_send_data_match)
+```
+
 
 # Table `[_fsm_percent]`
 
