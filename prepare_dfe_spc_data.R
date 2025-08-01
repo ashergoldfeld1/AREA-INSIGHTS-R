@@ -81,9 +81,6 @@ fsm_table <- dplyr::bind_rows(
 readr::write_excel_csv(fsm_table, file = "fsm_table.csv")
 
 # 7. Write the table to the database.
-# Must set up an ODBC connection to 'daisy' server.
-ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
 dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 
