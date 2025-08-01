@@ -1,19 +1,20 @@
 #' This code prepares a data file of population data for, LAs and GORs for upload to the Area Insights database.
 #' Prepares from the DfE publication on SEND and the EHC plan by age
+#' #' Update the publication date string on line 11
 #' Outputs:
 #'   - table by phase
 #'   - table by age group
-#'   - table of EHC plans (only EY ages)
+
+
+# Update this when theres a new publication
+# needs to be in the format %d %B %Y aka DD month in words then YYYY
+publication_date_str <- '12 June 2025'
 
 
 # 1. Load the required libraries.
 library(readr)
-library(dplyr)
-library(stringr)
-library(janitor)
 library(odbc)
 library(dbplyr)
-library(tidyr)
 
 
 # import functions 
@@ -71,3 +72,38 @@ write_csv(sen_ey_data, file = "output/sen_agegroup_percent.csv")
 
 # Write the table directly to the database
 dbWriteTable(ai_staging_db, "_sen_agegroup_percent", sen_ey_data, overwrite = TRUE)
+
+
+
+# get data sources from staging database
+data_sources <-
+    tbl(
+        ai_staging_db,
+        in_schema(sql("dbo"), "_data_sources")
+    ) |>
+        collect() |>
+    mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
+
+
+# Update data sources table
+# if the record already exists then update the update date and publication date (line 21)
+# otherwise create the record
+if (any(data_sources$publication_identifier == 'send')) {
+  data_sources$update_date[data_sources$publication_identifier == 'send'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
+  data_sources$publication_date[data_sources$publication_identifier == 'send'] <- as.Date(publication_date_str, format = "%d %B %Y")
+} else {
+  new_row <- data.frame(
+    publication_identifier = "send", 
+    publication_name = "Special educational needs in England",
+    publisher = "Department for Education, Explore education statistics", 
+    publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/",
+    publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
+    update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
+    description_of_publication = "Numbers and percentages of pupils receiving special educational needs (SEN) support from their school and with education, health and care plans. Categorised by age and school phase.",
+    geographies = "National, regional, local authority"
+    )
+  data_sources <- data_sources |> 
+    add_row(new_row)
+}
+# write to data sources table
+dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)

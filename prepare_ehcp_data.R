@@ -76,7 +76,7 @@ if (any(data_sources$publication_identifier == 'ehcp_agegroup')) {
     publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
     update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
     description_of_publication = "Number of children with an education, health and care plan. Total values categorised by pupil age.",
-    geographies = "National, regional, Local authority"
+    geographies = "National, regional, local authority"
     )
   data_sources <- data_sources |> 
     add_row(new_row)
