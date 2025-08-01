@@ -20,7 +20,6 @@ Sys.setenv(https_proxy = "http://proxy:8080")
 source("qa_data_functions.R")
 source("env_variables.R")
 
-print(teams_webhook_url)
 
 # url for the publication
 base_url <- "https://explore-education-statistics.service.gov.uk/"
