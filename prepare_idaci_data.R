@@ -124,31 +124,14 @@ idaci_la_data <-
     `IDACI - Proportion  of LSOAs in most deprived 10% nationally`
   )
 
-# 8. Break LA data out to current boundaries
-
-cumberland <- idaci_la_data |>
-  dplyr::filter(code_urn == "E10000006")|>
-  dplyr::mutate(
-    code_urn = "E06000063",
+# 8. Add missing LAs as NA
+missing_las <- data.frame(
+  code_urn=c("E06000063","E06000064","E06000061","E06000062"), 
+  idaci_score=NA, 
+  `IDACI - Proportion  of LSOAs in most deprived 10% nationally`=NA, 
+  check.names=FALSE
   )
 
-westmorland_and_furness <- idaci_la_data |>
-  dplyr::filter(code_urn == "E10000006")|>
-  dplyr::mutate(
-    code_urn = "E06000064",
-  )
-
-north_northamptonshire <- idaci_la_data |>
-  dplyr::filter(code_urn == "E10000021") |>
-  dplyr::mutate(
-    code_urn = "E06000061",
-  )
-
-west_northamptonshire <- idaci_la_data |>
-  dplyr::filter(code_urn == "E10000021") |>
-  dplyr::mutate(
-    code_urn = "E06000062",
-  )
 
 # Rename columns to match those in the table already.
 df_to_write <-
@@ -161,11 +144,11 @@ df_to_write <-
 idaci_score <-
   dplyr::bind_rows(
     idaci_la_data,
-    west_northamptonshire,
-    north_northamptonshire,
-    westmorland_and_furness,
-    cumberland,
+    missing_las,
     df_to_write
+  ) |>
+  rename(
+    idaci_low_proportion = `IDACI - Proportion  of LSOAs in most deprived 10% nationally`
   )
 
 # Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_idaci_score], or go to step 8.
