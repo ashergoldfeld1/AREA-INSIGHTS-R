@@ -2099,3 +2099,54 @@ display_check_no_nulls_result(exc_sus_blank_result)
 display_table_mismatches(exc_sus_data_match)
 ```
 
+
+# Table `[_common_la_names_ons_codes]`
+
+```{r}
+#| label: load_la_names_data
+la_names_data <- tbl(
+  daisy_area_insights_staging,
+  in_schema(sql("dbo"), "_common_la_names_ons_codes")
+) |>
+  collect()
+
+la_names_download <- read_csv("data/Common LA names and ons codes.csv")
+```
+
+```{r}
+#| label: la_names_data
+
+number_la_names_data <- nrow(la_names_download)
+la_names_data_row_result <- check_row_numbers(la_names_data, number_la_names_data)
+
+la_names_data_blank_result <- check_no_nulls(la_names_data, "~all")
+
+la_names_data_data_match <- check_data_tables_match(la_names_data, la_names_download, c("la_name","ons_code"))
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(la_names_data_row_result)}
+#| label: print_la_names_data_row_result
+#| include: TRUE
+
+cat(la_names_data_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(la_names_data_blank_result)}
+#| label: print_la_names_data_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(la_names_data_blank_result)
+```
+
+3. Does the data match between the tables?
+
+```{r class.output=chunk_pass(la_names_data_data_match)}
+#| label: print_la_names_data_data_match
+#| include: TRUE
+
+display_table_mismatches(la_names_data_data_match)
+```
