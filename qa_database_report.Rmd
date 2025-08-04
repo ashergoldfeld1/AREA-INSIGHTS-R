@@ -478,12 +478,12 @@ schools_inspection_db <- tbl(
     collect()
 
 
-schools_datamart_db <- tbl(
-    clu7_datamart_schools,
-    in_schema(sql("wme"), "vw_SFS_Daily_SON_Latest")) |>
-    collect() |>
+schools_datamart_db <-
+    tbl(
+        clu7_datamart_schools,
+        in_schema(sql("wme"), "vw_SFS_Daily_SON_Latest")
+    ) |>
         prep_schools_inspections_outcomes()
-
 ```
 
 ```{r}

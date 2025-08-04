@@ -484,15 +484,6 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
 
 prep_schools_inspections_outcomes <- function(schools_inspections_data) {
     schools_inspections_data <- schools_inspections_data |> 
-    mutate(
-        framework = case_when(
-                `Inspection start date` >= '2024-09-01' ~ 'EIF_2024',
-                `Inspection start date` >= '2019-09-01' & `Inspection start date` < '2024-09-01' ~ 'EIF',
-                `Inspection start date` >= '2015-09-01' & `Inspection start date` < '2019-09-01' ~ 'CIF',
-                `Inspection start date` >= '2012-09-01' & `Inspection start date` < '2015-09-01' ~ 'Pre-CIF_1215',
-                `Inspection start date` < '2012-09-01' ~ 'Pre-CIF_pre12',
-                TRUE ~ 'Unknown')
-    ) |>
     filter(
         !is.na(`Publication date`)
     ) |>
@@ -501,6 +492,7 @@ prep_schools_inspections_outcomes <- function(schools_inspections_data) {
         event_type_grouping = `Event type grouping`,
         urn_at_inspection = `URN at Inspection`,
         inspection_type = `Inspection type`,
+        inspection_start_date = `Inspection start date`,
         inspection_end_date = `Inspection end date`,
         overall_effectiveness = `Overall effectiveness`,
         sixth_form_provision = `Sixth form provision (where applicable)`,
@@ -517,8 +509,18 @@ prep_schools_inspections_outcomes <- function(schools_inspections_data) {
         date_of_latest_ungraded_inspection = `Date of latest ungraded inspection`,
         ungraded_inspection_overall_outcome = `Ungraded inspection overall outcome`,
         ungraded_inspection_urn_at_inspection = `Ungraded inspection URN at Inspection`,
-        framework
     ) |>
+    collect() |>
+    mutate(
+        framework = case_when(
+                inspection_start_date >= '2024-09-01' ~ 'EIF_2024',
+                inspection_start_date >= '2019-09-01' & inspection_start_date < '2024-09-01' ~ 'EIF',
+                inspection_start_date >= '2015-09-01' & inspection_start_date < '2019-09-01' ~ 'CIF',
+                inspection_start_date >= '2012-09-01' & inspection_start_date < '2015-09-01' ~ 'Pre-CIF_1215',
+                inspection_start_date < '2012-09-01' ~ 'Pre-CIF_pre12',
+                TRUE ~ 'Unknown')
+    ) |>
+    select(-inspection_start_date) |>
     mutate(
         multi_academy_trust_uid = if_else(is.na(multi_academy_trust_uid), "0", multi_academy_trust_uid),
         overall_effectiveness = case_when(
