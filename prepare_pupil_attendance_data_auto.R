@@ -2,7 +2,7 @@
 #' Web scrapes to get the most up to date data files urls
 #' Urls for retrieving data from the dfe data catalogue https://explore-education-statistics.service.gov.uk/data-catalogue?themeId=ee1855ca-d1e1-4f04-a795-cbd61d326a1f&publicationId=9676af6b-d563-41f4-d071-08da8f468680&releaseVersionId=d1066982-3729-437f-b80b-08ddafe56cb4
 #' 
-#' lines 20-25 might need changing when the publication name changes (term identifier and dates)
+#' lines 28-31 might need changing when the publication name changes (term identifier and dates)
 #' 
 
 
@@ -10,7 +10,7 @@ library(rvest)
 library(odbc)
 library(dbplyr)
 library(glue)
-library(httr)
+library(httr2)
 library(jsonlite)
 
 # set proxies
@@ -43,6 +43,12 @@ published_date <- web_scrape_publication_date(page)
 
 current_time=as.POSIXct(Sys.time(), tz = "Europe/London")
 
+# setting up dataframe
+data_log <- data.frame(data_name = character(),
+        date = as.Date(character()),
+        outcome = character()
+        )
+
 
 # Extract the data catalogue link
 data_catalogue_page <- web_scrap_new_page(page, base_url, "Data catalogue")
@@ -58,48 +64,23 @@ weekly_download_url <- web_scrap_download_url(data_weekly_page)
 # Checks to see if the url exists - 
 # if it doesn't logs a message
 # if it does Read and prep the weekly data.
-if (!is.null(weekly_download_url) && length(weekly_download_url) > 0 && !is.na(weekly_download_url)) {
-    pupil_attendance <- read_csv(weekly_download_url) |>
-        prep_attendance_weekly("Weekly")
+weekly_result <- web_scrape_check_successful_download(weekly_download_url, "weekly_data", data_log)
 
-    # Write the data to a CSV file. These can be uploaded to the database into staging table, or checked for QA
-    write_csv(pupil_attendance, file = "output/pupil_attendance.csv")
+weekly_data <- weekly_result$data
+data_log <- weekly_result$data_log
+weekly_outcome <- weekly_result$outcome
 
-    dbWriteTable(ai_staging_db, "_pupil_attendance", pupil_attendance, overwrite = TRUE)
+if (weekly_outcome == "S") {
+  pupil_attendance <- weekly_data |>
+          prep_attendance_weekly("Weekly")
 
-    data_log <- data.frame (
-        data_name = c("weekly_data"),
-        date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-        outcome = "Successfully processed")
+  # Write the data to a CSV file. These can be uploaded to the database into staging table, or checked for QA
+  write_csv(pupil_attendance, file = "output/pupil_attendance.csv")
 
-    weekly_outcome <- "S"
+  dbWriteTable(ai_staging_db, "_pupil_attendance", pupil_attendance, overwrite = TRUE)
 } else {
-    data_log <- data.frame (
-        data_name = c("weekly_data"),
-        date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-        outcome = "Failed to retrieve url")
-    
     # Send an error message to Area Insights team channel
-    message <- list(
-      text = "Test",
-      attachments = list(
-        list(
-        contentType = "application/vnd.microsoft.card.adaptive",
-        content = list(
-          `$schema` = "http://adaptivecards.io/schemas/adaptive-card.json",
-          type = "AdaptiveCard",
-          version = "1.0",
-          body = list(
-            list(type = "TextBlock", text = glue("The weekly attendance data upload failed ({current_time})"))
-          )))))
-
-    # Send the POST request
-    response <- POST(
-      url = teams_webhook_url,
-      body = toJSON(message, auto_unbox = TRUE),
-      encode = "json",
-      content_type_json()
-    )
+    send_webhook(teams_webhook_url, glue("The weekly attendance data upload failed ({current_time})"))
 }
 
 
@@ -112,28 +93,16 @@ data_fsm_page <- web_scrap_new_page(data_catalogue_page, base_url, fsm_file_name
 # read the weekly data page
 fsm_download_url <- web_scrap_download_url(data_fsm_page)
 
-write_csv(data.frame(fsm_download_url), file = "output/fsm_download_url.csv")
-
 
 # Checks to see if the url exists - 
 # if it doesn't logs a message
 # if it does download fsm data
-if (!is.null(fsm_download_url) && length(fsm_download_url) > 0 && !is.na(fsm_download_url))  {
-    fsm_data <- read_csv(fsm_download_url)
-    new_row <- data.frame (
-        data_name = c("fsm_data"),
-        date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-        outcome = "Successfully downloaded")
-    data_log <- rbind(data_log, new_row)
-    fsm_outcome <- 'S'
-} else {
-    new_row <- data.frame (
-        data_name = c("fsm_data"),
-        date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-        outcome = "Failed to retrieve url")
-    data_log <- rbind(data_log, new_row)
-    fsm_outcome <- 'F'
-}
+fsm_result <- web_scrape_check_successful_download(fsm_download_url, "fsm_data", data_log)
+
+fsm_data <- fsm_result$data
+data_log <- fsm_result$data_log
+fsm_outcome <- fsm_result$outcome
+
 
 # Extract the send termly link
 data_send_page <- web_scrap_new_page(data_catalogue_page, base_url, send_file_name)
@@ -141,27 +110,14 @@ data_send_page <- web_scrap_new_page(data_catalogue_page, base_url, send_file_na
 # read the send data page
 send_download_url <- web_scrap_download_url(data_send_page)
 
-write_csv(data.frame(send_download_url), file = "output/send_download_url.csv")
-
 # Checks to see if the url exists - 
 # if it doesn't logs a message
-# if it does download fsm data
-if (!is.null(send_download_url) && length(send_download_url) > 0 && !is.na(send_download_url))  {
-    sen_data <- read_csv(send_download_url)
-    new_row <- data.frame (
-        data_name = c("send_data"),
-        date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-        outcome = "Successfully downloaded")
-    data_log <- rbind(data_log, new_row)
-    send_outcome <- 'S'
-} else {
-    new_row <- data.frame (
-        data_name = c("send_data"),
-        date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-        outcome = "Failed to retrieve url")
-    data_log <- rbind(data_log, new_row)
-    send_outcome <- 'F'
-}
+# if it does download send data
+send_result <- web_scrape_check_successful_download(send_download_url, "send_data", data_log)
+
+send_data <- send_result$data
+data_log <- send_result$data_log
+send_outcome <- send_result$outcome
 
 
 if (fsm_outcome == 'S' & send_outcome == 'S') {
@@ -174,7 +130,7 @@ if (fsm_outcome == 'S' & send_outcome == 'S') {
     )
   new_row <- data.frame (
     data_name = c("fsm_send_data"),
-    date = as.POSIXct(Sys.time(), tz = "Europe/London"),
+    date = current_time,
     outcome = "Successfully processed")
   data_log <- rbind(data_log, new_row)
 
@@ -187,31 +143,12 @@ if (fsm_outcome == 'S' & send_outcome == 'S') {
 } else {
   new_row <- data.frame (
     data_name = c("fsm_send_data"),
-    date = as.POSIXct(Sys.time(), tz = "Europe/London"),
+    date = current_time,
     outcome = "Failed to process")
   data_log <- rbind(data_log, new_row)
 
   # Send an error message to Area Insights team channel
-  message <- list(
-    text = "Test",
-    attachments = list(
-      list(
-      contentType = "application/vnd.microsoft.card.adaptive",
-      content = list(
-        `$schema` = "http://adaptivecards.io/schemas/adaptive-card.json",
-        type = "AdaptiveCard",
-        version = "1.0",
-        body = list(
-          list(type = "TextBlock", text = glue("The FSM/SEN attendance data upload failed ({current_time})"))
-        )))))
-
-  # Send the POST request
-  response <- POST(
-    url = teams_webhook_url,
-    body = toJSON(message, auto_unbox = TRUE),
-    encode = "json",
-    content_type_json()
-  )
+  send_webhook(teams_webhook_url, glue("The FSM/SEN attendance data upload failed ({current_time})"))
 }
 
 
@@ -219,36 +156,16 @@ if (fsm_outcome == 'S' & send_outcome == 'S') {
 dbWriteTable(ai_staging_db, "_attendance_logs", data_log, append = TRUE)
 
 
+# update the data sources page if all the processing was successful
 if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
-  #### DATA SOURCES #####
-  # get data sources table from staging database
-  data_sources <-
-      tbl(
-          ai_staging_db,
-          in_schema(sql("dbo"), "_data_sources")
-      ) |>
-          collect() |>
-      mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
+  publication_identifier = "pupil_attendance" 
+  publication_name = "Pupil attendance in schools"
+  publisher = "Department for Education, Explore education statistics"
+  publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools"
+  publication_date = published_date
+  update_date = current_time
+  description_of_publication = "Attendance rates of 5 to 15 year old (i.e. compulsory school age) pupils in state-funded primary, secondary and special schools in England."
+  geographies = "National, regional, Local authority"
 
-
-  # Update data sources table
-  # if the record already exists then update the update date and publication date (line 21)
-  # otherwise create the record
-  if (any(data_sources$publication_identifier == 'pupil_attendance')){
-    data_sources$update_date[data_sources$publication_identifier == 'pupil_attendance'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
-    data_sources$publication_date[data_sources$publication_identifier == 'pupil_attendance'] <- published_date
-  } else {
-    new_row <- data.frame(publication_identifier = "pupil_attendance", publication_name = "Pupil attendance in schools",
-      publisher = "Department for Education, Explore education statistics", publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools",
-      publication_date = published_date,
-      update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-      description_of_publication = "Attendance rates of 5 to 15 year old (i.e. compulsory school age) pupils in state-funded primary, secondary and special schools in England.",
-      geographies = "National, regional, Local authority"
-      )
-    data_sources <- data_sources |> 
-      add_row(new_row)
-  }
-
-  # write to data sources table
-  dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
+  data_sources_update(publication_identifier, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
 }
