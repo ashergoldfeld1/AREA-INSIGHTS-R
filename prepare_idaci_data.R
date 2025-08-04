@@ -12,8 +12,6 @@ library(dbplyr)
 
 source("qa_data_functions.r")
 
-base::source("./qa_data_functions.r")
-
 n_lsoa <- 33755
 n_msoa <- 6856
 
@@ -27,6 +25,12 @@ idaci_la_data <-
   read_excel(
     "./data/File_11_-_IoD2019_Local_Authority_District_Summaries__upper-tier__.xlsx",
     sheet = "IDACI"
+  ) 
+
+
+idaci_score <- prep_idaci_score_download(iod_scores,lsoa_lookup,lsoa_msoa_lookup,population,idaci_la_data)
+
+
   ) 
 
 
