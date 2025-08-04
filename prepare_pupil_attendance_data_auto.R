@@ -41,7 +41,7 @@ page <- read_html(paste0(base_url, publication_link))
 # get the published date 
 published_date <- web_scrape_publication_date(page)
 
-current_time=as.POSIXct(Sys.time(), tz = "Europe/London")
+current_time <- as.POSIXct(Sys.time(), tz = "Europe/London")
 
 # setting up dataframe
 data_log <- data.frame(data_name = character(),
@@ -112,7 +112,6 @@ send_download_url <- web_scrap_download_url(data_send_page)
 
 # Checks to see if the url exists - 
 # if it doesn't logs a message
-# if it does download send data
 send_result <- web_scrape_check_successful_download(send_download_url, "send_data", data_log)
 
 send_data <- send_result$data
