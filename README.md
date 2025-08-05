@@ -67,7 +67,7 @@ Our full method implemented in R is:
 5. Join the combined IDACI 2021 + lookup data from step 4 to the Census 2021 LSOA and MSOA populations data.
 6. Calculate the population-weighted average IDACI score in the 2021 MSOAs using the 2021 LSOA IDACI scores and Census 2021 population data.
 7. Write the MSOA code and IDACI score columns to a CSV file.
-8. Write the MSOA code and IDACI score columns to the database table [area_insights].[dbo].[_idaci_score], overwriting the previous data.
+8. Write the MSOA code and IDACI score columns to the database table [area_insights_staging].[dbo].[_idaci_score], overwriting the previous data.
 
 ## Data sources
 
@@ -95,7 +95,7 @@ This repo uses _renv_ to manage the package versions. It has been tested on R 4.
 4. Change the file names in `prepare_idaci_data.R` as required for new data sources.
 5. Run the code, line by line, to produce the data.
 
-This script will produce a CSV file that can be used to upload manually and for QA. It can also upload the data directly to the database table `[area_insights].[dbo].[_idaci_score]`, ready to be used in the stored procedures.
+This script will produce a CSV file that can be used to upload manually and for QA. It can also upload the data directly to the database table `[area_insights_staging].[dbo].[_idaci_score]`, ready to be used in the stored procedures.
 
 ## Error checking and quality assurance
 
@@ -249,7 +249,7 @@ Then place the XLSX file in the `data/` directory.
 3. Download the relevant health index data file and place into the `data` directory (see above).
 4. Run the script. This will output a file `output/health_index.csv`.
 
-By default, the script will upload and insert the data into a staging table `[daisql1hq].[area_insights].[dbo].[_health_index]`. Alternatively, the output CSV can be uploaded or used for quality assurance.
+By default, the script will upload and insert the data into a staging table `[daisql1hq].[area_insights_staging].[dbo].[_health_index]`. Alternatively, the output CSV can be uploaded or used for quality assurance.
 
 # `prepare_population_data.R`: preparing population data for multiple geographies.
 
@@ -286,7 +286,7 @@ Alternatively use the [NOMIS API](https://www.nomisweb.co.uk/api/v01/dataset/NM_
 5. The `skip` and `n_max` arguments in lines 16 and 17 may also need to be adjusted. Checnge these so that the file head and tail notes aren't read in.
 6. Run through the script. This will output a file `output/young_population.csv`.
 
-By default, the script will upload and insert the data to a staging table, `[daisql1hq].[area_insights].[dbo].[_area_populations]`. Alternatively, the output CSV file can be uploaded or used for quality assurance.
+By default, the script will upload and insert the data to a staging table, `[daisql1hq].[area_insights_staging].[dbo].[_area_populations]`. Alternatively, the output CSV file can be uploaded or used for quality assurance.
 
 
 # `prepare_la_codes.R`: preparing local authority code lookup
