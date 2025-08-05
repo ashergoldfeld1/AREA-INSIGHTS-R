@@ -283,6 +283,15 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
         `IDACI - Proportion  of LSOAs in most deprived 10% nationally`
     )
 
+    average_la <- mean(idaci_la_data$idaci_score)
+
+    national_data <- data.frame(
+        code_urn=c("E92000001"), 
+        idaci_score=average_la, 
+        `IDACI - Proportion  of LSOAs in most deprived 10% nationally`=-999, 
+        check.names=FALSE
+        )
+
     # 8. Add missing LAs as -999 and idaci_low_proportion as NA
     missing_las <- data.frame(
         code_urn=c("E06000063","E06000064","E06000061","E06000062"), 
@@ -303,6 +312,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
         dplyr::bind_rows(
             idaci_la_data,
             missing_las,
+            national_data,
             df_to_write
         ) |>
         rename(
