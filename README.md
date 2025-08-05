@@ -67,7 +67,7 @@ Our full method implemented in R is:
 5. Join the combined IDACI 2021 + lookup data from step 4 to the Census 2021 LSOA and MSOA populations data.
 6. Calculate the population-weighted average IDACI score in the 2021 MSOAs using the 2021 LSOA IDACI scores and Census 2021 population data.
 7. Write the MSOA code and IDACI score columns to a CSV file.
-8. Write the MSOA code and IDACI score columns to the database table [area_insights].[dbo].[_idaci_msoa_score], overwriting the previous data.
+8. Write the MSOA code and IDACI score columns to the database table [area_insights].[dbo].[_idaci_score], overwriting the previous data.
 
 ## Data sources
 
@@ -95,7 +95,7 @@ This repo uses _renv_ to manage the package versions. It has been tested on R 4.
 4. Change the file names in `prepare_idaci_data.R` as required for new data sources.
 5. Run the code, line by line, to produce the data.
 
-This script will produce a CSV file that can be used to upload manually and for QA. It can also upload the data directly to the database table `[area_insights].[dbo].[_idaci_msoa_score]`, ready to be used in the stored procedures.
+This script will produce a CSV file that can be used to upload manually and for QA. It can also upload the data directly to the database table `[area_insights].[dbo].[_idaci_score]`, ready to be used in the stored procedures.
 
 ## Error checking and quality assurance
 
