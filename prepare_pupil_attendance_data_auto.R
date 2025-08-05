@@ -124,7 +124,7 @@ if (fsm_outcome == 'S' & send_outcome == 'S') {
   fsm_sen_attendance <-
     prep_fsm_sen_attendance(
       fsm_data,
-      sen_data,
+      send_data,
       term_identifier
     )
   new_row <- data.frame (
