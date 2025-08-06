@@ -158,6 +158,7 @@ dbWriteTable(ai_staging_db, "_attendance_logs", data_log, append = TRUE)
 # update the data sources page if all the processing was successful
 if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
   publication_identifier = "pupil_attendance" 
+  card_title = "Pupil attendance"
   publication_name = "Pupil attendance in schools"
   publisher = "Department for Education, Explore education statistics"
   publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools"
@@ -166,5 +167,5 @@ if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
   description_of_publication = "Attendance rates of 5 to 15 year old (i.e. compulsory school age) pupils in state-funded primary, secondary and special schools in England."
   geographies = "National, regional, Local authority"
 
-  data_sources_update(publication_identifier, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+  data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
 }

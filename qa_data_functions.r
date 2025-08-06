@@ -2164,7 +2164,7 @@ send_webhook <- function(teams_webhook_url, error_message) {
 }
 
 
-data_sources_update <- function(publication_identifier, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies) {
+data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies) {
     # get data sources table from staging database
     data_sources <-
         tbl(
@@ -2184,6 +2184,7 @@ data_sources_update <- function(publication_identifier, publication_name, publis
     } else {
         new_row <- data.frame(
         publication_identifier = publication_identifier, 
+        card_title = card_title,
         publication_name = publication_name,
         publisher = publisher, 
         publication_url = publication_url,

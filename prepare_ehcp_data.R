@@ -61,25 +61,14 @@ data_sources <-
 
 
 # Update data sources table
-# if the record already exists then update the update date and publication date (line 21)
-# otherwise create the record
-if (any(data_sources$publication_identifier == 'ehcp_agegroup')) {
-  data_sources$update_date[data_sources$publication_identifier == 'ehcp_agegroup'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
-  data_sources$publication_date[data_sources$publication_identifier == 'ehcp_agegroup'] <- as.Date(publication_date_str, format = "%d %B %Y")
-} else {
-  new_row <- data.frame(
+publication_identifier = "ehcp_agegroup"
+card_title = "Education, health and care plans"
+publication_name = "Education, health and care plans"
+publisher = "Department for Education, Explore education statistics"
+publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/education-health-and-care-plans/"
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication = "Number of children with an education, health and care plan. Total values categorised by pupil age."
+geographies = "National, regional, local authority"
 
-    publication_identifier = "ehcp_agegroup", 
-    publication_name = "Education, health and care plans",
-    publisher = "Department for Education, Explore education statistics", 
-    publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/education-health-and-care-plans/",
-    publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
-    update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-    description_of_publication = "Number of children with an education, health and care plan. Total values categorised by pupil age.",
-    geographies = "National, regional, local authority"
-    )
-  data_sources <- data_sources |> 
-    add_row(new_row)
-}
-# write to data sources table
-dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
