@@ -2199,3 +2199,34 @@ data_sources_update <- function(publication_identifier, publication_name, publis
     # write to data sources table
     dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
 }
+
+prep_jtai_data <- function(jtai_datamart_db) {
+  jtai_datamart_db |>
+    filter(
+      !is.na(published_date),
+      is.na(withdrawn_date),
+      is.na(flag_do_not_publish),
+      service_type == 'Joint Targeted Area Inspection' 
+    ) |>
+    select(
+      URN, 
+      address_local_authority, 
+      event_number, 
+      event_type,
+      event_start_date, 
+      published_date,
+      `Visit Theme`
+    ) |>
+    collect() |>
+    mutate(
+      inspection_type = "JTAI",
+      visit_theme = if_else(
+        is.na(`Visit Theme`) | `Visit Theme` == "", "No theme", `Visit Theme`
+      )
+    ) |>
+    rename(
+      urn = URN,
+      local_authority = address_local_authority
+    ) |>
+    select(-`Visit Theme`)
+}
