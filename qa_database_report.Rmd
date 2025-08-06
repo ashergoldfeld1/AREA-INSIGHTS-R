@@ -83,6 +83,13 @@ clu7_early_years <- dbConnect(
     database = "DATAMART_EARLY_YEARS",
     driver = "ODBC Driver 17 for SQL Server"
 )
+
+clu7_social_care <- dbConnect(
+    odbc::odbc(),
+    "clu7",
+    database = "DATAMART_SOCIAL_CARE",
+    driver = "ODBC Driver 17 for SQL Server"
+)
 ```
 
 <!-- Assumptions: change these values. -->
@@ -522,6 +529,66 @@ display_check_no_nulls_result(health_index_blank_result)
 #| include: TRUE
 
 display_table_mismatches(health_index_data_match)
+```
+
+
+# Table `[_ilacs]`
+
+```{r}
+#| label: ilacs_data
+
+ilacs_db <- tbl(
+    daisy_area_insights_staging,
+    in_schema(sql("dbo"), "_ilacs")
+) |>
+    collect()
+
+
+ilacs_prep <- 
+    tbl(
+        clu7_social_care,
+        in_schema(sql("wme"), "vw_SC_LA_all_inspections_snapshot_Daily")
+    ) |>
+    prep_ilacs_outcomes()
+```
+
+```{r}
+#| label: ilacs_checks
+
+number_ilacs <- nrow(ilacs_prep)
+ilacs_row_result <- check_row_numbers(ilacs_db, number_ilacs)
+
+ilacs_blank_result <- check_no_nulls(ilacs_db, c("urn", "inspection_type", "local_authority", "event_number", 
+"event_start_date", "published_date", "overall_effectiveness", "leadership", "safeguarding", "children_in_care", "care_leavers","la_code"))
+
+ilacs_data_match <- check_data_tables_match(ilacs_db, ilacs_prep, "la_code")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(ilacs_row_result)}
+#| label: print_ilacs_row_result
+#| include: TRUE
+
+cat(ilacs_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(ilacs_blank_result)}
+#| label: print_ilacs_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(ilacs_blank_result)
+```
+
+3. Does the data match between tables?
+
+```{r class.output=chunk_pass(ilacs_data_match)}
+#| label: print_ilacs_data_matching
+#| include: TRUE
+
+display_table_mismatches(ilacs_data_match)
 ```
 
 
