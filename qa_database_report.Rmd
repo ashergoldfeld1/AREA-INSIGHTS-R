@@ -90,6 +90,13 @@ clu7_social_care <- dbConnect(
     database = "DATAMART_SOCIAL_CARE",
     driver = "ODBC Driver 17 for SQL Server"
 )
+
+clu7_social_care <- dbConnect(
+    odbc::odbc(),
+    "clu7",
+    database = "DATAMART_SOCIAL_CARE",
+    driver = "ODBC Driver 17 for SQL Server"
+)
 ```
 
 <!-- Assumptions: change these values. -->
