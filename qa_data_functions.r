@@ -2201,19 +2201,31 @@ data_sources_update <- function(publication_identifier, publication_name, publis
 }
 
 prep_jtai_data <- function(jtai_datamart_db) {
+  daisy_area_insights_staging <- dbConnect(
+    odbc::odbc(),
+    "daisy",
+    database = "area_insights_staging",
+    driver = "ODBC Driver 17 for SQL Server"
+  )
+  
+  lookup_data <- tbl(
+    daisy_area_insights_staging,
+    in_schema(sql("dbo"), "_common_la_names_ons_codes")
+  ) |> collect()
+  
   jtai_datamart_db |>
     filter(
       !is.na(published_date),
       is.na(withdrawn_date),
       is.na(flag_do_not_publish),
-      service_type == 'Joint Targeted Area Inspection' 
+      service_type == 'Joint Targeted Area Inspection'
     ) |>
     select(
-      URN, 
-      address_local_authority, 
-      event_number, 
+      URN,
+      address_local_authority,
+      event_number,
       event_type,
-      event_start_date, 
+      event_start_date,
       published_date,
       `Visit Theme`
     ) |>
@@ -2228,5 +2240,11 @@ prep_jtai_data <- function(jtai_datamart_db) {
       urn = URN,
       local_authority = address_local_authority
     ) |>
+    # Join with lookup table on local_authority to get la_code (ons_code)
+    left_join(
+      lookup_data,
+      by = c("local_authority" = "la_name")
+    ) |>
+    rename(la_code = ons_code) |>
     select(-`Visit Theme`)
 }
