@@ -1959,7 +1959,8 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
 
 web_scrap_new_page <- function(page, base_url, file_name) {
 #' Scrapes the DfE explore statistics page to get the new pages
-#' Unlikely to work for anything other than a DfE site
+#' If it doesnt find a data source it will try the second page
+#' Not sure if this would work for anything other than a DfE site
 #' 
 #' Inputs:
 #'     The publication page parsed using read_html()
@@ -1969,13 +1970,42 @@ web_scrap_new_page <- function(page, base_url, file_name) {
 #' Outputs:
 #'     The new parsed page
 #' 
-  page_url <- page |>
-    html_nodes("a") |>
-    html_elements(xpath = glue('//a[text()="{file_name}"]')) |>
-    html_attr("href")
+
+  # if the file is data catalogue it searches link text otherwise the span text
+  if (file_name == 'Data catalogue') {
+    page_url <- page |>
+        html_nodes("a") |>
+        html_elements(xpath = glue('//a[text()="{file_name}"]')) |>
+        html_attr("href")
+  } else {
+    page_url <- page |>
+        html_elements(xpath = glue('//a[span[text()="{file_name}"]]')) |>
+        html_attr("href")
+  }
+
+# try the second page of results if it isn't found on the first
+  if (length(page_url) == 0) {
+    print('Trying second page')
+    second_page_url <- page |>
+        html_nodes("a") |>
+        html_elements(xpath = '//a[@aria-label="Page 2"]') |>
+        html_attr("href")
+        
+    # Convert to full URL
+    second_page_url <- paste0(base_url, second_page_url)
+    # read the new page
+    second_page <- read_html(second_page_url)
+
+    # try searching the second page
+    page_url <- second_page |>
+        html_elements(xpath = glue('//a[span[text()="{file_name}"]]')) |>
+        html_attr("href")
+
+  }
+
   # Convert to full URL
   new_page_url <- paste0(base_url, page_url)
-  # read the data catalogue page
+  # read the new page
   new_page <- read_html(new_page_url)
 }
 
