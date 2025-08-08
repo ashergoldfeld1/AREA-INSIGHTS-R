@@ -129,6 +129,6 @@ publication_url="https://explore-education-statistics.service.gov.uk/find-statis
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication="Number and percentage of eligible children registered for government-funded early years provision by age." 
-geographies="National,regional,local authority" 
+geographies="National, regional, local authority" 
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

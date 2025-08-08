@@ -6,7 +6,7 @@
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '5 March 2025'
+publication_date_str <- '05 March 2025'
 
 # Load the required libraries.
 library(readr)
@@ -96,7 +96,7 @@ ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(ai_db, "_ey_oral_health", oral_data, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="oral-health" 
+publication_identifier="oral_health" 
 card_title = "Oral health"
 publication_name="Oral health" 
 publisher="Office for Health Improvement and Disparities" 
@@ -106,4 +106,4 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication="Outcomes from the National Dental Epidemiology Programme oral health survey of 5 year old schoolchildren in England. The data was collected during the 2023 to 2024 school year. This data is the source for the dental indicator (percentage of 5 year olds with visually obvious dentinal decay). In total, 130 out of 153 upper tier local authorities commissioned the survey." 
 geographies="National, regional, local authority (upper tier- and lower tier-), integrated care board" 
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
