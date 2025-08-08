@@ -8,7 +8,10 @@
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str <- '05 November 2025'
+<<<<<<< HEAD
 
+=======
+>>>>>>> c5986e8 (Some fixes and adding update rows for the other fields)
 
 # Load the required libraries.
 library(readr)
