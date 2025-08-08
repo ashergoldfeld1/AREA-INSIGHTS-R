@@ -1,5 +1,9 @@
 #' This code prepares a data file of population-weighted MSOA IDACI scores for upload to the Area Insights database.
 
+# Update this when theres a new publication
+# needs to be in the format %d %B %Y aka DD month in words then YYYY
+publication_date_str <- '26 September 2019'
+
 # 1. Load the required libraries.
 library(readr)
 library(dplyr)
@@ -174,3 +178,16 @@ library(dbplyr)
 daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
 
 dbWriteTable(daisy, "_idaci_score", idaci_score, overwrite = TRUE)
+
+# Update data sources table
+publication_identifier="idaci"
+card_title = "Children in income-deprived families (IDACI)"
+publication_name="English indices of deprivation 2019" 
+publisher="Ministry of Housing, Communities & Local Government (2018 to 2021)" 
+publication_url="https://www.gov.uk/government/statistics/english-indices-of-deprivation-2019" 
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication="This is also referred to as the 'Income Deprivation Affecting Children Index' (IDACI). This is the percentage of children aged 0 to 15 that are affected by the income subdomain of the Index of Multiple Deprivation." 
+geographies="Local authority, middle layer super output area (MSOA)"
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
