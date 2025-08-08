@@ -75,16 +75,6 @@ dbWriteTable(ai_staging_db, "_sen_agegroup_percent", sen_ey_data, overwrite = TR
 
 
 
-# get data sources from staging database
-data_sources <-
-    tbl(
-        ai_staging_db,
-        in_schema(sql("dbo"), "_data_sources")
-    ) |>
-        collect() |>
-    mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
-
-
 # Update data sources table
 publication_identifier = "send"
 card_title = "Special educational needs and/or disabilities (SEND)"

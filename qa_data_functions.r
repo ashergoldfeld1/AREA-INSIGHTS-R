@@ -2165,7 +2165,14 @@ send_webhook <- function(teams_webhook_url, error_message) {
 
 
 data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies) {
-    # get data sources table from staging database
+    # get data sources from staging database
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+    
     data_sources <-
         tbl(
             ai_staging_db,
