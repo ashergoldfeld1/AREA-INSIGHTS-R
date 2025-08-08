@@ -69,7 +69,6 @@ geographies = "National, regional, Local authority"
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 
 
-
 #### 2. FSM data #####
 # Read in the data.
 area_fsm <-
@@ -152,7 +151,6 @@ description_of_publication = "Numbers and percentages of pupils who live in one 
 geographies = "National, regional, Local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
-
 
 
 # write to data sources table
