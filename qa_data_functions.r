@@ -2164,9 +2164,9 @@ send_webhook <- function(teams_webhook_url, error_message) {
 }
 
 
-data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies) {
+data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_time, description_of_publication, geographies) {
     # get data sources from staging database
-    daisy_area_insights_staging <- dbConnect(
+    ai_staging_db <- dbConnect(
         odbc::odbc(),
         "daisy",
         database = "area_insights_staging",
@@ -2186,8 +2186,8 @@ data_sources_update <- function(publication_identifier, card_title, publication_
     # if the record already exists then update the update date and publication date (line 21)
     # otherwise create the record
     if (any(data_sources$publication_identifier == publication_identifier)) {
-        data_sources$update_date[data_sources$publication_identifier == publication_identifier] <- current_time
-        data_sources$publication_date[data_sources$publication_identifier == publication_identifier] <- published_date
+        data_sources$update_date[data_sources$publication_identifier == publication_identifier] <- update_date
+        data_sources$publication_date[data_sources$publication_identifier == publication_identifier] <- publication_date
     } else {
         new_row <- data.frame(
         publication_identifier = publication_identifier, 
@@ -2195,8 +2195,8 @@ data_sources_update <- function(publication_identifier, card_title, publication_
         publication_name = publication_name,
         publisher = publisher, 
         publication_url = publication_url,
-        publication_date = published_date,
-        update_date = current_time,
+        publication_date = publication_date,
+        update_date = update_date,
         description_of_publication = description_of_publication,
         geographies = geographies
         )

@@ -192,4 +192,4 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication="This is also referred to as the 'Income Deprivation Affecting Children Index' (IDACI). This is the percentage of children aged 0 to 15 that are affected by the income subdomain of the Index of Multiple Deprivation." 
 geographies="Local authority, middle layer super output area (MSOA)"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

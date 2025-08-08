@@ -86,4 +86,4 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Numbers and percentages of pupils receiving special educational needs (SEN) support from their school and with education, health and care plans. Categorised by age and school phase.",
 geographies = "National, regional, local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

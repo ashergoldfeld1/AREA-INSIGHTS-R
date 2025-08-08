@@ -66,7 +66,7 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Numbers and percentages of pupils whose first language is not English. Total values categorised by school phase."
 geographies = "National, regional, Local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 
 
 
@@ -116,8 +116,7 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Numbers and percentages of pupils eligible for free school meals. Total values categorised by school phase."
 geographies = "National, regional, Local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
-
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 
 #### 3. Cross border movement data #####
 cross_border_movement_data <-
@@ -152,7 +151,7 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Numbers and percentages of pupils who live in one local authority area while receiving state-funded education in another. Total values categorised by school phase.",
 geographies = "National, regional, Local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 
 
 

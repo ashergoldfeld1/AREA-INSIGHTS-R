@@ -167,5 +167,5 @@ if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
   description_of_publication = "Attendance rates of 5 to 15 year old (i.e. compulsory school age) pupils in state-funded primary, secondary and special schools in England."
   geographies = "National, regional, Local authority"
 
-  data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+  data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 }
