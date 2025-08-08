@@ -5,6 +5,10 @@
 # note: Data for City of London have been combined with Hackney and data for Isles of Scilly have been combined with Cornwall in the data set to ensure the data are non-disclosive.
 # so manually added these later
 
+# Update this when theres a new publication
+# needs to be in the format %d %B %Y aka DD month in words then YYYY
+publication_date_str <- '5 November 2025'
+
 # Load the required libraries.
 library(readr)
 library(dplyr)
@@ -13,6 +17,8 @@ library(janitor)
 library(readxl)
 library(odbc)
 library(dbplyr)
+
+base::source("./qa_data_functions.r")
 
 # data path
 data_path <- "./data/ncmp-chil-meas-prog-eng-2023-24-tab.xlsx"
@@ -92,3 +98,16 @@ write_csv(ob_data_subset, file = "output/ey_obesity.csv")
 ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_db, "_ey_obesity", ob_data_subset, overwrite = TRUE)
+
+# Update data sources table
+publication_identifier="obesity"
+card_title = "Obesity prevalence"
+publication_name="Obesity prevalence" 
+publisher="NHS"
+publication_url="https://digital.nhs.uk/data-and-information/publications/statistical/national-child-measurement-programme" 
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication="Outcomes from the Government's National Child Measurement Programme (NCMP) for England. It covers children in Reception (aged 4-5 years) and Year 6 (aged 10-11 years) in mainstream state-maintained schools in England. The report contains analyses of Body Mass Index (BMI) classification rates by age, sex, deprivation and ethnicity as well as geographic analyses." 
+geographies="National, regional, local authority (upper tier- and lower tier-)"
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
