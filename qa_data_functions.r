@@ -2165,25 +2165,25 @@ send_webhook <- function(teams_webhook_url, error_message) {
 
 
 data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_time, description_of_publication, geographies) {
-#' Updates data sources table
-#' If the record already exists then update the update date and publication date
-#' Can update any of the other field as well . If the record doesnt exist it creates the record
-#' 
-#' Inputs:
-#'     The variables for the table
-#'          - publication_identifier: a unique key for the publication
-#'          - card_title: The name for the card which will appear on the data source page
-#'          - publication_name`: The full name of the publication (this will appear as the clickable link)
-#'          - publisher: The full name of the publisher
-#'          - publication_url: The URL linking to the general publication page (not to a specific year)
-#'          - publication_date: The date the publication was published, as a string in the format %d %B %Y (e.g. "04 August 2025").
-#'          - description_of_publication: A short description of what the publication is
-#'          - geographies: The geographies covered in the dataset
-#' 
-#' Outputs:
-#'     None but saves the table to SQL
-#'        
-    
+    #' Updates data sources table
+    #' If the record already exists then update the update date and publication date
+    #' Can update any of the other field as well . If the record doesnt exist it creates the record
+    #' 
+    #' Inputs:
+    #'     The variables for the table
+    #'          - publication_identifier: a unique key for the publication
+    #'          - card_title: The name for the card which will appear on the data source page
+    #'          - publication_name`: The full name of the publication (this will appear as the clickable link)
+    #'          - publisher: The full name of the publisher
+    #'          - publication_url: The URL linking to the general publication page (not to a specific year)
+    #'          - publication_date: The date the publication was published, as a string in the format %d %B %Y (e.g. "04 August 2025").
+    #'          - description_of_publication: A short description of what the publication is
+    #'          - geographies: The geographies covered in the dataset
+    #' 
+    #' Outputs:
+    #'     None but saves the table to SQL
+    #'        
+
     # get data sources from staging database
     ai_staging_db <- dbConnect(
         odbc::odbc(),
