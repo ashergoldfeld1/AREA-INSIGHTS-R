@@ -134,7 +134,7 @@ if (fsm_outcome == 'S' & send_outcome == 'S') {
   data_log <- rbind(data_log, new_row)
 
   # Save to csv
-  write_csv(fsm_sen_attendance, file = "output/fsm_sen_attendance2.csv")
+  write_csv(fsm_sen_attendance, file = "output/fsm_sen_attendance.csv")
 
   # Copy to SQL
   dbWriteTable(ai_staging_db, "_fsm_sen_attendance", fsm_sen_attendance, overwrite = TRUE)
