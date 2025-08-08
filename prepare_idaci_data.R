@@ -11,6 +11,8 @@ library(stringr)
 library(readxl)
 library(janitor)
 
+base::source("./qa_data_functions.r")
+
 n_lsoa <- 33755
 n_msoa <- 6856
 

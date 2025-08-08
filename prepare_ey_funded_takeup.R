@@ -2,6 +2,9 @@
 # Data from 
 # https://explore-education-statistics.service.gov.uk/find-statistics/education-provision-children-under-5
 
+# Update this when theres a new publication
+# needs to be in the format %d %B %Y aka DD month in words then YYYY
+publication_date_str <- '11 July 2024'
 
 library(readr)
 library(dplyr)
@@ -9,6 +12,8 @@ library(stringr)
 library(janitor)
 library(odbc)
 library(dbplyr)
+
+base::source("./qa_data_functions.r")
 
 # url for the data from GOV.UK 
 data_url <- "https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/43f1e8f7-e4d5-430c-b66a-76fae32532ad/csv"
@@ -114,3 +119,16 @@ write_csv(final_df, file = "output/ey_funded_takeup.csv")
 ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_db, "_ey_funded_takeup", final_df, overwrite = TRUE)
+
+# Update data sources table
+publication_identifier="ey_takeup"
+card_title = "Early years registered and take-up rates"
+publication_name="Education provision: children under 5 years of age" 
+publisher="Department for Education, Explore education statistics" 
+publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/education-provision-children-under-5" 
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication="Number and percentage of eligible children registered for government-funded early years provision by age." 
+geographies="National,regional,local authority" 
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
