@@ -2219,32 +2219,24 @@ prep_jtai_data <- function(jtai_datamart_db) {
       service_type == "Joint Targeted Area Inspection"
     ) |>
     select(
-      URN,
-      address_local_authority,
-      event_number,
-      event_start_date,
-      published_date,
-      `Visit Theme`
-    ) |>
-    collect() |>
-    mutate(
-      visit_theme = if_else(
-        is.na(`Visit Theme`) | `Visit Theme` == "", "No theme", `Visit Theme`
-      )
-    ) |>
-    select(
-      urn = URN,
+      urn =URN,
       local_authority = address_local_authority,
       event_number,
       event_start_date,
       published_date,
-      visit_theme
+      visit_theme = `Visit Theme`
+    ) |>
+    collect() |>
+    mutate(
+      visit_theme = if_else(
+        is.na(visit_theme) | visit_theme == "", "No theme", visit_theme
+      )
     )
 
   # Load LA name to ONS code lookup table
   lookup_data <- tbl(
-    area_lookup_db,
-    tbl(I("dbo._common_la_names_ons_codes"))
+    daisy_area_insights_staging,
+    I("dbo._common_la_names_ons_codes")
   ) |>
     collect()
 
