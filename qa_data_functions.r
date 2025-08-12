@@ -2201,18 +2201,28 @@ data_sources_update <- function(publication_identifier, publication_name, publis
 }
 
 prep_jtai_data <- function(jtai_datamart_db) {
-  jtai_datamart_db <- jtai_datamart_db |>
+    #' Gets data from social care datamart
+    #'
+    #' Inputs:
+    #'   Daily Social care LA inspections data 
+    #'   Common LA names and ONS codes
+    #'
+    #' Outputs:
+    #'   Filters jtai data that can be shown in the LA page including Published date 
+
+  # Filter and prepare JTAI data
+  filtered_jtai <- jtai_datamart_db |>
     filter(
       !is.na(published_date),
       is.na(withdrawn_date),
       is.na(flag_do_not_publish),
-      service_type == 'Joint Targeted Area Inspection' 
+      service_type == "Joint Targeted Area Inspection"
     ) |>
     select(
-      URN, 
-      address_local_authority, 
-      event_number, 
-      event_start_date, 
+      URN,
+      address_local_authority,
+      event_number,
+      event_start_date,
       published_date,
       `Visit Theme`
     ) |>
@@ -2222,25 +2232,34 @@ prep_jtai_data <- function(jtai_datamart_db) {
         is.na(`Visit Theme`) | `Visit Theme` == "", "No theme", `Visit Theme`
       )
     ) |>
-    rename(
+    select(
       urn = URN,
-      local_authority = address_local_authority
-    ) |>
-    select(-`Visit Theme`) 
+      local_authority = address_local_authority,
+      event_number,
+      event_start_date,
+      published_date,
+      visit_theme
+    )
 
-    lookup_data <-
-        tbl(
-            daisy_area_insights_staging,
-            in_schema(sql("dbo"), "_common_la_names_ons_codes")
-        ) |>
-            collect()
+  # Load LA name to ONS code lookup table
+  lookup_data <- tbl(
+    area_lookup_db,
+    tbl(I("dbo._common_la_names_ons_codes"))
+  ) |>
+    collect()
 
-    # joined with la name lookup table
-    jtai_data_joined <- left_join(
-        jtai_datamart_db,
-        lookup_data,
-        by = c("local_authority" = "la_name")
-    ) |>
-    rename(la_code = ons_code)
-    return(jtai_data_joined)
+  # Join with lookup and select final columns
+  jtai_data_joined <- filtered_jtai |>
+    left_join(lookup_data, by = c("local_authority" = "la_name")) |>
+    select(
+      urn,
+      local_authority,
+      event_number,
+      event_start_date,
+      published_date,
+      visit_theme,
+      la_code = ons_code
+    )
+
+  return(jtai_data_joined)
 }
