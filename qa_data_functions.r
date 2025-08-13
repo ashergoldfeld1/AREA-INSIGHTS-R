@@ -1208,6 +1208,70 @@ prep_ey_obesity_download <- function(obesity_data) {
 }
 
 
+prep_ilacs_outcomes <- function(ilacs_data) {
+    ilacs_data <- ilacs_data |>
+    filter(
+        !is.na(published_date),
+        is.na(withdrawn_date),
+        is.na(flag_do_not_publish), 
+        service_type %in% c('ILACS Standard Inspection', 'ILACS Short Inspection')
+    ) |>
+    select(
+        urn = URN,
+		inspection_type = service_type,
+		local_authority = address_local_authority,
+		event_number,
+		event_start_date,
+		published_date,
+        overall_effectiveness = `Overall effectiveness`,
+        leadership = `Impact of leaders`,
+        safeguarding = `Experiences and progress of children who need help and protection`,
+        children_in_care = `Experiences and progress of children in care`,
+        care_leavers = `Experiences and progress of care leavers`
+    ) |>
+    collect() |>
+    mutate(adoption = NA,
+        overall_effectiveness = if_else(overall_effectiveness == "", "No outcome", overall_effectiveness),
+        leadership = if_else(leadership == "", "No outcome", leadership),
+        safeguarding = if_else(safeguarding == "", "No outcome", safeguarding),
+        children_in_care = if_else(children_in_care == "", "No outcome", children_in_care),
+        care_leavers = if_else(care_leavers == "", "No outcome", care_leavers)
+        )
+
+    ilacs_data <- ilacs_data |> 
+        group_by(local_authority) |>
+        arrange(desc(event_start_date), .by_group = TRUE) |>
+        mutate(rn = row_number()) |>
+        ungroup() |>
+        filter(rn == 1) |>
+        select(-rn)
+
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+
+    lookup_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_common_la_names_ons_codes")
+        ) |>
+            collect()
+
+
+    # joined with la name lookup table
+    ilacs_data_joined <- left_join(
+        ilacs_data,
+        lookup_data,
+        by = c("local_authority" = "la_name")
+    ) |>
+    rename(la_code = ons_code)
+
+    return(ilacs_data_joined)
+}
+
 
 prep_ey_oral_download <- function(oral_data) {
     #' Filters the gov uk oral health for 5 year olds data. It also combines
