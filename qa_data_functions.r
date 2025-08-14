@@ -120,7 +120,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     young_population |>
     mutate(
         across(
-        c(starts_with("age_"), "ey_population", "primary_population", "secondary_population", "young_population"),
+        c(starts_with("age_"), "ey_population", "primary_population", "secondary_population", "young_population", "old_population", "16_17_population", "16_19_population", "19_21_population", "21_24_population"),
         \(x) {
             janitor::round_half_up(x / total_population * 100, 5)
         },
