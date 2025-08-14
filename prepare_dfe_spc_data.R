@@ -67,10 +67,6 @@ description_of_publication = "Numbers and percentages of pupils whose first lang
 geographies = "National, regional, Local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
-<<<<<<< HEAD
-=======
-
->>>>>>> d226745 (Bug fixes and adding attainment data data sources)
 
 
 #### 2. FSM data #####
