@@ -52,27 +52,15 @@ data_sources <-
     mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
 
 
-# if the record already exists then update the update date and publication date (line 13)
-# otherwise create the record
-if (any(data_sources$publication_identifier == 'area_send')) {
-  data_sources$update_date[data_sources$publication_identifier == 'area_send'] <- as.POSIXct(Sys.time(), tz = "Europe/London")
-  data_sources$publication_date[data_sources$publication_identifier == 'area_send'] <- as.Date(publication_date_str, format = "%d %B %Y")
-  data_sources$description_of_publication[data_sources$description_of_publication == 'area_send'] <- "Outcomes of Area SEND inspections up to 31 December 2024."
-} else {
-  new_row <- data.frame(
-    publication_identifier = "area_send", 
-    publication_name = "Area SEND inspections and outcomes in England",
-    publisher = "Ofsted", 
-    publication_url = "https://www.gov.uk/government/collections/area-send-statistics",
-    publication_date = as.Date(publication_date_str, format = "%d %B %Y"),
-    update_date = as.POSIXct(Sys.time(), tz = "Europe/London"),
-    description_of_publication = "Outcomes of Area SEND inspections up to 31 December 2024.",
-    geographies = "Local authority"
-    )
-  data_sources <- data_sources |> 
-    add_row(new_row)
-}
+# update the data sources table
+publication_identifier = "area_send"
+card_title = "Area SEND inspection outcomes"
+publication_name = "Area SEND inspections and outcomes in England"
+publisher = "Ofsted"
+publication_url = "https://www.gov.uk/government/collections/area-send-statistics"
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication = "Outcomes of Area SEND inspections up to 31 December 2024."
+geographies = "Local authority"
 
-
-# write to data sources table
-dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

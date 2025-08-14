@@ -1,6 +1,10 @@
 #' Follow links to the allocations download from this page
 #' https://www.gov.uk/government/collections/local-authorities-pre-16-schools-funding#pupil-premium
 
+# Update this when theres a new publication
+# needs to be in the format %d %B %Y aka DD month in words then YYYY
+publication_date_str <- '27 March 2025'
+
 library(readODS)
 library(dplyr)
 use("janitor", "round_half_up")
@@ -36,3 +40,16 @@ write_csv(pp_data_download, file = "output/pupil_premium.csv")
 
 # write to database
 dbWriteTable(ai_db, "_pupil_premium", pp_data_download, overwrite = TRUE)
+
+# Update data sources table
+publication_identifier="pupil_premium"
+card_title = "Pupil Premium"
+publication_name="Pupil premium: allocations and conditions of grant 2025 to 2026" 
+publisher="GOV.UK, Local authorities: pre-16 schools funding Education and Skills Funding Agency, Department for Education" 
+publication_url="https://www.gov.uk/government/collections/local-authorities-pre-16-schools-funding#pupil-premium" 
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication="Numbers and percentages of pupils allocated pupil premium grants in the 2025 to 2026 financial year." 
+geographies="Local authority" 
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

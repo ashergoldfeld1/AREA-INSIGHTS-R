@@ -2,10 +2,16 @@
 
 # This script helps in creating a CSV file that can be uploaded to SQL Server.
 
+# Update this when theres a new publication
+# needs to be in the format %d %B %Y aka DD month in words then YYYY
+publication_date_str <- '10 July 2024'
+
 library(sf)
 library(dplyr)
 library(readr)
 library(readxl)
+
+base::source("./qa_data_functions.r")
 
 # 1. Read the data into sf format
 bound_file <- "./data/Middle_layer_Super_Output_Areas_December_2021_Boundaries_EW_BSC_V3_-787172806895721193.geojson" # INSERT PATH TO FILE HERE
@@ -77,3 +83,16 @@ daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights")
 
 # change the table as needed: _msoa or _localauthority
 dbWriteTable(daisy, "_msoa", csv_table, overwrite = TRUE)
+
+# Update data sources table
+publication_identifier="geographical_boundaries_and_codes_msoa"
+card_title = "Geographical boundaries and codes MSOA"
+publication_name="Middle layer Super Output Areas (December 2021) Boundaries EW BSC (V3)" 
+publisher="Office for National Statistics" 
+publication_url="https://geoportal.statistics.gov.uk/datasets/ons::middle-layer-super-output-areas-december-2021-boundaries-ew-bsc-v3-2/about"  
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication="Boundaries for the different levels of geography used in this app. Area insights uses the super generalised boundaries that are clipped to the coastline (Mean High Water mark). We create boundaries for Ofsted regions by joining local authority boundaries. See the guidance page for more details." 
+geographies="MSOA" 
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

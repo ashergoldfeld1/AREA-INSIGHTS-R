@@ -2164,8 +2164,34 @@ send_webhook <- function(teams_webhook_url, error_message) {
 }
 
 
-data_sources_update <- function(publication_identifier, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies) {
-    # get data sources table from staging database
+data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_time, description_of_publication, geographies) {
+    #' Updates data sources table
+    #' If the record already exists then update the update date and publication date
+    #' Can update any of the other field as well . If the record doesnt exist it creates the record
+    #' 
+    #' Inputs:
+    #'     The variables for the table
+    #'          - publication_identifier: a unique key for the publication
+    #'          - card_title: The name for the card which will appear on the data source page
+    #'          - publication_name`: The full name of the publication (this will appear as the clickable link)
+    #'          - publisher: The full name of the publisher
+    #'          - publication_url: The URL linking to the general publication page (not to a specific year)
+    #'          - publication_date: The date the publication was published, as a string in the format %d %B %Y (e.g. "04 August 2025").
+    #'          - description_of_publication: A short description of what the publication is
+    #'          - geographies: The geographies covered in the dataset
+    #' 
+    #' Outputs:
+    #'     None but saves the table to SQL
+    #'        
+
+    # get data sources from staging database
+    ai_staging_db <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+    
     data_sources <-
         tbl(
             ai_staging_db,
@@ -2175,20 +2201,24 @@ data_sources_update <- function(publication_identifier, publication_name, publis
         mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
 
 
-    # Update data sources table
-    # if the record already exists then update the update date and publication date (line 21)
-    # otherwise create the record
     if (any(data_sources$publication_identifier == publication_identifier)) {
-        data_sources$update_date[data_sources$publication_identifier == publication_identifier] <- current_time
-        data_sources$publication_date[data_sources$publication_identifier == publication_identifier] <- published_date
+        data_sources$card_title[data_sources$publication_identifier == publication_identifier] <- card_title
+        data_sources$publication_name[data_sources$publication_identifier == publication_identifier] <- publication_name
+        data_sources$publisher[data_sources$publication_identifier == publication_identifier] <- publisher
+        data_sources$publication_url[data_sources$publication_identifier == publication_identifier] <- publication_url
+        data_sources$publication_date[data_sources$publication_identifier == publication_identifier] <- publication_date
+        data_sources$update_date[data_sources$publication_identifier == publication_identifier] <- update_date
+        data_sources$description_of_publication[data_sources$publication_identifier == publication_identifier] <- description_of_publication
+        data_sources$geographies[data_sources$publication_identifier == publication_identifier] <- geographies
     } else {
         new_row <- data.frame(
         publication_identifier = publication_identifier, 
+        card_title = card_title,
         publication_name = publication_name,
         publisher = publisher, 
         publication_url = publication_url,
-        publication_date = published_date,
-        update_date = current_time,
+        publication_date = publication_date,
+        update_date = update_date,
         description_of_publication = description_of_publication,
         geographies = geographies
         )

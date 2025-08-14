@@ -1,6 +1,10 @@
 #' This code prepares two data files of population data for LAs and GORs for upload to the Area Insights database.
 #' For the children looked after from the DfE dataset
 
+# Update this when theres a new publication
+# needs to be in the format %d %B %Y aka DD month in words then YYYY
+publication_date_str <- '14 November 2024'
+
 # 1. Load the required libraries.
 library(readr)
 library(dplyr)
@@ -57,3 +61,15 @@ ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_stag
 # Write the table directly to the database
 dbWriteTable(ai_staging_db, "_lookedafter_agegroup_percent", lookedafter_ag_data, overwrite = TRUE)
 
+# Update data sources table
+publication_identifier="children_looked_after"
+card_title = "Children looked after"
+publication_name="Children looked after in England including adoptions"
+publisher="Department for Education, Explore Education Statistics"
+publication_url="https://www.gov.uk/government/collections/childrens-social-care-statistics"
+publication_date = as.Date(publication_date_str, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication="Information on children looked after (CLA) in England, including numbers of children looked after adopted, care leavers and children looked after who were missing from their placement. This data is taken from the annual data collection by local authorities in England."
+geographies="Local authority" 
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
