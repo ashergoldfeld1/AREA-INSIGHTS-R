@@ -54,7 +54,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
           str_detect(Area, "^country") ~ "CTRY"
         ),
         ey_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3", "Age 4", "Age 5"), ~ as.integer(.))),
-        young_population = rowSums(across(starts_with("Age"), ~ as.integer(.))),
+        young_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3", "Age 4", "Age 5","Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11","Age 12", "Age 13", "Age 14", "Age 15", "Age 16", "Age 17", "Age 18"), ~ as.integer(.))),
         primary_population = rowSums(across(c("Age 5", "Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11"), ~ as.integer(.))), # summing 5-11
         secondary_population = rowSums(across(c("Age 12", "Age 13", "Age 14", "Age 15", "Age 16"), ~ as.integer(.))), # summing 12-16
         old_population = rowSums(across(c("Aged 25 to 49", "Aged 50 to 64", "Aged 65+"), ~ as.integer(.))), # summing 25+
