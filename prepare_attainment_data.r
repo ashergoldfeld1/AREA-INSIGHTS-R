@@ -7,13 +7,6 @@ library(odbc)
 library(DBI)
 library(janitor)
 
-
-# Update this when there are new publications
-# needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str_ks2 <- '22 April 2025'
-publication_date_str_ks4 <- '23 April 2025'
-
-
 source("qa_data_functions.r")
 
 # Phonics
@@ -82,29 +75,3 @@ ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_stag
 dbWriteTable(ai_staging_db, "_attainment", joined_table, overwrite = TRUE)
 
 
-# Adding KS2
-publication_identifier="key-stage-2" 
-card_title = "Key stage 2 (primary) attainment" 
-publication_name="Key stage 2 attainment" 
-publisher="Department for Education, Explore education statistics" 
-publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2023-24" 
-publication_date=as.Date(publication_date_str_ks2, format = "%d %B %Y")
-update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Attainment in assessments taken by pupils in schools in England at the end of year 6, when most are age 11." 
-geographies="National, regional, local authority" 
-
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
-
-
-# Adding KS4
-publication_identifier="key-stage-4" 
-card_title = "Key stage 4 (secondary) performance"
-publication_name="Key stage 4 performance" 
-publisher="Department for Education, Explore education statistics" 
-publication_url="https://www.gov.uk/government/collections/childrens-social-care-statistics " 
-publication_date=as.Date(publication_date_str_ks4, format = "%d %B %Y")
-update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="The GCSE and vocational and technical qualification (VTQ) results of pupils at the end of Key Stage 4 attending state-funded schools in England." 
-geographies="National, regional, local authority" 
-
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
