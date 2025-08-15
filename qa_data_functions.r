@@ -1230,13 +1230,19 @@ prep_ilacs_outcomes <- function(ilacs_data) {
         care_leavers = `Experiences and progress of care leavers`
     ) |>
     collect() |>
-    mutate(adoption = NA,
+    mutate(
         overall_effectiveness = if_else(overall_effectiveness == "", "No outcome", overall_effectiveness),
         leadership = if_else(leadership == "", "No outcome", leadership),
         safeguarding = if_else(safeguarding == "", "No outcome", safeguarding),
         children_in_care = if_else(children_in_care == "", "No outcome", children_in_care),
         care_leavers = if_else(care_leavers == "", "No outcome", care_leavers)
-        )
+        )|>
+    mutate(
+    local_authority = if_else(
+        urn == '2637444',
+        'North Northamptonshire',
+        local_authority
+    ))
 
     ilacs_data <- ilacs_data |> 
         group_by(local_authority) |>
