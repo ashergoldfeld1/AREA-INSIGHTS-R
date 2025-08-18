@@ -1902,15 +1902,54 @@ attendance_info_row_result <- check_row_numbers(attendance_ai, number_attendance
 attendance_blank_result <- check_no_nulls(attendance_ai, "~all")
 
 attendance_data_match <- check_data_tables_match(attendance_ai, attendance_download, "code_urn")
+<<<<<<< Updated upstream
+=======
+
+```
+  
+# Table `[_ehe]`
+
+```{r}
+#| label: load_ehe_data
+ehe_data <- tbl(
+  daisy_area_insights_staging,
+  in_schema(sql("dbo"), "_ehe")
+) |>
+  collect()
+
+
+ehe_download <- read_csv("output/ehe_data.csv")
+
+```
+
+```{r}
+#| label: ehe_data
+
+number_ehe_data <- nrow(ehe_download)
+ehe_data_row_result <- check_row_numbers(ehe_data, number_ehe_data)
+
+ehe_data_blank_result <- check_no_nulls(ehe_data, "~all")
+
+ehe_data_data_match <- check_data_tables_match(ehe_data, ehe_download, c("ehe_Total", "ehe_Primary", "ehe_Secondary", "rate_Total", "rate_Primary", "rate_Secondary"))
+
+>>>>>>> Stashed changes
 ```
 
 1. Does the number of records match the expected number of records?
 
+<<<<<<< Updated upstream
 ```{r class.output=chunk_pass(attendance_info_row_result)}
 #| label: print_attendance_info_row_result
 #| include: TRUE
 
 cat(attendance_info_row_result$message)
+=======
+```{r class.output=chunk_pass(ehe_data_row_result)}
+#| label: print_ehe_data_row_result
+#| include: TRUE
+
+cat(ehe_data_row_result$message)
+>>>>>>> Stashed changes
 ```
 
 2. Are there unexpected Null values in the table?
