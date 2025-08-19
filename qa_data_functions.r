@@ -750,15 +750,16 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
         code_urn = case_when(
             code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
             TRUE ~ code_urn
-        )
+        ),
+        across(number_children, as.numeric)
     ) |>
     group_by(code_urn) |>
+    summarise(
+        number_children = sum(number_children),
+        ) |>
     select(
         code_urn,
         number_children
-    ) |>
-    mutate(
-        across(number_children, as.numeric)
     ) |>
     mutate(code_urn = case_when(
         code_urn %in% c("E10000023") ~ "E06000065",
