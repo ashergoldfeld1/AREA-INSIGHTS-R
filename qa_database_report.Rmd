@@ -1255,13 +1255,25 @@ display_table_mismatches(lookedafter_ag_percent_data_match)
 ```{r}
 #| label: load_idaci_data
 area_idaci <- tbl(
-    daisy_area_insights,
+    daisy_area_insights_staging,
     in_schema(sql("dbo"), "_idaci_score")
 ) |>
     collect()
 
 
-idaci_download <- read_csv("output/idaci_score.csv")
+iod_scores <- read_csv("./data/File_7_-_All_IoD2019_Scores__Ranks__Deciles_and_Population_Denominators_3.csv")
+lsoa_lookup <- read_csv("./data/LSOA_(2011)_to_LSOA_(2021)_to_Local_Authority_District_(2022)_Exact_Fit_Lookup_for_EW_(V3).csv")
+lsoa_msoa_lookup <- read_csv("./data/Output_Area_to_Lower_layer_Super_Output_Area_to_Middle_layer_Super_Output_Area_to_Local_Authority_District_(December_2021)_Lookup_in_England_and_Wales_v3.csv") 
+population <- read_csv("./data/population.csv", skip = 4) 
+idaci_la_data <-
+  read_excel(
+    "./data/File_11_-_IoD2019_Local_Authority_District_Summaries__upper-tier__.xlsx",
+    sheet = "IDACI"
+  ) 
+
+
+idaci_download <- prep_idaci_score_download(iod_scores, lsoa_lookup, lsoa_msoa_lookup, population, idaci_la_data)
+
 ```
 
 ```{r}
