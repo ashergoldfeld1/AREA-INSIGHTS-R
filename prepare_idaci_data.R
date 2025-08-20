@@ -12,8 +12,6 @@ library(dbplyr)
 
 source("qa_data_functions.r")
 
-n_lsoa <- 33755
-n_msoa <- 6856
 
 # 2. Read the data.
 iod_scores <- read_csv("./data/File_7_-_All_IoD2019_Scores__Ranks__Deciles_and_Population_Denominators_3.csv")
@@ -27,7 +25,7 @@ idaci_la_data <-
   ) 
 
 # 3. Process the data function in qa_data_functions.R
-idaci_score <- prep_idaci_score_download(iod_scores,lsoa_lookup,lsoa_msoa_lookup,population,idaci_la_data)
+idaci_score <- prep_idaci_score_download(iod_scores, lsoa_lookup, lsoa_msoa_lookup, population, idaci_la_data)
 
 
 # 4. Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_idaci_score], or go to step 8.

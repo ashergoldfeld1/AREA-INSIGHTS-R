@@ -182,6 +182,9 @@ prep_area_send_download <- function(area_send_data) {
 
 
 prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,population,idaci_la_data) {
+    n_lsoa <- 33755
+    n_msoa <- 6856
+
     iod_scores <- iod_scores |>
     select(
         LSOA11CD = `LSOA code (2011)`,
@@ -275,7 +278,13 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
     idaci_la_data <-idaci_la_data |>
     mutate(
         code_urn = `Upper Tier Local Authority District code (2019)`,
-        idaci_score = round_half_up(`IDACI - Average score` * 100, 2)
+        idaci_score = round_half_up(`IDACI - Average score` * 100, 2),
+        code_urn = case_when(
+            code_urn == "E10000023" ~ "E06000065", # north yorkshire
+            code_urn == "E10000027" ~ "E06000066", # somerset
+            code_urn == "E10000002" ~ "E06000060", # buckinghamshire
+        TRUE ~ code_urn
+      ),
     ) |>
     select(
         code_urn,
