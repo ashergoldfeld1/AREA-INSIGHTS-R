@@ -157,7 +157,7 @@ dbWriteTable(ai_staging_db, "_attendance_logs", data_log, append = TRUE)
 
 # update the data sources page if all the processing was successful
 if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
-  publication_identifier = "pupil_attendance" 
+  publication_identifier = "pupil-attendance" 
   card_title = "Pupil attendance"
   publication_name = "Pupil attendance in schools"
   publisher = "Department for Education, Explore education statistics"

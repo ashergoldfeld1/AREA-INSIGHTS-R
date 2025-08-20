@@ -34,7 +34,7 @@ dbWriteTable(ai_db, "_early_years_pupil_premium", eypp_data, overwrite = TRUE)
 
 
 # Add to data sources card
-publication_identifier="early_years_pupil_premium" 
+publication_identifier="early-years-pupil-premium" 
 card_title = "Pupil Premium Early Years" 
 publication_name="Education provision: children under 5 years of age" 
 publisher="Department for Education, Explore education statistics" 

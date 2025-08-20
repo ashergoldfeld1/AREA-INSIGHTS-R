@@ -97,7 +97,7 @@ ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(ai_db, "_ey_oral_health", oral_data, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="oral_health" 
+publication_identifier="oral-health" 
 card_title = "Oral health"
 publication_name="Oral health" 
 publisher="Office for Health Improvement and Disparities" 

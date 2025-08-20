@@ -85,7 +85,7 @@ daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(daisy, "_msoa", csv_table, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="geographical_boundaries_and_codes_msoa"
+publication_identifier="geographical-boundaries-and-codes-msoa"
 card_title = "Geographical boundaries and codes MSOA"
 publication_name="Middle layer Super Output Areas (December 2021) Boundaries EW BSC (V3)" 
 publisher="Office for National Statistics" 

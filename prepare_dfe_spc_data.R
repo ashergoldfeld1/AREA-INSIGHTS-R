@@ -56,7 +56,7 @@ dbWriteTable(ai_staging_db, "_eal_percent", eal_data, overwrite = TRUE)
 
 
 # Update data sources table
-publication_identifier = "eal_percent"
+publication_identifier = "pupils-with-english-as-an-additional-language"
 card_title = "English as an additional language"
 publication_name = "Schools, pupils and their characteristics"
 publisher = "Department for Education, Explore education statistics" 
@@ -105,7 +105,7 @@ dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 
 # Update data sources table
-publication_identifier = "fsm_percent"
+publication_identifier = "pupils-eligible-for-free-school-meals"
 card_title = "Free school meals"
 publication_name = "Schools, pupils and their characteristics"
 publisher = "Department for Education, Explore education statistics"
@@ -140,7 +140,7 @@ dbWriteTable(ai_staging_db, "_pupil_cross_border_movement", cross_border_movemen
 
 
 # Update data sources table
-publication_identifier = "cross_border_movement"
+publication_identifier = "cross-border-movement"
 card_title = "Cross border movement"
 publication_name = "Schools, pupils and their characteristics"
 publisher = "Department for Education, Explore education statistics"

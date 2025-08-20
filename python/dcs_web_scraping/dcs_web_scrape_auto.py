@@ -158,13 +158,13 @@ try:
                 # Update data sources page
                 data_sources = pd.read_sql("select * from _data_sources;", engine)
 
-                if (data_sources['publication_identifier'] == 'dcs_info').any():
+                if (data_sources['publication_identifier'] == 'dcs').any():
                     #update information publication and update date time info
-                    data_sources.loc[data_sources['publication_identifier'] == 'dcs_info', 'publication_date'] = run_time
-                    data_sources.loc[data_sources['publication_identifier'] == 'dcs_info', 'update_date'] = run_time 
+                    data_sources.loc[data_sources['publication_identifier'] == 'dcs', 'publication_date'] = run_time
+                    data_sources.loc[data_sources['publication_identifier'] == 'dcs', 'update_date'] = run_time 
                 else:
                     new_row = {
-                        'publication_identifier': 'dcs_info',
+                        'publication_identifier': 'dcs',
                         'publication_name': 'ADCS: Directory list',
                         'publisher': 'The Association of Directors of Children''s Services',
                         'publication_url': 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/',

@@ -30,7 +30,7 @@ dbWriteTable(ai_staging_db, "_exclusions_suspensions", exclsus_data, overwrite =
 
 
 # Add to data sources card
-publication_identifier="susp_excl"
+publication_identifier="suspensions-and-exclusions"
 card_title = "Suspensions and exclusions"
 publication_name="Suspensions and permanent exclusions in England" 
 publisher="Department for Education, Explore education statistics" 

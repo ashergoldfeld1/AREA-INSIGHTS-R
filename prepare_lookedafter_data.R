@@ -62,7 +62,7 @@ ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_stag
 dbWriteTable(ai_staging_db, "_lookedafter_agegroup_percent", lookedafter_ag_data, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="children_looked_after"
+publication_identifier="children-looked-after"
 card_title = "Children looked after"
 publication_name="Children looked after in England including adoptions"
 publisher="Department for Education, Explore Education Statistics"

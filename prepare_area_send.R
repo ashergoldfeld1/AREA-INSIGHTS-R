@@ -53,7 +53,7 @@ data_sources <-
 
 
 # update the data sources table
-publication_identifier = "area_send"
+publication_identifier = "area-send-inspections"
 card_title = "Area SEND inspection outcomes"
 publication_name = "Area SEND inspections and outcomes in England"
 publisher = "Ofsted"
