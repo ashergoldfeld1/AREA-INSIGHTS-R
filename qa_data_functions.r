@@ -722,6 +722,79 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
         )
 }
 
+
+
+prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
+    #' Filters the DfE early years pupil premium data. It also combines
+    #' NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   ey_pp_data_dfe: (data.frame) the data from `3_early_years_provision_disadvantaged_children_2018_2024.csv` from `education-provision-children-under-5_2024.zip` or equivalent file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, numbers, and percentage
+    #' 
+    eypp_data <- ey_pp_data_dfe |>
+    filter(
+        time_period == max(time_period),
+        age == "Total",
+        year_group == "Total",
+        basis_for_funding == "Total",
+        !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London")) # filter out the inner and outer london regions
+    ) |>
+    mutate(
+        code_urn = case_when(
+            geographic_level == "Local authority" ~ new_la_code,
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code,
+        ),
+        code_urn = case_when(
+            code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
+            TRUE ~ code_urn
+        ),
+        across(number_children, as.numeric)
+    ) |>
+    group_by(code_urn) |>
+    summarise(
+        number_children = sum(number_children),
+    ) |>
+    select(
+        code_urn,
+        number_children
+    ) |>
+    mutate(code_urn = case_when(
+        code_urn == "E10000023" ~ "E06000065",
+        code_urn == "E10000027" ~ "E06000066",
+        TRUE ~ code_urn
+    ))
+
+    ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+
+    ey_pop <-
+    tbl(
+        ai_db,
+        I("dbo._area_populations")
+    ) |>
+    collect()
+
+    eypp_data_join <-
+    left_join(
+        eypp_data,
+        ey_pop,
+        by = c("code_urn" = "area_code")
+    ) |>
+    mutate(
+        percentage_pp = janitor::round_half_up(number_children / ey_population * 100, 5),
+    ) |>
+    select(
+        code_urn,
+        number_children,
+        percentage_pp
+    )
+    
+    return(eypp_data_join)
+}
+
 prep_pp_area_download <- function(pp_data_dfe) {
     #' Filters the DfE pupil premium data from allocations and the conditions of grant for pupil premium publication. It also combines
     #' NE and Y&H regions into one.
