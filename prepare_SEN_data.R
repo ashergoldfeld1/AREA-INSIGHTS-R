@@ -76,7 +76,7 @@ dbWriteTable(ai_staging_db, "_sen_agegroup_percent", sen_ey_data, overwrite = TR
 
 
 # Update data sources table
-publication_identifier = "send"
+publication_identifier = "pupils-with-special-educational-needs-and-or-disabilities"
 card_title = "Special educational needs and/or disabilities (SEND)"
 publication_name = "Special educational needs in England"
 publisher = "Department for Education, Explore education statistics" 

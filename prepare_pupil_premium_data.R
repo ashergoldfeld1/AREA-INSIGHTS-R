@@ -42,7 +42,7 @@ write_csv(pp_data_download, file = "output/pupil_premium.csv")
 dbWriteTable(ai_db, "_pupil_premium", pp_data_download, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="pupil_premium"
+publication_identifier="pupils-eligible-for-extra-funding-pupil-premium"
 card_title = "Pupil Premium"
 publication_name="Pupil premium: allocations and conditions of grant 2025 to 2026" 
 publisher="GOV.UK, Local authorities: pre-16 schools funding Education and Skills Funding Agency, Department for Education" 

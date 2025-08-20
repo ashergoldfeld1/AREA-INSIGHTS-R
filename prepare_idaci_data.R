@@ -39,7 +39,7 @@ daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(daisy, "_idaci_score", idaci_score, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="idaci"
+publication_identifier="children-in-income-deprived-families-idaci"
 card_title = "Children in income-deprived families (IDACI)"
 publication_name="English indices of deprivation 2019" 
 publisher="Ministry of Housing, Communities & Local Government (2018 to 2021)" 

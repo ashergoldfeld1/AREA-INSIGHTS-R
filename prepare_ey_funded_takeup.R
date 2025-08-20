@@ -121,7 +121,7 @@ ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(ai_db, "_ey_funded_takeup", final_df, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="ey_takeup"
+publication_identifier="early-years-registered-takeup"
 card_title = "Early years registered and take-up rates"
 publication_name="Education provision: children under 5 years of age" 
 publisher="Department for Education, Explore education statistics" 

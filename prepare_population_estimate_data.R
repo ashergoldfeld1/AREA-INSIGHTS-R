@@ -60,7 +60,7 @@ dbWriteTable(ai_staging_db, "_area_populations", young_population, overwrite = T
 
 
 # Update data sources table
-publication_identifier = "area_populations"
+publication_identifier = "population-18-and-under"
 card_title = "Population estimates 18 and under"
 publication_name = "Mid-year population estimates"
 publisher = "Office for National Statistics, NOMIS"

@@ -159,7 +159,7 @@ dbWriteTable(ai_staging_db, "_ehe", ehe_data, overwrite = TRUE)
 
 
 # Add to data sources card
-publication_identifier="ehe"
+publication_identifier="elective-home-education"
 card_title = "Elective home education (EHE)" 
 publication_name="Elective home education" 
 publisher="Department for Education, Explore education statistics" 

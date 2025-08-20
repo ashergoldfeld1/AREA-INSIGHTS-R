@@ -61,7 +61,7 @@ data_sources <-
 
 
 # Update data sources table
-publication_identifier = "ehcp_agegroup"
+publication_identifier = "ehcp"
 card_title = "Education, health and care plans"
 publication_name = "Education, health and care plans"
 publisher = "Department for Education, Explore education statistics"

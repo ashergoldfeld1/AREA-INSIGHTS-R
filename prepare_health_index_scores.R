@@ -37,7 +37,7 @@ daisy <- DBI::dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging
 DBI::dbWriteTable(daisy, "_health_index", health_index, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="health_index" 
+publication_identifier="health-index" 
 card_title = "Health index"
 publication_name="Health Index scores, England" 
 publisher="Office for National Statistics" 

@@ -98,7 +98,7 @@ daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(daisy, "_localauthority", csv_table, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="geographical_boundaries_and_codes_la"
+publication_identifier="geographical-boundaries-and-codes-la"
 card_title = "Geographical boundaries and codes Local Authority"
 publication_name="Counties and Unitary Authorities (December 2023) Boundaries UK BSC" 
 publisher="Office for National Statistics" 
