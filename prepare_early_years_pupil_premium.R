@@ -17,8 +17,7 @@ library(readr)
 base::source("./qa_data_functions.r")
 
 
-ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
+# read and process data
 eypp_data <- read_csv(unz(
   "data/education-provision-children-under-5_2024.zip",
   "data/3_early_years_provision_disadvantaged_children_2018_2024.csv"
@@ -29,6 +28,7 @@ eypp_data <- read_csv(unz(
 write_csv(eypp_data, file = "output/early_years_pupil_premium.csv")
 
 # write to database
+ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(ai_db, "_early_years_pupil_premium", eypp_data, overwrite = TRUE)
 
 

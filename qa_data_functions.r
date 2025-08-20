@@ -739,7 +739,8 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
         time_period == max(time_period),
         age == "Total",
         year_group == "Total",
-        basis_for_funding == "Total"
+        basis_for_funding == "Total",
+        !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London")) # filter out the inner and outer london regions
     ) |>
     mutate(
         code_urn = case_when(
@@ -766,6 +767,8 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
         code_urn == "E10000027" ~ "E06000066",
         TRUE ~ code_urn
     ))
+
+    ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
     ey_pop <-
     tbl(
