@@ -57,12 +57,9 @@ ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_stag
 
 dbWriteTable(ai_staging_db, "_area_populations", young_population, overwrite = TRUE)
 
-
-
-
 # Update data sources table
-publication_identifier = "area_populations_msoa"
-card_title = "MSOA Population estimates"
+publication_identifier = "area-populations-msoa"
+card_title = "Population estimates (MSOA)"
 publication_name = "Mid-year population estimates"
 publisher = "Office for National Statistics, NOMIS"
 publication_url = "https://www.nomisweb.co.uk/datasets/pestoa2021"
@@ -73,8 +70,8 @@ geographies = "Middle layer super output area (MSOA)"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
 
-publication_identifier = "area_populations_la"
-card_title = "LA Population estimates"
+publication_identifier = "area-populations-la"
+card_title = "Population estimates (LA)"
 publication_name = "Mid-year population estimates"
 publisher = "Office for National Statistics, NOMIS"
 publication_url = "https://www.nomisweb.co.uk/datasets/pestsyoala"
@@ -84,7 +81,3 @@ description_of_publication = "The midyear (30 June) estimates of population are 
 geographies = "Local authority, Regional, National"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
-
-
-# write to data sources table
-dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
