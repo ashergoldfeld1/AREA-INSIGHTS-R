@@ -198,7 +198,7 @@ if response.status_code == 200:
             'publication_url': 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/',
             'publication_date': pd.Timestamp.now(),
             'update_date': pd.Timestamp.now(),
-            'description_of_publication': 'Names, job titles, and emails for the director of children''s services for each local authority and trust',
+            'description_of_publication': 'Names, job titles, and emails for the director of children''s services for each local authority and trust.<br>This data has been web scraped.',
             'geographies': 'Local authority and trusts' 
         }
         new_row_df = pd.DataFrame([new_row])
