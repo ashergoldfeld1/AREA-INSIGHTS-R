@@ -35,7 +35,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     if (any(is.na(msoa_population))) warning("Some records have NA values.") 
 
    la_population <- la_population |>
-        filter(str_detect(mnemonic, "^E")) 
+        filter(str_detect(mnemonic, "^E"))
     
     # Check NA
     if (any(is.na(la_population))) warning("Some records have NA values.")
@@ -48,18 +48,23 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     population |>
     mutate(
         area_level = case_when(
-        str_detect(Area, "^msoa") ~ "MSOA",
-        str_detect(Area, "^lacu") ~ "UTLA",
-        str_detect(Area, "^gor") ~ "RGN",
-        str_detect(Area, "^country") ~ "CTRY"
+          str_detect(Area, "^msoa") ~ "MSOA",
+          str_detect(Area, "^lacu") ~ "UTLA",
+          str_detect(Area, "^gor") ~ "RGN",
+          str_detect(Area, "^country") ~ "CTRY"
         ),
         ey_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3", "Age 4", "Age 5"), ~ as.integer(.))),
-        young_population = rowSums(across(starts_with("Age"), ~ as.integer(.))),
+        young_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3", "Age 4", "Age 5","Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11","Age 12", "Age 13", "Age 14", "Age 15", "Age 16", "Age 17", "Age 18"), ~ as.integer(.))),
         primary_population = rowSums(across(c("Age 5", "Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11"), ~ as.integer(.))), # summing 5-11
         secondary_population = rowSums(across(c("Age 12", "Age 13", "Age 14", "Age 15", "Age 16"), ~ as.integer(.))), # summing 12-16
+        old_population = rowSums(across(c("Aged 25 to 49", "Aged 50 to 64", "Aged 65+"), ~ as.integer(.))), # summing 25+
+        `age_16_17_population` = rowSums(across(c("Age 16", "Age 17"), ~ as.integer(.))), # summing 16-17
+        `age_16_18_population` = rowSums(across(c("Age 16", "Age 17", "Age 18"), ~ as.integer(.))), # summing 16-18
+        `age_19_21_population` = rowSums(across(c("Age 19", "Age 20", "Age 21"), ~ as.integer(.))), # summing 19-21 
+        `age_22_24_population` = rowSums(across(c("Age 22", "Age 23", "Age 24"), ~ as.integer(.))), # summing 21-24
         mnemonic = case_when(
-        mnemonic %in% c("E12000001", "E12000003") ~ "E12000099",
-        TRUE ~ mnemonic
+          mnemonic %in% c("E12000001", "E12000003") ~ "E12000099",
+          TRUE ~ mnemonic
         ),
         `All Ages` = as.integer(`All Ages`),
         across(starts_with("Age "), as.integer)
@@ -87,10 +92,21 @@ prep_area_populations_download <- function(msoa_population, la_population) {
         age_16_population = `Age 16`,
         age_17_population = `Age 17`,
         age_18_population = `Age 18`,
+        age_19_population = `Age 19`,
+        age_20_population = `Age 20`,
+        age_21_population = `Age 21`,
+        age_22_population = `Age 22`,
+        age_23_population = `Age 23`,
+        age_24_population = `Age 24`,
         ey_population,
         primary_population,
         secondary_population,
-        young_population
+        young_population,
+        old_population,
+        `age_16_17_population`,
+        `age_16_18_population`,
+        `age_19_21_population`,
+        `age_22_24_population`
     ) |>
     group_by(area_level, area_code) |>
     summarise(
@@ -104,7 +120,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     young_population |>
     mutate(
         across(
-        c(starts_with("age_"), "ey_population", "primary_population", "secondary_population", "young_population"),
+        c(starts_with("age_"), "ey_population", "primary_population", "secondary_population", "young_population", "old_population", "age_16_17_population", "age_16_18_population", "age_19_21_population", "age_22_24_population"),
         \(x) {
             janitor::round_half_up(x / total_population * 100, 5)
         },
