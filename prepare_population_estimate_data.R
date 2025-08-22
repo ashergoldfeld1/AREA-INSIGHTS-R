@@ -68,7 +68,7 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "The midyear (30 June) estimates of population are based on results from the latest Census of Population with allowance for under-enumeration. Available at Local Authority level and small area by single year of age"
 geographies = "Middle layer super output area (MSOA)"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, current_time, description_of_publication, geographies)
 
 publication_identifier = "area-populations-la"
 card_title = "Population estimates (LA)"
@@ -80,4 +80,4 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "The midyear (30 June) estimates of population are based on results from the latest Census of Population with allowance for under-enumeration. Available at Local Authority level and small area by single year of age"
 geographies = "Local authority, Regional, National"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, published_date, current_time, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, current_time, description_of_publication, geographies)
