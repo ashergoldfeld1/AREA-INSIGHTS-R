@@ -11,7 +11,7 @@ library(dbplyr)
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str_msoa <- '12 March 2025'
+publication_date_str_msoa <- '25 November 2024'
 publication_date_str_la <- '30 July 2025'
 
 base::source("./qa_data_functions.r")
