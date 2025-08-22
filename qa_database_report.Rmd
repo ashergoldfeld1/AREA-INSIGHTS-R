@@ -1659,8 +1659,8 @@ ey_pp <- tbl(
   collect()
 
 ey_pp_download <- read_csv(unz(
-  "data/education-provision-children-under-5_2024.zip",
-  "data/3_early_years_provision_disadvantaged_children_2018_2024.csv"
+  "data/funded-early-education-and-childcare_2025.zip",
+  "data/3_early_years_provision_disadvantaged_children_2018_2025.csv"
 )) |>
   prep_ey_pp_area_download()
 ```
@@ -1774,7 +1774,11 @@ ey_funded_takeup <- tbl(
   collect()
 
 
-ey_funded_takeup_download <- prep_ey_funded_takeup_download()
+ey_funded_takeup_download <- read_csv(unz(
+  "data/funded-early-education-and-childcare_2025.zip",
+  "data/1_early_years_provision_children_registered_2018_2025.csv"
+)) |>
+  prep_ey_funded_takeup_download()
 
 ```
 

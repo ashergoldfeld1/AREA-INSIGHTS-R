@@ -1,11 +1,11 @@
-#' Follow links to the allocations download from this page
+#' Follow links to the download from this page
 #' https://explore-education-statistics.service.gov.uk/data-tables/education-provision-children-under-5
+#' This file combines the old prepare_early_years_pupil_premium.R and prepare_ey_funded_takeup.R
 
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '11 July 2024'
-
+publication_date_str <- '31 July 2025'
 
 use("janitor", "round_half_up")
 library(odbc)
@@ -17,10 +17,13 @@ library(readr)
 base::source("./qa_data_functions.r")
 
 
+
+###### Early Years Pupil Premium #######
+
 # read and process data
 eypp_data <- read_csv(unz(
-  "data/education-provision-children-under-5_2024.zip",
-  "data/3_early_years_provision_disadvantaged_children_2018_2024.csv"
+  "data/funded-early-education-and-childcare_2025.zip",
+  "data/3_early_years_provision_disadvantaged_children_2018_2025.csv"
 )) |>
   prep_ey_pp_area_download()
 
@@ -36,12 +39,38 @@ dbWriteTable(ai_db, "_early_years_pupil_premium", eypp_data, overwrite = TRUE)
 # Add to data sources card
 publication_identifier="early-years-pupil-premium" 
 card_title = "Pupil Premium Early Years" 
-publication_name="Education provision: children under 5 years of age" 
+publication_name="Funded early education and childcare" 
 publisher="Department for Education, Explore education statistics" 
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/funded-early-education-and-childcare/" 
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication="Numbers and percentages of early years pupils allocated pupil premium by local authority." 
 geographies="Local authority" 
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+
+
+
+###### Early Years Funded Take up #######
+
+ey_funded_takeup_data <- read_csv(unz(
+  "data/funded-early-education-and-childcare_2025.zip",
+  "data/1_early_years_provision_children_registered_2018_2025.csv"
+)) |>
+  prep_ey_funded_takeup_download()
+
+
+# Write the data to a CSV file
+write_csv(ey_funded_takeup_data, file = "output/ey_funded_takeup.csv")
+
+# Write the table directly to the database
+dbWriteTable(ai_db, "_ey_funded_takeup", ey_funded_takeup_data, overwrite = TRUE)
+
+# Update data sources table
+publication_identifier="early-years-registered-takeup"
+card_title = "Early years registered and take-up rates"
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication="Number and percentage of eligible children registered for government-funded early years provision by age." 
+geographies="National, regional, local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

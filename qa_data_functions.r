@@ -745,7 +745,7 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
     #' NE and Y&H regions into one.
     #'
     #' Args:
-    #'   ey_pp_data_dfe: (data.frame) the data from `3_early_years_provision_disadvantaged_children_2018_2024.csv` from `education-provision-children-under-5_2024.zip` or equivalent file.
+    #'   ey_pp_data_dfe: (data.frame) the data from `3_early_years_provision_disadvantaged_children_2018_2025.csv` from `funded-early-education-and-childcare_2025.zip` or equivalent file.
     #'
     #' Returns:
     #'   A data.frame with the area codes, numbers, and percentage
@@ -756,6 +756,7 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
         age == "Total",
         year_group == "Total",
         basis_for_funding == "Total",
+        disadvantage_type == 'Early years pupil premium',
         !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London")) # filter out the inner and outer london regions
     ) |>
     mutate(
@@ -810,6 +811,100 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
     
     return(eypp_data_join)
 }
+
+
+prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
+    #' Filters the DfE early years funded and take up of places data. It also combines
+    #' NE and Y&H regions into one.
+    #'
+    #' Args:
+    #'   ey_pp_data_dfe: (data.frame) the data from `1_early_years_provision_children_registered_2018_2025.csv` from `funded-early-education-and-childcare_2025.zip` or equivalent file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, numbers, and percentage
+    #' 
+
+    ey_funded_takeup_data <- ey_funded_takeup_data_dfe |>
+        filter(
+            time_period == max(time_period),
+            age %in% c("2-year-olds","3-year-olds", "4-year-olds"),
+            !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London")) # filter out the inner and outer london regions
+        ) |>
+        mutate(
+        across(
+        c("number_children", "number_eligible_children", "percentage_eligible_children"),
+        \(x) {
+            as.integer(case_when(
+            x %in% c("x", "z") ~ NA,
+            TRUE ~ x
+            ))
+        }),
+        code_urn = case_when(
+            geographic_level == "Local authority" ~ new_la_code,
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code,
+        ),
+        code_urn = case_when(
+            code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
+            code_urn %in% c("E10000023") ~ "E06000065",
+            code_urn %in% c("E10000027") ~ "E06000066",
+            TRUE ~ code_urn
+        )
+        ) |>
+        group_by(code_urn, age) |>
+        summarise(across(c(number_children, number_eligible_children),sum),
+                .groups = 'drop') |>
+        mutate(
+        takeup_percent = case_when(
+            number_children == 0 & number_eligible_children == 0 ~ 0,
+            TRUE ~ round((number_children / number_eligible_children) * 100, 2)
+        )) |> 
+        select(
+        code_urn, age, takeup_number = number_children, funded_number = number_eligible_children, takeup_percent
+        ) |>
+        filter(!code_urn %in% c("E12000003", "E12000001"))
+
+
+    # get populations data from staging database
+    ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+
+    ey_populations_data <-
+    tbl(
+        ai_db,
+        I("dbo._area_populations")
+    ) |>
+    collect() |>
+    select(
+        area_code, age_1_population, age_2_population, age_3_population, age_4_population
+        ) 
+
+    # join ey places data with population data
+    ey_funded_takeup_data_joined <- left_join(
+        ey_funded_takeup_data,
+        ey_populations_data,
+        by = c("code_urn" = "area_code")
+        ) 
+
+
+    # calculate the column of the funded percentage 
+    # number funded / population * 100
+    final_df <- ey_funded_takeup_data_joined |>
+        mutate(
+            funded_percent = ifelse(age == "2-year-olds",
+                yes = round((funded_number / age_2_population) * 100,2),
+                no = ifelse(age == "3-year-olds",
+                    yes = round((funded_number / age_3_population) * 100,2),
+                    no = ifelse(age == "4-year-olds",
+                        yes = round((funded_number / age_4_population) * 100,2),
+                        no = NA
+                        )))
+    ) |> 
+        select(
+        code_urn, age, takeup_number, funded_number, takeup_percent, funded_percent
+        ) 
+    return(final_df)
+}
+
 
 prep_pp_area_download <- function(pp_data_dfe) {
     #' Filters the DfE pupil premium data from allocations and the conditions of grant for pupil premium publication. It also combines
@@ -1677,99 +1772,6 @@ prep_ey_lookedafter_download <- function(lookedafter_ey_data) {
         ) %>%
         rename(age_group = characteristic) %>%
         select(code_urn, age_group, number, pupil_percent)
-}
-
-
-prep_ey_funded_takeup_download <- function(ey_funded_takeup_data) {
-    #' Filters the DfE data on number of places and takeup of government funded childcare. 
-    #' It also combines NE and Y&H regions into one.
-    #'
-    #' Args:
-    #'   ey_funded_takeup_data: (data.frame) the data from  `1_early_years_provision_children_registered_2018_2024.csv`` file.
-    #'
-    #' Returns:
-    #'   A data.frame with the area codes, age group category, then takeup_number, funded_number, takeup_percent, funded_percent
-    #'   funded_percent is calculated from the number of funded places of the age group  / total population of that age group
-    #'  
-    
-    # url for the data from GOV.UK 
-    data_path <- unz("./data/education-provision-children-under-5_2024.zip", "data/1_early_years_provision_children_registered_2018_2024.csv")
-
-    # Read the data.
-    ey_funded_takeup_data <-
-        read_csv(
-            data_path,
-            col_types = list(
-            number_children = col_integer(),
-            number_eligible_children = col_integer(),
-            percentage_eligible_children = col_number()
-            )
-        ) |>
-        filter(
-            time_period == 2024,
-            age %in% c("2-year-olds","3-year-olds", "4-year-olds"),
-            !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London")) # filter out the inner and outer london regions
-        ) |>
-        mutate(
-        code_urn = case_when(
-            geographic_level == "Local authority" ~ new_la_code,
-            geographic_level == "Regional" ~ region_code,
-            geographic_level == "National" ~ country_code,
-        ),
-        code_urn = case_when(
-            code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
-            code_urn %in% c("E10000023") ~ "E06000065",
-            code_urn %in% c("E10000027") ~ "E06000066",
-            TRUE ~ code_urn
-        )
-        ) |>
-        group_by(code_urn, age) |>
-        summarise(across(c(number_children, number_eligible_children),sum),
-                .groups = 'drop') |>
-        mutate(
-            takeup_percent = round((number_children / number_eligible_children)*100,2)
-        ) %>% 
-        select(
-        code_urn, age, takeup_number = number_children, funded_number = number_eligible_children, takeup_percent
-        ) |>
-        filter(!code_urn %in% c("E12000003", "E12000001"))
-
-
-    # get populations data from staging database
-    ey_populations_data <-
-        tbl(
-            daisy_area_insights_staging,
-            in_schema(sql("dbo"), "_area_populations")
-        ) |>
-            collect() %>% 
-        select(
-        area_code, age_1_population, age_2_population, age_3_population, age_4_population
-        ) 
-
-    # join ey places data with population data
-    ey_funded_takeup_data_joined <- left_join(
-        ey_funded_takeup_data,
-        ey_populations_data,
-        by = c("code_urn" = "area_code")
-        ) 
-
-
-    # calculate the column of the funded percentage 
-    # number funded / population * 100
-    final_df <- ey_funded_takeup_data_joined %>%
-        mutate(
-            funded_percent = ifelse(age == "2-year-olds",
-                yes = round((funded_number / age_2_population) * 100,2),
-                no = ifelse(age == "3-year-olds",
-                    yes = round((funded_number / age_3_population) * 100,2),
-                    no = ifelse(age == "4-year-olds",
-                        yes = round((funded_number / age_4_population) * 100,2),
-                        no = NA
-                        )))
-    ) %>% 
-        select(
-        code_urn, age, takeup_number, funded_number, takeup_percent, funded_percent
-        ) 
 }
 
 
