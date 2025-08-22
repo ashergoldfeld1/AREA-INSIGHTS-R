@@ -7,7 +7,7 @@
 
 # Update this when theres a new publication
 # needs to be in %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '27 June 2025'
+publication_date_str <- '26 June 2025'
 
 
 # Load packages
@@ -32,24 +32,7 @@ write_csv(area_send_data, file = "output/area_send_data.csv")
 # Write the table directly to the database
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
-#dbWriteTable(ai_staging_db, "_areasend", area_send_data, overwrite = TRUE)
-
-
-
-# get data sources from staging database
-daisy_area_insights_staging <- dbConnect(
-    odbc::odbc(),
-    "daisy",
-    database = "area_insights_staging",
-    driver = "ODBC Driver 17 for SQL Server"
-)
-data_sources <-
-    tbl(
-        daisy_area_insights_staging,
-        in_schema(sql("dbo"), "_data_sources")
-    ) |>
-        collect() |>
-    mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
+dbWriteTable(ai_staging_db, "_areasend", area_send_data, overwrite = TRUE)
 
 
 # update the data sources table

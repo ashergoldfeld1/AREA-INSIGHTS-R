@@ -4,7 +4,7 @@
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '11 July 2025'
+publication_date_str <- '11 July 2024'
 
 
 use("janitor", "round_half_up")
