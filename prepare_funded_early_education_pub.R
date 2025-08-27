@@ -1,5 +1,5 @@
 #' Follow links to the download from this page
-#' https://explore-education-statistics.service.gov.uk/data-tables/education-provision-children-under-5
+#' https://explore-education-statistics.service.gov.uk/find-statistics/funded-early-education-and-childcare
 #' This file combines the old prepare_early_years_pupil_premium.R and prepare_ey_funded_takeup.R
 
 
@@ -15,7 +15,6 @@ library(readr)
 
 # import functions 
 base::source("./qa_data_functions.r")
-
 
 
 ###### Early Years Pupil Premium #######
