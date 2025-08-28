@@ -831,36 +831,44 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
             !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London")) # filter out the inner and outer london regions
         ) |>
         mutate(
-        across(
-        c("number_children", "number_eligible_children", "percentage_eligible_children"),
-        \(x) {
-            as.integer(case_when(
-            x %in% c("x", "z") ~ NA,
-            TRUE ~ x
-            ))
-        }),
-        code_urn = case_when(
-            geographic_level == "Local authority" ~ new_la_code,
-            geographic_level == "Regional" ~ region_code,
-            geographic_level == "National" ~ country_code,
-        ),
-        code_urn = case_when(
-            code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
-            code_urn %in% c("E10000023") ~ "E06000065",
-            code_urn %in% c("E10000027") ~ "E06000066",
-            TRUE ~ code_urn
-        )
+            across(
+                c("number_children", "number_eligible_children", "percentage_eligible_children"),
+                \(x) {
+                    as.integer(case_when(
+                    x %in% c("x", "z") ~ NA,
+                    TRUE ~ x
+                    ))
+                }
+            ),
+            code_urn = case_when(
+                geographic_level == "Local authority" ~ new_la_code,
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code,
+            ),
+            code_urn = case_when(
+                code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
+                code_urn %in% c("E10000023") ~ "E06000065",
+                code_urn %in% c("E10000027") ~ "E06000066",
+                TRUE ~ code_urn
+            )
         ) |>
         group_by(code_urn, age) |>
-        summarise(across(c(number_children, number_eligible_children),sum),
-                .groups = 'drop') |>
+        summarise(
+            across(c(number_children, number_eligible_children),sum),
+            .groups = 'drop'
+        ) |>
         mutate(
-        takeup_percent = case_when(
-            number_children == 0 & number_eligible_children == 0 ~ 0,
-            TRUE ~ round((number_children / number_eligible_children) * 100, 2)
-        )) |> 
+            takeup_percent = case_when(
+                number_children == 0 & number_eligible_children == 0 ~ 0,
+                TRUE ~ round((number_children / number_eligible_children) * 100, 2)
+            )
+        ) |> 
         select(
-        code_urn, age, takeup_number = number_children, funded_number = number_eligible_children, takeup_percent
+            code_urn,
+            age,
+            takeup_number = number_children,
+            funded_number = number_eligible_children,
+            takeup_percent
         ) |>
         filter(!code_urn %in% c("E12000003", "E12000001"))
 
@@ -869,38 +877,47 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
     ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
     ey_populations_data <-
-    tbl(
-        ai_db,
-        I("dbo._area_populations")
-    ) |>
-    collect() |>
-    select(
-        area_code, age_1_population, age_2_population, age_3_population, age_4_population
-        ) 
+        tbl(
+            ai_db,
+            I("dbo._area_populations")
+        ) |>
+        collect() |>
+        select(
+            area_code,
+            age_1_population,
+            age_2_population,
+            age_3_population,
+            age_4_population
+        )
 
     # join ey places data with population data
-    ey_funded_takeup_data_joined <- left_join(
-        ey_funded_takeup_data,
-        ey_populations_data,
-        by = c("code_urn" = "area_code")
+    ey_funded_takeup_data_joined <-
+        ey_funded_takeup_data |>
+        left_join(
+            ey_populations_data,
+            by = c("code_urn" = "area_code")
         ) 
 
 
     # calculate the column of the funded percentage 
     # number funded / population * 100
-    final_df <- ey_funded_takeup_data_joined |>
+    final_df <-
+        ey_funded_takeup_data_joined |>
         mutate(
-            funded_percent = ifelse(age == "2-year-olds",
-                yes = round((funded_number / age_2_population) * 100,2),
-                no = ifelse(age == "3-year-olds",
-                    yes = round((funded_number / age_3_population) * 100,2),
-                    no = ifelse(age == "4-year-olds",
-                        yes = round((funded_number / age_4_population) * 100,2),
-                        no = NA
-                        )))
-    ) |> 
+            funded_percent = case_when(
+                age == "2-year-olds" ~ round((funded_number / age_2_population) * 100,2),
+                age == "3-year-olds" ~ round((funded_number / age_3_population) * 100,2),
+                age == "4-year-olds" ~ round((funded_number / age_4_population) * 100,2),
+                TRUE ~ NA
+            )
+        ) |> 
         select(
-        code_urn, age, takeup_number, funded_number, takeup_percent, funded_percent
+            code_urn,
+            age,
+            takeup_number,
+            funded_number,
+            takeup_percent,
+            funded_percent
         ) 
     return(final_df)
 }

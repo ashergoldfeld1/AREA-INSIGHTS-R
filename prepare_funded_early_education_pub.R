@@ -15,6 +15,7 @@ library(readr)
 
 # import functions 
 base::source("./qa_data_functions.r")
+ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 
 ###### Early Years Pupil Premium #######
@@ -26,25 +27,24 @@ eypp_data <- read_csv(unz(
 )) |>
   prep_ey_pp_area_download()
 
-# Write the data out to a CSV file. This can be uploaded to the [area_insights] database into [dbo].[_early_years_pupil_premium], or go to step 8.
+# Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_early_years_pupil_premium].
 write_csv(eypp_data, file = "output/early_years_pupil_premium.csv")
 
 # write to database
-ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(ai_db, "_early_years_pupil_premium", eypp_data, overwrite = TRUE)
 
 
 
 # Add to data sources card
-publication_identifier="early-years-pupil-premium" 
-card_title = "Pupil Premium Early Years" 
-publication_name="Funded early education and childcare" 
-publisher="Department for Education, Explore education statistics" 
-publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/funded-early-education-and-childcare/" 
-publication_date = as.Date(publication_date_str, format = "%d %B %Y")
-update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Numbers and percentages of early years pupils allocated pupil premium by local authority." 
-geographies="Local authority" 
+publication_identifier <- "early-years-pupil-premium"
+card_title <- "Pupil Premium Early Years"
+publication_name <- "Funded early education and childcare"
+publisher <- "Department for Education, Explore education statistics"
+publication_url <- "https://explore-education-statistics.service.gov.uk/find-statistics/funded-early-education-and-childcare/"
+publication_date <- as.Date(publication_date_str, format = "%d %B %Y")
+update_date <- as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication <- "Numbers and percentages of early years pupils allocated pupil premium by local authority."
+geographies <- "Local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 
@@ -66,10 +66,10 @@ write_csv(ey_funded_takeup_data, file = "output/ey_funded_takeup.csv")
 dbWriteTable(ai_db, "_ey_funded_takeup", ey_funded_takeup_data, overwrite = TRUE)
 
 # Update data sources table
-publication_identifier="early-years-registered-takeup"
-card_title = "Early years registered and take-up rates"
-update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Number and percentage of eligible children registered for government-funded early years provision by age." 
-geographies="National, regional, local authority" 
+publication_identifier <- "early-years-registered-takeup"
+card_title <- "Early years registered and take-up rates"
+update_date <- as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication <- "Number and percentage of eligible children registered for government-funded early years provision by age."
+geographies <- "National, regional, local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
