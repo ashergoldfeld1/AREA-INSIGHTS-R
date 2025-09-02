@@ -270,10 +270,7 @@ schools_context_data <- tbl(
     daisy_area_insights_staging,
     I("dbo._schools_context")
 ) |>
-    collect() |> # putting this in because one postcode had a single lowercase letter which was giving an error
-    mutate(
-        postcode = toupper(postcode)
-    )
+    collect() 
 
 schools_datamart_table <-
     tbl(

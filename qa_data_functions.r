@@ -715,7 +715,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
                 )
             }
         ), 
-        age_range = paste(`Statutory lowest age`, "-", `Statutory highest age`)
+        age_range = paste0(`Statutory lowest age`, "–", `Statutory highest age`)
     ) |> 
     select(-c(`Statutory lowest age`, `Statutory highest age`))
 
