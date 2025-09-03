@@ -2792,3 +2792,106 @@ prep_jtai_data <- function(jtai_datamart_db) {
 
   return(jtai_data_joined)
 }
+
+prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights_staging){
+    #' Gets data from Compare school and college performance in England using FES destinations guidanace
+    #'
+    #' Inputs:
+    #'   Download from Compare school and college performance in England
+    #'   localauthority from the area insighs staging table
+    #'   local authority codes lookup from the area insights staging table
+    #'
+    #' Outputs:
+    #'   Filters fes destinations data on the LA and NAT.
+    #'   Changes 'SP' - small percentage to 0 - aligned with FES team
+
+  # Step 1: Filter and rename columns
+  fes_destinations_download <- fes_destinations |>
+    filter(str_detect(RECTYPE, regex("LA|NAT"))) |>
+    select(
+      LEA,
+      ALL_COHORT,
+      ALL_PROGRESSED,
+      ALL_APPREN,
+      ALL_HE,
+      ALL_TOP3RD,
+      ALL_HTECH,
+      RECTYPE
+    ) |>
+    rename(
+      code_urn = LEA,
+      number_of_learners = ALL_COHORT,
+      progressing_to_higher_education_or_training = ALL_PROGRESSED,
+      higher_apprenticeships = ALL_APPREN,
+      degrees_all = ALL_HE,
+      degrees_at_top_third_higher_education_institutions = ALL_TOP3RD,
+      other_study_at_level_4_or_5 = ALL_HTECH
+    ) |>
+    mutate(
+      code_urn = as.character(code_urn)
+    )
+  
+  # Step 2: Load LA code lookup table from database
+  la_codes <- tbl(
+            daisy_area_insights_staging, I("dbo._local_authority_codes_lookup")) |>
+    collect() |>
+    mutate(dfe_code = as.character(dfe_code))
+  
+  # Step 3: Join on code_urn = dfe_code and assign ons_code
+  fes_destinations_download <- fes_destinations_download |>
+    left_join(
+      la_codes |> select(dfe_code, ons_code),
+      by = c("code_urn" = "dfe_code")
+    ) |>
+    mutate(
+      ons_code = case_when(
+        RECTYPE == "NAT" ~ "E92000001",
+        TRUE ~ coalesce(ons_code, code_urn)
+      )
+    )
+  
+  # Step 4: Join ons_code to region_code in _localauthority to get region_code
+  region_match_lookup <- tbl(
+            daisy_area_insights_staging, I("dbo._localauthority")) |>
+    select(region_code, within_region_code) |>
+    collect() |>
+    mutate(ons_code = as.character(region_code)) |>
+    select(ons_code, within_region_code)
+  
+  fes_destinations_download <- fes_destinations_download |>
+    left_join(region_match_lookup, by = "ons_code") |>
+    rename(region_code = within_region_code)|>
+    mutate(
+      region_code = case_when(
+        RECTYPE == "NAT" ~ "E92000001",
+        TRUE ~ coalesce(region_code, code_urn)
+      )
+    )
+  
+  # Step 5: Replace "SP" with 0, remove %, convert to numeric
+  fes_destinations_download <- fes_destinations_download |>
+    mutate(across(
+      c(number_of_learners, 
+        progressing_to_higher_education_or_training, 
+        higher_apprenticeships, 
+        degrees_all, 
+        degrees_at_top_third_higher_education_institutions, 
+        other_study_at_level_4_or_5),
+      ~ case_when(
+          toupper(as.character(.)) == "SP" ~ "0",
+          TRUE ~ str_remove_all(as.character(.), "%")
+        ) |> as.numeric()
+    ))
+  
+  # Step 6: Remove unwanted columns and reorder
+  fes_destinations_download <- fes_destinations_download |>
+    select(
+      ons_code,
+      region_code,
+      everything(),
+      -code_urn,
+      -RECTYPE
+    )
+  
+  return(fes_destinations_download)
+}
