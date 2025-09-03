@@ -648,7 +648,186 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
 }
 
 
+prep_schools_context <- function(schools_context_data, ey_context_data, postcode_db_table, fsm_table, la_code_table) {
+    #' Recreates the stored procedure creating the schools context table
+    #'
+    #' Args:
+    #'   schools_context_data: (data.frame) the data from  `schools_context_data` from schools daily SON
+    #'   ey_context_data: (data.frame) the data from  `ey_context_data` from EY external MI
+    #'   postcode_db_table: table of postcodes and msoa information
+    #'   fsm_table: table with fsm information at provider level
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes and school/EY context information
+
+    schools_context_data <- schools_context_data |> 
+    select(
+        urn = URN,
+        ofsted_phase = `Ofsted phase`,
+        type_of_education = `Type of education`,
+        sixth_form = `Sixth form`,
+        provider_faith_grouping = `Provider Faith Grouping`,
+        ofsted_region = `Ofsted region`,
+        local_authority = `Local authority`,
+        parliamentary_constituency = `Parliamentary constituency`,
+        `address_line_1`,
+        `address_line_2`,
+        `address_line_3`,
+        `town`,
+        `county`,
+        postcode = `Postcode`,
+        number_on_roll = `Total number of pupils`,
+        `Statutory lowest age`,
+        `Statutory highest age`,
+        # Place these below at end to fix driver bug
+        # `nvarchar(max)` fields at the end
+        provider_faith_ethos = `Provider Faith - Ethos`,
+        single_academy_trust_uid = `Standalone trust UID`,
+        multi_academy_trust_uid = `Multi-academy trust UID`,
+        single_academy_trust_name = `Standalone trust Name`,
+        multi_academy_trust_name = `Multi-academy trust name`,
+        school_name = `School name`
+    ) |>
+    collect() |>
+    mutate(
+        postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
+        sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form"),
+        combined_academy_trust_uid = case_when(
+            !is.na(multi_academy_trust_uid) ~ multi_academy_trust_uid,
+            !is.na(single_academy_trust_uid) ~ single_academy_trust_uid,
+            TRUE ~ "0"
+        ),
+        combined_academy_trust_name = case_when(
+            !is.na(multi_academy_trust_name) ~ multi_academy_trust_name,
+            !is.na(single_academy_trust_name) ~ single_academy_trust_name,
+            TRUE ~ "0"
+        ),
+        across(
+            c(
+                address_line_2, address_line_3, town, county,
+                single_academy_trust_uid, single_academy_trust_name,
+                multi_academy_trust_uid, multi_academy_trust_name
+            ),
+            \(x) {
+                case_when(
+                    is.na(x) ~ "0",
+                    TRUE ~ x
+                )
+            }
+        ), 
+        age_range = paste0(`Statutory lowest age`, "–", `Statutory highest age`)
+    ) |> 
+    select(-c(`Statutory lowest age`, `Statutory highest age`))
+
+    # get and process the ey provider information
+    ey_context_data <- ey_context_data |>
+    filter(
+        `Provider Status` == "active",
+        `Provider Type` %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
+    ) |>
+    select(
+        urn = `Provider URN`,
+        ofsted_phase = `Provider Type`,
+        ofsted_region = `Ofsted Region`,
+        local_authority = `Local Authority`,
+        parliamentary_constituency = `Parliamentary Constituency`,
+        address_line_1 = `Provider Address Line 1`,
+        address_line_2 = `Provider Address Line 2`,
+        address_line_3 = `Provider Address Line 3`,
+        town = `Provider Town`,
+        postcode = `Provider Postcode`,
+        school_name = `Provider Name`,
+        number_on_roll = `Places`
+    ) |>
+    collect() |>
+    mutate(
+        postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
+        ofsted_phase = case_when(
+            str_detect(ofsted_phase, "Childminder") ~ "Childminder",
+            str_detect(ofsted_phase, "Childcare") ~ "Childcare",
+            TRUE ~ ofsted_phase
+        ),
+        age_range = "EY",
+        school_name = trimws(school_name)
+    )
+
+    # get the postcode information
+    postcode_db_table <- postcode_db_table |>
+    select(
+        postcode,
+        msoa_region_code = super_output_area_mid_2021,
+        latitude,
+        longitude = longditude
+    ) |>
+    collect() |>
+    mutate(
+        postcode = str_to_upper(str_remove(postcode, "[:space:]*$"))
+    )
+
+    fsm_table <- fsm_table |>
+    select(code_urn, fsm_percent) |>
+    collect()
+
+    schools_joined <- schools_context_data |>
+        left_join(postcode_db_table, by = "postcode") |>
+        left_join(fsm_table, by = c("urn" = "code_urn")) |>
+        mutate(
+            remit = "Schools"
+        ) |>
+        filter(!is.na(latitude))
+
+    ey_joined <-
+        ey_context_data |>
+        left_join(postcode_db_table, by = "postcode") |>
+        mutate(
+            urn = str_c("EY_", urn),
+            remit = "EY"
+        ) 
+
+    source_tables_joined <-
+    bind_rows(
+            schools_joined,
+            ey_joined
+        ) |>
+    mutate(
+        across(
+            c(
+                type_of_education, sixth_form,
+                provider_faith_grouping, provider_faith_ethos,
+                #address_line_2, address_line_3,
+                town, county,
+                combined_academy_trust_uid, combined_academy_trust_name,
+                single_academy_trust_uid, single_academy_trust_name,
+                multi_academy_trust_uid, multi_academy_trust_name
+            ),
+            \(x) {
+                case_when(
+                    is.na(x) ~ "0",
+                    TRUE ~ x
+                )
+            }
+        )
+    )
+
+    la_code_table <- la_code_table |> collect()
+
+    final_table <- source_tables_joined |>
+        left_join(la_code_table, by = c("local_authority" = "la_name")) |>
+        rename(la_code = ons_code) 
+
+    return(final_table)
+}
+
+
 prep_schools_inspections_outcomes <- function(schools_inspections_data) {
+    #' Recreates the stored procedure creating the schools inspection outcomes table
+    #'
+    #' Args:
+    #'   schools_inspections_data: (data.frame) the data from  `schools_inspections_data` from schools daily SON
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes and school inspection outcome information
+
     schools_inspections_data <- schools_inspections_data |> 
     filter(
         !is.na(`Publication date`)
