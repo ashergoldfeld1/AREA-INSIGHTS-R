@@ -45,7 +45,6 @@ daisy_area_insights_staging <- dbConnect(odbc::odbc(), "daisy", database = "area
 
 dbWriteTable(daisy_area_insights_staging, "_fes_destinations", fes_destinations, overwrite = TRUE)
 
-##need to change this ####
 # Adding FES Destinations
 publication_identifier="fes-destinations" 
 card_title = "16-18 Destinations" 
