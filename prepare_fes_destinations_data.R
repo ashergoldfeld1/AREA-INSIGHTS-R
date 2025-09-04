@@ -32,7 +32,7 @@ base::options("scipen" = 10)
 
 # 2. Read in the data.
 fes_destinations <-
-  read.csv("./data/2023-2024_england_ks5-studest-he.csv") |>
+  readr:: read_csv("./data/2023-2024_england_ks5-studest-he.csv") |>
   prep_fes_destinations_download(daisy_area_insights_staging = daisy_area_insights_staging)
 
 # 6. Write the table to a CSV.
