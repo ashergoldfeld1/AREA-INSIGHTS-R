@@ -51,4 +51,3 @@ description_of_publication="Data showing the proportions of 16- and 17-year-olds
 geographies="National, regional and local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
-

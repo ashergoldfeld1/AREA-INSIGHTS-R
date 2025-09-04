@@ -2839,7 +2839,7 @@ prep_fes_neet_download <- function(fes_neet){
   fes_neet_download <- fes_neet_filtered |>
     select(
       ons_code,
-      avgcohort,	
+      avgcohort,    
       avgNEETNK, 
       NEETNKprop,
       NEETprop,
