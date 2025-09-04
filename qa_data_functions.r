@@ -2814,7 +2814,7 @@ prep_fes_neet_download <- function(fes_neet){
   # Step 2: Filter to relevant records (don't filter out region/country level data)
   fes_neet_filtered <- fes_neet |>
     filter(
-      time_period == "2025",
+      time_period == max(time_period),
       Age == "16-17",
       Characteristic_grouping == "Total",
       Characteristic == "Total"

@@ -9,12 +9,7 @@
 
 # Load packages
 library(dplyr)
-library(readr)
-library(stringr)
-library(tidyr)
-library(odbc)
-library(DBI)
-library(janitor)
+library(tidyverse)
 
 source("qa_data_functions.r")
 
@@ -31,7 +26,7 @@ fes_neet <-
   prep_fes_neet_download()
 
 # 6. Write the table to a CSV.
-readr::write_excel_csv(fes_neet, file = "output/fes_neet.csv")
+readr::write_csv(fes_neet, file = "output/fes_neet.csv")
 
 # 7. Write the table to the database.
 # Must set up an ODBC connection to 'daisy' server.
@@ -41,8 +36,8 @@ dbWriteTable(daisy_area_insights_staging, "_fes_neet", fes_neet, overwrite = TRU
 
 # Adding FES NEET
 publication_identifier="fes-neet" 
-card_title = "NEET and participation" 
-publication_name="NEET and participation: local authority figures" 
+card_title = "FES NEET and participation" 
+publication_name="FES NEET and participation: local authority figures" 
 publisher="Department for Education, Explore education statistics" 
 publication_url="https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures" 
 publication_date=as.Date(publication_date_str_fes_neet, format = "%d %B %Y")
