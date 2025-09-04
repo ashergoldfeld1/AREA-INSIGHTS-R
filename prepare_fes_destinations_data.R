@@ -17,10 +17,9 @@
 library(dplyr)
 library(readr)
 library(stringr)
-library(tidyr)
-library(odbc)
+library(dbplyr)
 library(DBI)
-library(janitor)
+library(odbc)
 
 source("qa_data_functions.r")
 
@@ -37,7 +36,7 @@ fes_destinations <-
   prep_fes_destinations_download(daisy_area_insights_staging = daisy_area_insights_staging)
 
 # 6. Write the table to a CSV.
-readr::write_excel_csv(fes_destinations, file = "output/fes_destinations.csv")
+readr:: write_csv(fes_destinations, file = "output/fes_destinations.csv")
 
 # 7. Write the table to the database.
 # Must set up an ODBC connection to 'daisy' server.
@@ -47,13 +46,13 @@ dbWriteTable(daisy_area_insights_staging, "_fes_destinations", fes_destinations,
 
 # Adding FES Destinations
 publication_identifier="fes-destinations" 
-card_title = "16-18 Destinations" 
-publication_name="16-18 destinations measures" 
+card_title = "16-18 Destination measures" 
+publication_name="16-18 Destination measures" 
 publisher="Department for Education, Explore education statistics" 
-publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/16-18-destination-measures/data-guidance" 
+publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/16-18-destination-measures/" 
 publication_date=as.Date(publication_date_str_fes_destinations, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="This document describes the data included in the latest 16-18 destination measures Official Statistics release’s underlying data files." 
+description_of_publication="The publication covers students who left 16 to 18 study by the end of the 2021/22 academic year and follows their destinations in the 2022/23 academic year." 
 geographies="National, local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

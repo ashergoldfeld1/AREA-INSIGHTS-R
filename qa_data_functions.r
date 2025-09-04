@@ -2806,7 +2806,7 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     #'   Changes 'SP' - small percentage to 0 - aligned with FES team
 
   # Step 1: Filter and rename columns
-  fes_destinations_download <- fes_destinations |>
+  fes_destinations_data <- fes_destinations |>
     filter(str_detect(RECTYPE, regex("LA|NAT"))) |>
     select(
       LEA,
@@ -2838,18 +2838,17 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     mutate(dfe_code = as.character(dfe_code))
   
   # Step 3: Join on code_urn = dfe_code and assign ons_code
-  fes_destinations_download <- fes_destinations_download |>
-    left_join(
-      la_codes |> select(dfe_code, ons_code),
-      by = c("code_urn" = "dfe_code")
+  fes_destinations_data <- fes_destinations_data |>
+  left_join(
+    la_codes |> select(dfe_code, ons_code),
+    by = c("code_urn" = "dfe_code")
     ) |>
     mutate(
-      ons_code = case_when(
+    ons_code = case_when(
         RECTYPE == "NAT" ~ "E92000001",
         TRUE ~ coalesce(ons_code, code_urn)
-      )
     )
-  
+    )
   # Step 4: Join ons_code to region_code in _localauthority to get region_code
   region_match_lookup <- tbl(
             daisy_area_insights_staging, I("dbo._localauthority")) |>
@@ -2858,7 +2857,7 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     mutate(ons_code = as.character(region_code)) |>
     select(ons_code, within_region_code)
   
-  fes_destinations_download <- fes_destinations_download |>
+  fes_destinations_data <- fes_destinations_data |>
     left_join(region_match_lookup, by = "ons_code") |>
     rename(region_code = within_region_code)|>
     mutate(
@@ -2869,7 +2868,7 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     )
   
   # Step 5: Replace "SP" with 0, remove %, convert to numeric
-  fes_destinations_download <- fes_destinations_download |>
+  fes_destinations_data <- fes_destinations_data |>
     mutate(across(
       c(number_of_learners, 
         progressing_to_higher_education_or_training, 
@@ -2884,7 +2883,7 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     ))
   
   # Step 6: Remove unwanted columns and reorder
-  fes_destinations_download <- fes_destinations_download |>
+  fes_destinations_data <- fes_destinations_data |>
     select(
       ons_code,
       region_code,
@@ -2892,6 +2891,54 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
       -code_urn,
       -RECTYPE
     )
+
+  # Step 7: Manually add Cumberland, Westmorlands and Isles of Scilly rows
+    cumberland <- tibble(
+    ons_code = "E06000063",
+    region_code = "E12000002",
+    number_of_learners = -999,
+    progressing_to_higher_education_or_training = -999,
+    higher_apprenticeships = -999,
+    degrees_all = -999,
+    degrees_at_top_third_higher_education_institutions = -999,
+    other_study_at_level_4_or_5 = -999
+  )
+
+  westmorlands <- tibble(
+    ons_code = "E06000064",
+    region_code = "E12000002",
+    number_of_learners = -999,
+    progressing_to_higher_education_or_training = -999,
+    higher_apprenticeships = -999,
+    degrees_all = -999,
+    degrees_at_top_third_higher_education_institutions = -999,
+    other_study_at_level_4_or_5 = -999
+  )
+
+  isles_of_scilly <- tibble(
+    ons_code = "E06000053",
+    region_code = "E12000009",
+    number_of_learners = -999,
+    progressing_to_higher_education_or_training = -999,
+    higher_apprenticeships = -999,
+    degrees_all = -999,
+    degrees_at_top_third_higher_education_institutions = -999,
+    other_study_at_level_4_or_5 = -999
+  )
+
+  city_of_london <- tibble(
+    ons_code = "E09000001",
+    region_code = "E12000007",
+    number_of_learners = -999,
+    progressing_to_higher_education_or_training = -999,
+    higher_apprenticeships = -999,
+    degrees_all = -999,
+    degrees_at_top_third_higher_education_institutions = -999,
+    other_study_at_level_4_or_5 = -999
+  )
+  
+  # Combine new rows
+  fes_destinations_download <- bind_rows(fes_destinations_data, cumberland, westmorlands, isles_of_scilly, city_of_london)
   
   return(fes_destinations_download)
 }
