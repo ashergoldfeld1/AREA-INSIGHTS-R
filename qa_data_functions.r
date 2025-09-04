@@ -2820,21 +2820,25 @@ prep_fes_neet_download <- function(fes_neet){
       Characteristic == "Total"
     )
 
-  # Step 3: Add code_urn properly depending on which level is present
+  # Step 3: Add ons_code properly depending on which level is present
   fes_neet_filtered <- fes_neet_filtered |> 
     mutate(
-    code_urn = case_when(
+      ons_code = case_when(
         !is.na(new_la_code) & new_la_code != "" ~ new_la_code,
         !is.na(region_code) & region_code != "" ~ region_code,
         !is.na(country_code) & country_code != "" ~ country_code,
         TRUE ~ NA_character_
-    )
+      ),
+        ons_code = case_when(
+        ons_code %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ ons_code
+        )
     )
 
   # Step 4: Select and rename
   fes_neet_download <- fes_neet_filtered |>
     select(
-      code_urn,
+      ons_code,
       avgcohort,	
       avgNEETNK, 
       NEETNKprop,
@@ -2851,13 +2855,15 @@ prep_fes_neet_download <- function(fes_neet){
       change_in_year = annual_change_NEETNK 
     ) |>
     mutate(
-      code_urn = as.character(code_urn),
+      ons_code = as.character(ons_code),
       number_of_16_to_17_year_olds_known_to_LA = as.numeric(number_of_16_to_17_year_olds_known_to_LA),
       total_number_NEET_or_not_known = as.numeric(total_number_NEET_or_not_known),
       proportion_NEET_or_not_known = as.numeric(proportion_NEET_or_not_known),
       known_to_be_NEET = as.numeric(known_to_be_NEET),
       activity_not_known = as.numeric(activity_not_known),
-      change_in_year = as.numeric(change_in_year))
+      change_in_year = as.numeric(change_in_year)
+    ) |>
+    distinct(ons_code, .keep_all = TRUE)  # Keep only one record per ons_code
 
   return(fes_neet_download)
 }
