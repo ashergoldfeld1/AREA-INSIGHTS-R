@@ -22,7 +22,7 @@ base::options("scipen" = 10)
 
 # 2. Read in the data.
 fes_neet <-
-  read.csv("./data/ud_neet_characteristics.csv") |>
+  readr:: read_csv("./data/ud_neet_characteristics.csv") |>
   prep_fes_neet_download()
 
 # 6. Write the table to a CSV.
