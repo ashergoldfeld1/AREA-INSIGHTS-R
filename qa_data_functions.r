@@ -2847,19 +2847,19 @@ prep_fes_neet_download <- function(fes_neet){
       annual_change_NEETNK
     ) |>
     rename(
-      number_of_16_to_17_year_olds_known_to_LA = avgcohort, 
-      total_number_NEET_or_not_known = avgNEETNK,
-      proportion_NEET_or_not_known = NEETNKprop,
-      known_to_be_NEET = NEETprop,
+      number_of_16_to_17_year_olds_known_to_la = avgcohort, 
+      total_number_neet_or_not_known = avgNEETNK,
+      proportion_neet_or_not_known = NEETNKprop,
+      known_to_be_neet = NEETprop,
       activity_not_known = Notknownprop, 
       change_in_year = annual_change_NEETNK 
     ) |>
     mutate(
       ons_code = as.character(ons_code),
-      number_of_16_to_17_year_olds_known_to_LA = as.numeric(number_of_16_to_17_year_olds_known_to_LA),
-      total_number_NEET_or_not_known = as.numeric(total_number_NEET_or_not_known),
-      proportion_NEET_or_not_known = as.numeric(proportion_NEET_or_not_known),
-      known_to_be_NEET = as.numeric(known_to_be_NEET),
+      number_of_16_to_17_year_olds_known_to_la = as.numeric(number_of_16_to_17_year_olds_known_to_la),
+      total_number_neet_or_not_known = as.numeric(total_number_neet_or_not_known),
+      proportion_neet_or_not_known = as.numeric(proportion_neet_or_not_known),
+      known_to_be_neet = as.numeric(known_to_be_neet),
       activity_not_known = as.numeric(activity_not_known),
       change_in_year = as.numeric(change_in_year)
     ) |>
