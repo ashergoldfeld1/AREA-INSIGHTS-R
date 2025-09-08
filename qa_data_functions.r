@@ -2796,91 +2796,65 @@ prep_jtai_data <- function(jtai_datamart_db) {
 prep_fes_neet_download <- function(fes_neet){
     #' Gets data from https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures 
     #' using the FES NEET guidanace https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true
-    #'
+    
     #' Inputs:
     #'   Download from NEET and participation local authority figures
-    #'
+    
     #' Outputs:
     #'   Filters FES NEET data on the LA and NAT.
     
-  # Step 1: Ensure character types for code columns
-  fes_neet <- fes_neet |> 
-    mutate(
-      new_la_code = as.character(new_la_code),
-      region_code = as.character(region_code),
-      country_code = as.character(country_code)
-    )
-
-  # Step 2: Filter to relevant records (don't filter out region/country level data)
-  fes_neet_filtered <- fes_neet |>
+    # Step 1: Filter relevant records
+    fes_neet_filtered <- fes_neet |>
     filter(
       time_period == max(time_period, na.rm = TRUE),
       Age == "16-17",
       Characteristic_grouping == "Total",
       Characteristic == "Total"
-    )
+    ) |>
 
-  # Step 3: Add ons_code properly depending on which level is present
-  fes_neet_filtered <- fes_neet_filtered |> 
-    mutate(across(c(new_la_code, region_code, country_code), ~na_if(., ""))) |> 
-    mutate(
-      ons_code = coalesce(new_la_code, region_code, country_code)
-    )
+    # Step 2: Replace empty strings with NA and coalesce codes
+    mutate(across(c(new_la_code, region_code, country_code), ~na_if(as.character(.), "")),
+           ons_code = coalesce(new_la_code, region_code, country_code)) |>
 
-  # Step 4: Select and rename
-  fes_neet_download <- fes_neet_filtered |>
-    select(
+    # Step 3: Select, rename, and convert types in one go
+    transmute(
       ons_code,
-      avgcohort,    
-      avgNEETNK, 
-      NEETNKprop,
-      NEETprop,
-      Notknownprop,
-      avgNEET,
-      avgNK
-    ) |>
-    rename(
-      number_of_16_to_17_year_olds_known_to_la = avgcohort, 
-      total_number_neet_or_not_known = avgNEETNK,
-      proportion_neet_or_not_known = NEETNKprop,
-      known_to_be_neet = NEETprop,
-      activity_not_known = Notknownprop
-    ) |>
-    mutate(
-      ons_code = as.character(ons_code),
-      number_of_16_to_17_year_olds_known_to_la = as.numeric(number_of_16_to_17_year_olds_known_to_la),
-      total_number_neet_or_not_known = as.numeric(total_number_neet_or_not_known),
-      proportion_neet_or_not_known = as.numeric(proportion_neet_or_not_known),
-      known_to_be_neet = as.numeric(known_to_be_neet),
-      activity_not_known = as.numeric(activity_not_known),
-      avgNEET = as.numeric(avgNEET),    
+      number_of_16_to_17_year_olds_known_to_la = as.numeric(avgcohort),
+      total_number_neet_or_not_known = as.numeric(avgNEETNK),
+      percent_neet_or_not_known = as.numeric(NEETNKprop),
+      percent_known_to_be_neet = as.numeric(NEETprop),
+      percent_activity_not_known = as.numeric(Notknownprop),
+      avgNEET = as.numeric(avgNEET),
       avgNK = as.numeric(avgNK)
-    ) 
-
-  # Step 5: Add combined region E12000099 = E12000003 + E12000001, and remove those two rows
-  combined_region <- fes_neet_download |> 
-    filter(ons_code %in% c("E12000003", "E12000001")) |> 
-    summarise(
-      number_of_16_to_17_year_olds_known_to_la = sum(number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE),
-      total_number_neet_or_not_known = sum(total_number_neet_or_not_known, na.rm = TRUE),
-      avgNEET = sum(avgNEET, na.rm = TRUE),
-      avgNK = sum(avgNK, na.rm = TRUE),
-      .groups = "drop"
-    ) |> 
-    mutate(
-      proportion_neet_or_not_known = (total_number_neet_or_not_known / number_of_16_to_17_year_olds_known_to_la) * 100,
-      known_to_be_neet = (avgNEET / number_of_16_to_17_year_olds_known_to_la) * 100,
-      activity_not_known = (avgNK / number_of_16_to_17_year_olds_known_to_la) * 100,
-      ons_code = "E12000099"
-    ) |> 
-    select(ons_code, everything(), -avgNEET, -avgNK)
-
-  # Remove rows with E12000003 and E12000001 and add combined region row
-  fes_neet_download <- fes_neet_download |> 
-   filter(!ons_code %in% c("E12000003", "E12000001")) |> 
-    bind_rows(combined_region) |> 
-    select(-avgNEET, -avgNK) |>  
-    arrange(ons_code)
+    )
+  
+    # Step 4: Combine regions E12000003 and E12000001 into E12000099
+    combined_region <- fes_neet_filtered |>
+      filter(ons_code %in% c("E12000003", "E12000001")) |>
+      summarise(
+        number_of_16_to_17_year_olds_known_to_la = sum(number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE),
+        total_number_neet_or_not_known = sum(total_number_neet_or_not_known, na.rm = TRUE),
+        avgNEET = sum(avgNEET * number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE) / number_of_16_to_17_year_olds_known_to_la,
+        avgNK = sum(avgNK * number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE) / number_of_16_to_17_year_olds_known_to_la,
+        .groups = "drop"
+        ) |>
+        mutate(
+        percent_neet_or_not_known = (total_number_neet_or_not_known / number_of_16_to_17_year_olds_known_to_la) * 100,
+        percent_known_to_be_neet = (avgNEET / number_of_16_to_17_year_olds_known_to_la) * 100,
+        percent_activity_not_known = (avgNK / number_of_16_to_17_year_olds_known_to_la) * 100,
+        ons_code = "E12000099"
+        ) 
+    # Step 5: Remove original regions and add combined region, then sort
+    fes_neet_download <- fes_neet_filtered|> 
+        filter(!ons_code %in% c("E12000003", "E12000001")) |>
+        bind_rows(combined_region) |>
+        arrange(ons_code) |>
+        select(ons_code,
+            number_of_16_to_17_year_olds_known_to_la,
+            total_number_neet_or_not_known,
+            percent_neet_or_not_known,
+            percent_known_to_be_neet,
+            percent_activity_not_known )
 
   return(fes_neet_download)
 }

@@ -1,5 +1,5 @@
-#' Gets data from https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures 
-#' using the FES NEET guidanace https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true
+#' Gets data from [Participation in education, training and NEET age 16 to 17 by local authority(]https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures)
+#' using the [FES NEET guidance](https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true)
 #'
 #' Inputs:
 #'   Download from NEET and participation local authority figures
@@ -24,7 +24,10 @@ base::options("scipen" = 10)
 
 # 1. Read in the data.
 fes_neet <-
-  read_csv("./data/ud_neet_characteristics.csv") |>
+  read_csv(unz(
+    "./data/participation-in-education-training-and-neet-age-16-to-17-by-local-authority_2024-25.zip",
+    "data/ud_neet_characteristics.csv"
+  )) |>
   prep_fes_neet_download()
 
 # 2. Write the table to a CSV.
