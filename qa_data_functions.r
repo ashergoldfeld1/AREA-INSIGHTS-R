@@ -2807,7 +2807,7 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
 
   # Step 1: Filter and rename columns
   fes_destinations_data <- fes_destinations |>
-    filter(str_detect(RECTYPE, regex("LA|NAT"))) |>
+    filter(RECTYPE %in% c("LA", "NAT"))|>
     select(
       LEA,
       ALL_COHORT,

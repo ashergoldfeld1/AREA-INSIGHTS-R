@@ -30,13 +30,21 @@ publication_date_str_fes_destinations <- '27 February 2025'
 # set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
 base::options("scipen" = 10)
 
+# 1. Connection to database
+daisy_area_insights_staging <- dbConnect(
+    odbc::odbc(),
+    "daisy",
+    database = "area_insights_staging",
+    driver = "ODBC Driver 17 for SQL Server"
+)
+
 # 2. Read in the data.
 fes_destinations <-
-  readr:: read_csv("./data/2023-2024_england_ks5-studest-he.csv") |>
+  read_csv("./data/2023-2024_england_ks5-studest-he.csv") |>
   prep_fes_destinations_download(daisy_area_insights_staging = daisy_area_insights_staging)
 
 # 6. Write the table to a CSV.
-readr:: write_csv(fes_destinations, file = "output/fes_destinations.csv")
+write_csv(fes_destinations, file = "output/fes_destinations.csv")
 
 # 7. Write the table to the database.
 # Must set up an ODBC connection to 'daisy' server.
