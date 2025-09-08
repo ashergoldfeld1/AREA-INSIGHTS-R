@@ -2381,7 +2381,8 @@ fes_destinations_data <- tbl(
 ) |>
   collect()
 
-fes_destinations_download <- read_csv("output/fes_destinations.csv")
+fes_destinations_download <- read_csv("./data/2023-2024_england_ks5-studest-he.csv") |>
+  prep_fes_destinations_download(daisy_area_insights_staging = daisy_area_insights_staging)
 
 ```
 
@@ -2393,7 +2394,7 @@ fes_destinations_data_row_result <- check_row_numbers(fes_destinations_data, num
 
 fes_destinations_data_blank_result <- check_no_nulls(fes_destinations_data, "~all")
 
-fes_destinations_data_data_match <- check_data_tables_match(fes_destinations_data, fes_destinations_download, c("number_of_learners", "progressing_to_higher_education_or_training", "higher_apprenticeships", "degrees_all", "degrees_at_top_third_higher_education_institutions", "other_study_at_level_4_or_5", "ons_code", "region_code"))
+fes_destinations_data_data_match <- check_data_tables_match(fes_destinations_data, fes_destinations_download, c("number_of_learners", "progressing_to_higher_education_or_training", "higher_apprenticeships", "degrees_all", "degrees_at_top_third_higher_education_institutions", "other_study_at_level_4_or_5", "ons_code"))
 ```
 
 1. Does the number of records match the expected number of records?

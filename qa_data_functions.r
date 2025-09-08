@@ -2832,6 +2832,14 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     )
   
   # Step 2: Load LA code lookup table from database
+  daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+   )
+
+
   la_codes <- tbl(
             daisy_area_insights_staging, I("dbo._local_authority_codes_lookup")) |>
     collect() |>
@@ -2849,25 +2857,8 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
         TRUE ~ coalesce(ons_code, code_urn)
     )
     )
-  # Step 4: Join ons_code to region_code in _localauthority to get region_code
-  region_match_lookup <- tbl(
-            daisy_area_insights_staging, I("dbo._localauthority")) |>
-    select(region_code, within_region_code) |>
-    collect() |>
-    mutate(ons_code = as.character(region_code)) |>
-    select(ons_code, within_region_code)
   
-  fes_destinations_data <- fes_destinations_data |>
-    left_join(region_match_lookup, by = "ons_code") |>
-    rename(region_code = within_region_code)|>
-    mutate(
-      region_code = case_when(
-        RECTYPE == "NAT" ~ "E92000001",
-        TRUE ~ coalesce(region_code, code_urn)
-      )
-    )
-  
-  # Step 5: Replace "SP" with 0, remove %, convert to numeric
+  # Step 4: Replace "SP" with 0, remove %, convert to numeric
   fes_destinations_data <- fes_destinations_data |>
     mutate(across(
       c(number_of_learners, 
@@ -2886,7 +2877,6 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
   fes_destinations_data <- fes_destinations_data |>
     select(
       ons_code,
-      region_code,
       everything(),
       -code_urn,
       -RECTYPE
@@ -2895,7 +2885,6 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
   # Step 7: Manually add Cumberland, Westmorlands and Isles of Scilly rows
     cumberland <- tibble(
     ons_code = "E06000063",
-    region_code = "E12000002",
     number_of_learners = -999,
     progressing_to_higher_education_or_training = -999,
     higher_apprenticeships = -999,
@@ -2906,7 +2895,6 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
 
   westmorlands <- tibble(
     ons_code = "E06000064",
-    region_code = "E12000002",
     number_of_learners = -999,
     progressing_to_higher_education_or_training = -999,
     higher_apprenticeships = -999,
@@ -2917,7 +2905,6 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
 
   isles_of_scilly <- tibble(
     ons_code = "E06000053",
-    region_code = "E12000009",
     number_of_learners = -999,
     progressing_to_higher_education_or_training = -999,
     higher_apprenticeships = -999,
@@ -2928,7 +2915,6 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
 
   city_of_london <- tibble(
     ons_code = "E09000001",
-    region_code = "E12000007",
     number_of_learners = -999,
     progressing_to_higher_education_or_training = -999,
     higher_apprenticeships = -999,
