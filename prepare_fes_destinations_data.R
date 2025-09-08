@@ -18,7 +18,6 @@ library(readr)
 library(dplyr)
 library(DBI)
 library(odbc)
-library(stringr) #'used to remove all % in the data"
 
 source("qa_data_functions.r")
 
@@ -32,7 +31,7 @@ base::options("scipen" = 10)
 # 1. Read in the data.
 fes_destinations <-
   read_csv("./data/2023-2024_england_ks5-studest-he.csv") |>
-  prep_fes_destinations_download(daisy_area_insights_staging = daisy_area_insights_staging)
+  prep_fes_destinations_download()
 
 # 2. Write the table to a CSV.
 write_csv(fes_destinations, file = "output/fes_destinations.csv")

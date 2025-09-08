@@ -2382,7 +2382,7 @@ fes_destinations_data <- tbl(
   collect()
 
 fes_destinations_download <- read_csv("./data/2023-2024_england_ks5-studest-he.csv") |>
-  prep_fes_destinations_download(daisy_area_insights_staging = daisy_area_insights_staging)
+  prep_fes_destinations_download()
 
 ```
 
