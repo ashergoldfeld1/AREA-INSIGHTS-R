@@ -2427,14 +2427,15 @@ display_table_mismatches(fes_destinations_data_data_match)
 # Table `[_fes_neet]`
 
 ```{r}
-#| label: load_fes_destinations_data
+#| label: load_fes_neet_data
 fes_neet_data <- tbl(
   daisy_area_insights_staging,
   I("dbo._fes_neet")
 ) |>
   collect()
 
-fes_neet_download <- read_csv("output/fes_neet.csv")
+fes_neet_download <- read_csv("./data/ud_neet_characteristics.csv") |>
+  prep_fes_neet_download()
 
 # Define and enforce numeric types on both datasets
 key_cols <- c(
@@ -2442,8 +2443,7 @@ key_cols <- c(
   "total_number_neet_or_not_known", 
   "proportion_neet_or_not_known",
   "known_to_be_neet",
-  "activity_not_known",
-  "change_in_year"
+  "activity_not_known"
 )
 
 fes_neet_data <- fes_neet_data |> 
@@ -2463,7 +2463,7 @@ fes_neet_data_blank_result <- check_no_nulls(fes_neet_data, "~all")
 
 fes_neet_data_data_match <- check_data_tables_match(fes_neet_data, fes_neet_download, c(
           "ons_code", "number_of_16_to_17_year_olds_known_to_la", "total_number_neet_or_not_known", 
-          "proportion_neet_or_not_known", "known_to_be_neet", "activity_not_known", "change_in_year"))
+          "proportion_neet_or_not_known", "known_to_be_neet", "activity_not_known"))
 ```
 
 1. Does the number of records match the expected number of records?

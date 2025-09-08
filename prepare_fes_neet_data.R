@@ -9,7 +9,9 @@
 
 # Load packages
 library(dplyr)
-library(tidyverse)
+library(odbc)
+libray(DBI)
+library(readr)
 
 source("qa_data_functions.r")
 
@@ -20,15 +22,15 @@ publication_date_str_fes_neet <- '17 July 2025'
 # set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
 base::options("scipen" = 10)
 
-# 2. Read in the data.
+# 1. Read in the data.
 fes_neet <-
-  readr:: read_csv("./data/ud_neet_characteristics.csv") |>
+  read_csv("./data/ud_neet_characteristics.csv") |>
   prep_fes_neet_download()
 
-# 6. Write the table to a CSV.
-readr::write_csv(fes_neet, file = "output/fes_neet.csv")
+# 2. Write the table to a CSV.
+write_csv(fes_neet, file = "output/fes_neet.csv")
 
-# 7. Write the table to the database.
+# 3. Write the table to the database.
 # Must set up an ODBC connection to 'daisy' server.
 daisy_area_insights_staging <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 

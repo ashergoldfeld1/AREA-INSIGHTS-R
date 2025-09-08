@@ -2836,7 +2836,6 @@ prep_fes_neet_download <- function(fes_neet){
       NEETNKprop,
       NEETprop,
       Notknownprop,
-      annual_change_NEETNK,
       avgNEET,
       avgNK
     ) |>
@@ -2845,8 +2844,7 @@ prep_fes_neet_download <- function(fes_neet){
       total_number_neet_or_not_known = avgNEETNK,
       proportion_neet_or_not_known = NEETNKprop,
       known_to_be_neet = NEETprop,
-      activity_not_known = Notknownprop, 
-      change_in_year = annual_change_NEETNK 
+      activity_not_known = Notknownprop
     ) |>
     mutate(
       ons_code = as.character(ons_code),
@@ -2855,7 +2853,6 @@ prep_fes_neet_download <- function(fes_neet){
       proportion_neet_or_not_known = as.numeric(proportion_neet_or_not_known),
       known_to_be_neet = as.numeric(known_to_be_neet),
       activity_not_known = as.numeric(activity_not_known),
-      change_in_year = as.numeric(change_in_year),
       avgNEET = as.numeric(avgNEET),    
       avgNK = as.numeric(avgNK)
     ) 
