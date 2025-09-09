@@ -2370,3 +2370,56 @@ display_check_no_nulls_result(jtai_inspection_blank_result)
 #| include: TRUE
 display_table_mismatches(jtai_inspection_data_match)
 ```
+
+# Table `[_fes_destinations]`
+
+```{r}
+#| label: load_fes_destinations_data
+fes_destinations_data <- tbl(
+  daisy_area_insights_staging,
+  I("dbo._fes_destinations")
+) |>
+  collect()
+
+fes_destinations_download <- read_csv("./data/2023-2024_england_ks5-studest-he.csv") |>
+  prep_fes_destinations_download()
+
+```
+
+```{r}
+#| label: fes_destinations_data
+
+number_fes_destinations_data <- nrow(fes_destinations_download)
+fes_destinations_data_row_result <- check_row_numbers(fes_destinations_data, number_fes_destinations_data)
+
+fes_destinations_data_blank_result <- check_no_nulls(fes_destinations_data, "~all")
+
+fes_destinations_data_data_match <- check_data_tables_match(fes_destinations_data, fes_destinations_download, "ons_code")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(fes_destinations_data_row_result)}
+#| label: print_fes_destinations_data_row_result
+#| include: TRUE
+
+cat(fes_destinations_data_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(fes_destinations_data_blank_result)}
+#| label: print_fes_destinations_data_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(fes_destinations_data_blank_result)
+```
+
+3. Does the data match between the tables?
+
+```{r class.output=chunk_pass(fes_destinations_data_data_match)}
+#| label: print_fes_destinations_data_data_match
+#| include: TRUE
+
+display_table_mismatches(fes_destinations_data_data_match)
+```
