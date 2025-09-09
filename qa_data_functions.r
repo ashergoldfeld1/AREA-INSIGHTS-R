@@ -2793,6 +2793,69 @@ prep_jtai_data <- function(jtai_datamart_db) {
   return(jtai_data_joined)
 }
 
+prep_fes_neet_download <- function(fes_neet){
+    #' Gets data from https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures 
+    #' using the FES NEET guidanace https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true
+    
+    #' Inputs:
+    #'   Download from NEET and participation local authority figures
+    
+    #' Outputs:
+    #'   Filters FES NEET data on the LA and NAT.
+    
+    # Step 1: Filter relevant records
+    fes_neet_filtered <- fes_neet |>
+    filter(
+      time_period == max(time_period, na.rm = TRUE),
+      Age == "16-17",
+      Characteristic_grouping == "Total",
+      Characteristic == "Total"
+    ) |>
+    mutate(across(c(new_la_code, region_code, country_code), ~na_if(as.character(.), "")),
+           ons_code = coalesce(new_la_code, region_code, country_code)) |>
+    transmute(
+      ons_code,
+      number_of_16_to_17_year_olds_known_to_la = as.numeric(avgcohort),
+      total_number_neet_or_not_known = as.numeric(avgNEETNK),
+      percent_neet_or_not_known = as.numeric(NEETNKprop),
+      percent_known_to_be_neet = as.numeric(NEETprop),
+      percent_activity_not_known = as.numeric(Notknownprop),
+      avgNEET = as.numeric(avgNEET),
+      avgNK = as.numeric(avgNK)
+    )
+  
+    # Step 2: Combine regions E12000003 and E12000001 into E12000099
+    combined_region <- fes_neet_filtered |>
+      filter(ons_code %in% c("E12000003", "E12000001")) |>
+      summarise(
+        number_of_16_to_17_year_olds_known_to_la = sum(number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE),
+        total_number_neet_or_not_known = sum(total_number_neet_or_not_known, na.rm = TRUE),
+        avgNEET = sum(avgNEET * number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE) / number_of_16_to_17_year_olds_known_to_la,
+        avgNK = sum(avgNK * number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE) / number_of_16_to_17_year_olds_known_to_la,
+        .groups = "drop"
+        ) |>
+        mutate(
+        percent_neet_or_not_known = (total_number_neet_or_not_known / number_of_16_to_17_year_olds_known_to_la) * 100,
+        percent_known_to_be_neet = (avgNEET / number_of_16_to_17_year_olds_known_to_la) * 100,
+        percent_activity_not_known = (avgNK / number_of_16_to_17_year_olds_known_to_la) * 100,
+        ons_code = "E12000099"
+        ) 
+
+    # Step 3: Remove original regions and add combined region, then sort
+    fes_neet_download <- fes_neet_filtered|> 
+        filter(!ons_code %in% c("E12000003", "E12000001")) |>
+        bind_rows(combined_region) |>
+        arrange(ons_code) |>
+        select(ons_code,
+            number_of_16_to_17_year_olds_known_to_la,
+            total_number_neet_or_not_known,
+            percent_neet_or_not_known,
+            percent_known_to_be_neet,
+            percent_activity_not_known )
+
+  return(fes_neet_download)
+}
+
 prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights_staging){
     #' Gets data from Compare school and college performance in England using FES destinations guidanace
     #'
