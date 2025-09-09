@@ -10,7 +10,7 @@
 # Load packages
 library(dplyr)
 library(odbc)
-libray(DBI)
+library(DBI)
 library(readr)
 
 source("qa_data_functions.r")

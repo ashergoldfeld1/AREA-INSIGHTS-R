@@ -2811,12 +2811,8 @@ prep_fes_neet_download <- function(fes_neet){
       Characteristic_grouping == "Total",
       Characteristic == "Total"
     ) |>
-
-    # Step 2: Replace empty strings with NA and coalesce codes
     mutate(across(c(new_la_code, region_code, country_code), ~na_if(as.character(.), "")),
            ons_code = coalesce(new_la_code, region_code, country_code)) |>
-
-    # Step 3: Select, rename, and convert types in one go
     transmute(
       ons_code,
       number_of_16_to_17_year_olds_known_to_la = as.numeric(avgcohort),
@@ -2828,7 +2824,7 @@ prep_fes_neet_download <- function(fes_neet){
       avgNK = as.numeric(avgNK)
     )
   
-    # Step 4: Combine regions E12000003 and E12000001 into E12000099
+    # Step 2: Combine regions E12000003 and E12000001 into E12000099
     combined_region <- fes_neet_filtered |>
       filter(ons_code %in% c("E12000003", "E12000001")) |>
       summarise(
@@ -2844,7 +2840,8 @@ prep_fes_neet_download <- function(fes_neet){
         percent_activity_not_known = (avgNK / number_of_16_to_17_year_olds_known_to_la) * 100,
         ons_code = "E12000099"
         ) 
-    # Step 5: Remove original regions and add combined region, then sort
+
+    # Step 3: Remove original regions and add combined region, then sort
     fes_neet_download <- fes_neet_filtered|> 
         filter(!ons_code %in% c("E12000003", "E12000001")) |>
         bind_rows(combined_region) |>

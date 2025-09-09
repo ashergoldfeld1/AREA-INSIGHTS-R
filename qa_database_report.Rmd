@@ -2439,10 +2439,6 @@ fes_neet_download <- read_csv(unz(
     "data/ud_neet_characteristics.csv"
   )) |>
   prep_fes_neet_download()
-
-fes_neet_data <- fes_neet_data 
-
-fes_neet_download <- fes_neet_download 
 ```
 
 ```{r}
@@ -2453,9 +2449,7 @@ fes_neet_data_row_result <- check_row_numbers(fes_neet_data, number_fes_neet_dat
 
 fes_neet_data_blank_result <- check_no_nulls(fes_neet_data, "~all")
 
-fes_neet_data_data_match <- check_data_tables_match(fes_neet_data, fes_neet_download, c(
-          "ons_code", "number_of_16_to_17_year_olds_known_to_la", "total_number_neet_or_not_known", 
-          "percent_neet_or_not_known", "percent_known_to_be_neet", "percent_activity_not_known"))
+fes_neet_data_data_match <- check_data_tables_match(fes_neet_data, fes_neet_download, "ons_code"))
 ```
 
 1. Does the number of records match the expected number of records?
