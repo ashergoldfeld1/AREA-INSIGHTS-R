@@ -57,7 +57,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
         young_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3", "Age 4", "Age 5","Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11","Age 12", "Age 13", "Age 14", "Age 15", "Age 16", "Age 17", "Age 18"), ~ as.integer(.))),
         primary_population = rowSums(across(c("Age 5", "Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11"), ~ as.integer(.))), # summing 5-11
         secondary_population = rowSums(across(c("Age 12", "Age 13", "Age 14", "Age 15", "Age 16"), ~ as.integer(.))), # summing 12-16
-        old_population = rowSums(across(c("Aged 25 to 49", "Aged 50 to 64", "Aged 65+"), ~ as.integer(.))), # summing 25+
+        over_25_population = rowSums(across(c("Aged 25 to 49", "Aged 50 to 64", "Aged 65+"), ~ as.integer(.))), # summing 25+
         `age_16_17_population` = rowSums(across(c("Age 16", "Age 17"), ~ as.integer(.))), # summing 16-17
         `age_16_18_population` = rowSums(across(c("Age 16", "Age 17", "Age 18"), ~ as.integer(.))), # summing 16-18
         `age_19_21_population` = rowSums(across(c("Age 19", "Age 20", "Age 21"), ~ as.integer(.))), # summing 19-21 
@@ -102,7 +102,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
         primary_population,
         secondary_population,
         young_population,
-        old_population,
+        over_25_population,
         `age_16_17_population`,
         `age_16_18_population`,
         `age_19_21_population`,
@@ -120,7 +120,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     young_population |>
     mutate(
         across(
-        c(starts_with("age_"), "ey_population", "primary_population", "secondary_population", "young_population", "old_population", "age_16_17_population", "age_16_18_population", "age_19_21_population", "age_22_24_population"),
+        c(starts_with("age_"), "ey_population", "primary_population", "secondary_population", "young_population", "over_25_population", "age_16_17_population", "age_16_18_population", "age_19_21_population", "age_22_24_population"),
         \(x) {
             janitor::round_half_up(x / total_population * 100, 5)
         },
