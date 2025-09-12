@@ -2851,7 +2851,9 @@ prep_fes_neet_download <- function(fes_neet){
             total_number_neet_or_not_known,
             percent_neet_or_not_known,
             percent_known_to_be_neet,
-            percent_activity_not_known )
+            percent_activity_not_known 
+            ) |>
+          mutate(across(where(is.numeric), ~round_half_up(., 3)))
 
   return(fes_neet_download)
 }
