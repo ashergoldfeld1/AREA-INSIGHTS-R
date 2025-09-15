@@ -47,7 +47,7 @@ key_stage_2 <-
 
 #Key stage 4
 #Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2023-24
-key_stage_4 <-
+key_stage_4 <- 
     read_csv(unz(
     "data/key-stage-4-performance_2023-24.zip",
         "data/202324_la_char_data_revised.csv"

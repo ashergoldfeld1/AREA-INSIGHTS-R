@@ -2331,7 +2331,7 @@ arrange_key_stage_4_data <- function(dfe_data) {
             ethnicity_major == "Total",
             free_school_meals %in% c("FSM", "Total"),
             sen_provision %in% c("Total", "SEN Supp", "SEN State EHC"),
-            sen_status == "Total",
+            sen_status %in% c("Total", "Any SEN"),
             disadvantage == "Total",
             first_language == "Total"
         ) |>
@@ -2345,12 +2345,13 @@ arrange_key_stage_4_data <- function(dfe_data) {
             breakdown = case_when(
                 breakdown %in% c("Free school meals", "Total") ~ breakdown,
                 sen_provision == "SEN State EHC" ~ "EHC plan",
-                sen_provision == "SEN Supp" ~ "SEN support"
+                sen_provision == "SEN Supp" ~ "School SEN support",
+                sen_status == "Any SEN" ~ "All SEN support"
             ),
             breakdown = factor(
                 breakdown,
-                levels = c("Total", "Free school meals", "EHC plan", "SEN support"),
-                labels = c("total", "fsm", "ehcp", "sen")
+                levels = c("Total", "Free school meals", "EHC plan", "School SEN support", "All SEN support"),
+                labels = c("total", "fsm", "ehcp", "sen", "all_sen")
             ),
             across(starts_with("t_"), as.numeric)
         ) |>
@@ -2360,7 +2361,7 @@ arrange_key_stage_4_data <- function(dfe_data) {
             t_pupils,
             t_att8,
             avg_att8
-         ) |> 
+        ) |>
         group_by(code_urn, breakdown) |>
         summarise(
             pupils_attainment8 = sum(t_pupils),
