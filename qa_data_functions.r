@@ -2817,11 +2817,11 @@ prep_fes_neet_download <- function(fes_neet){
       ons_code,
       number_of_16_to_17_year_olds_known_to_la = as.numeric(avgcohort),
       total_number_neet_or_not_known = as.numeric(avgNEETNK),
+      total_number_known_to_be_neet = as.numeric(avgNEET),
+      total_activity_not_known = as.numeric(avgNK),
       percent_neet_or_not_known = as.numeric(NEETNKprop),
       percent_known_to_be_neet = as.numeric(NEETprop),
-      percent_activity_not_known = as.numeric(Notknownprop),
-      avgNEET = as.numeric(avgNEET),
-      avgNK = as.numeric(avgNK)
+      percent_activity_not_known = as.numeric(Notknownprop)
     )
   
     # Step 2: Combine regions E12000003 and E12000001 into E12000099
@@ -2830,14 +2830,13 @@ prep_fes_neet_download <- function(fes_neet){
       summarise(
         number_of_16_to_17_year_olds_known_to_la = sum(number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE),
         total_number_neet_or_not_known = sum(total_number_neet_or_not_known, na.rm = TRUE),
-        avgNEET = sum(avgNEET * number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE) / number_of_16_to_17_year_olds_known_to_la,
-        avgNK = sum(avgNK * number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE) / number_of_16_to_17_year_olds_known_to_la,
-        .groups = "drop"
+        total_number_known_to_be_neet = sum(total_number_known_to_be_neet, na.rm = TRUE),
+        total_activity_not_known = sum(total_activity_not_known, na.rm = TRUE)
         ) |>
         mutate(
         percent_neet_or_not_known = (total_number_neet_or_not_known / number_of_16_to_17_year_olds_known_to_la) * 100,
-        percent_known_to_be_neet = (avgNEET / number_of_16_to_17_year_olds_known_to_la) * 100,
-        percent_activity_not_known = (avgNK / number_of_16_to_17_year_olds_known_to_la) * 100,
+        percent_known_to_be_neet = (total_number_known_to_be_neet / number_of_16_to_17_year_olds_known_to_la) * 100,
+        percent_activity_not_known = (total_activity_not_known / number_of_16_to_17_year_olds_known_to_la) * 100,
         ons_code = "E12000099"
         ) 
 
@@ -2849,6 +2848,8 @@ prep_fes_neet_download <- function(fes_neet){
         select(ons_code,
             number_of_16_to_17_year_olds_known_to_la,
             total_number_neet_or_not_known,
+            total_number_known_to_be_neet,
+            total_activity_not_known,
             percent_neet_or_not_known,
             percent_known_to_be_neet,
             percent_activity_not_known 
