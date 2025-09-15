@@ -3,17 +3,9 @@
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '27 March 2025'
+publication_date_str <- '24 June 2025'
 
 library(readODS)
-library(dplyr)
-use("janitor", "round_half_up")
-library(odbc)
-library(dbplyr)
-library(tidyr)
-library(readr)
-
-ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 base::source("./qa_data_functions.r")
 
@@ -21,17 +13,10 @@ base::source("./qa_data_functions.r")
 base::options("scipen" = 10)
 
 pp_data_download <-
-    readODS::read_ods(
-        "./data/Pupil_Premium_2025_to_2026_indicative_allocations__March_2025_.ods",
+    read_ods(
+        "./data/pupil_premium_publications_Pupil_premium_allocations_for_2025_to_2026_-_June_25.ods",
         sheet = "Local_Authority",
         skip = 3
-    ) |>
-    dplyr::rename(
-        "Primary pupils deprivation allocation (£)" = "Pupil Premium Allocation (£)...7",
-        "Secondary pupils deprivation allocation (£)" = "Pupil Premium Allocation (£)...11",
-        "Service child allocation (£)" = "Pupil Premium Allocation (£)...13",
-        "Post-LAC allocation (£)" = "Pupil Premium Allocation (£)...15",
-        "PP plus for Looked after children allocation (£)" = "Pupil Premium Allocation (£)...17"
     ) |> 
     prep_pp_area_download()
 
@@ -39,13 +24,14 @@ pp_data_download <-
 write_csv(pp_data_download, file = "output/pupil_premium.csv")
 
 # write to database
+ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 dbWriteTable(ai_db, "_pupil_premium", pp_data_download, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="pupils-eligible-for-extra-funding-pupil-premium"
-card_title = "Pupil Premium"
+card_title = "Pupil premium"
 publication_name="Pupil premium: allocations and conditions of grant 2025 to 2026" 
-publisher="GOV.UK, Local authorities: pre-16 schools funding Education and Skills Funding Agency, Department for Education" 
+publisher="Education and Skills Funding Agency and Department for Education" 
 publication_url="https://www.gov.uk/government/collections/local-authorities-pre-16-schools-funding#pupil-premium" 
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
