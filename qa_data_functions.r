@@ -2183,6 +2183,7 @@ attainment_filter_columns <- function(dfe_data) {
 
 arrange_key_stage_2_data <- function(dfe_data) {
     #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #' Removes inner and outer london regions
     #'
     #' Args:
     #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
@@ -2190,30 +2191,49 @@ arrange_key_stage_2_data <- function(dfe_data) {
     #' Returns:
     #'   A wide data.frame with key stage 2 attainment numbers and percentages
     #'   for RWM expected and higher standards, for each characteristic.
-    dfe_data |>
-        attainment_filter_columns() |>
-        select(
-            code_urn,
-            breakdown,
-            t_rwm_met_expected_standard,
-            t_rwm_met_higher_standard,
-            t_rwm_eligible_pupils
-        ) |>
+    dfe_data <- dfe_data |> 
+        slice_max(time_period) |>
+        filter(sex == 'Total',
+            subject == 'Reading, writing and maths',
+            disadvantage_status == 'Total',
+            ethnicity_major == 'Total',
+            ethnicity_minor == 'Total') |>
+        mutate(
+            expected_standard_pupil_count = as.numeric(expected_standard_pupil_count),
+            higher_standard_pupil_count   = as.numeric(higher_standard_pupil_count),
+            eligible_pupil_count          = as.numeric(eligible_pupil_count),
+            breakdown = case_when(
+                fsm_status == "FSM eligible" ~ "fsm",
+                first_language == "Known or believed to be other than English" ~ "eal",
+                sen_provision == "SEN support / SEN without an EHC plan" ~ "sen",
+                sen_provision == "Education, health and care plan" ~ "ehcp",
+                sen_provision == "All SEN provision" ~ "all_sen",
+                fsm_status == "Total" & first_language == "Total" & sen_provision == "Total" ~ "total",
+                TRUE ~ NA_character_
+            ),
+            code_urn = case_when(
+                geographic_level == "Local authority" ~ new_la_code,
+                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code,
+            )) |>
         group_by(code_urn, breakdown) |>
         summarise(
-            pupils_rwm_met_expected_standard = sum(t_rwm_met_expected_standard),
-            pupils_rwm_met_higher_standard = sum(t_rwm_met_higher_standard),
+            pupils_rwm_met_expected_standard = sum(expected_standard_pupil_count),
+            pupils_rwm_met_higher_standard = sum(higher_standard_pupil_count),
             percent_rwm_met_expected_standard =
                 round_half_up(
-                    sum(t_rwm_met_expected_standard) / sum(t_rwm_eligible_pupils) * 100,
+                    sum(expected_standard_pupil_count) / sum(eligible_pupil_count) * 100,
                     5
                 ),
             percent_rwm_met_higher_standard =
                 round_half_up(
-                    sum(t_rwm_met_higher_standard) / sum(t_rwm_eligible_pupils) * 100,
+                    sum(higher_standard_pupil_count) / sum(eligible_pupil_count) * 100,
                     5
                 )
-        ) |>
+        ) 
+
+    wide_table <- dfe_data |>
         pivot_wider(
             names_from = breakdown,
             values_from = c("pupils_rwm_met_expected_standard", "pupils_rwm_met_higher_standard", "percent_rwm_met_expected_standard", "percent_rwm_met_higher_standard"),
@@ -2230,6 +2250,8 @@ arrange_key_stage_2_data <- function(dfe_data) {
                 }
             )
         )
+        
+    return(wide_table)
 }
 
 

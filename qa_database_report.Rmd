@@ -2079,8 +2079,8 @@ multiplication_download <-
 
 key_stage_2_download <-
     read_csv(unz(
-        "data/key-stage-2-attainment_2023-24.zip",
-        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2024_revised_1.csv"
+        "data/key-stage-2-attainment_2024-25.zip",
+        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2025_provisional.csv"
     )) |>
     arrange_key_stage_2_data()
 
