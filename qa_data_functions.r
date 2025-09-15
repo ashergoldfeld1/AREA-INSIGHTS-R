@@ -2831,7 +2831,7 @@ prep_fes_neet_download <- function(fes_neet){
         number_of_16_to_17_year_olds_known_to_la = sum(number_of_16_to_17_year_olds_known_to_la, na.rm = TRUE),
         total_number_neet_or_not_known = sum(total_number_neet_or_not_known, na.rm = TRUE),
         total_number_known_to_be_neet = sum(total_number_known_to_be_neet, na.rm = TRUE),
-        total_number_activity_not_known = sum(total_activity_not_known, na.rm = TRUE)
+        total_number_activity_not_known = sum(total_number_activity_not_known, na.rm = TRUE)
         ) |>
         mutate(
         percent_neet_or_not_known = (total_number_neet_or_not_known / number_of_16_to_17_year_olds_known_to_la) * 100,
