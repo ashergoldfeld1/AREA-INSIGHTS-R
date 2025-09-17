@@ -9,7 +9,7 @@ publication_date_str_mct <- '21 November 2024'
 publication_date_str_ks2 <- '11 September 2025'
 publication_date_str_ks4 <- '23 April 2025'
 
-
+# import functions
 source("qa_data_functions.r")
 
 # Phonics
@@ -33,7 +33,7 @@ multiplication_tables <-
     
 
 # Key stage 2
-# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2023-24
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2024-25
 key_stage_2 <-
     read_csv(unz(
         "data/key-stage-2-attainment_2024-25.zip",

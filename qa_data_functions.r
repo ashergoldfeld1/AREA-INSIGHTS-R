@@ -2231,7 +2231,8 @@ arrange_key_stage_2_data <- function(dfe_data) {
                     sum(higher_standard_pupil_count) / sum(eligible_pupil_count) * 100,
                     5
                 )
-        ) 
+        ) |> 
+        filter(!is.na(breakdown))
 
     wide_table <- dfe_data |>
         pivot_wider(
