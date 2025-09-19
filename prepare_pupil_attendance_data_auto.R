@@ -19,6 +19,7 @@ Sys.setenv(https_proxy = "http://proxy:8080")
 
 source("qa_data_functions.R")
 source("env_variables.R")
+source("functions.R")
 
 
 # url for the publication
@@ -70,17 +71,27 @@ weekly_data <- weekly_result$data
 data_log <- weekly_result$data_log
 weekly_outcome <- weekly_result$outcome
 
+
 if (weekly_outcome == "S") {
   pupil_attendance <- weekly_data |>
           prep_attendance_weekly("Weekly")
 
-  # Write the data to a CSV file. These can be uploaded to the database into staging table, or checked for QA
-  write_csv(pupil_attendance, file = "output/pupil_attendance.csv")
+  # check all LAs, regions and national rows are present
+  output <- check_missing_area_codes(pupil_attendance, "code_urn", "all")
 
-  dbWriteTable(ai_staging_db, "_pupil_attendance", pupil_attendance, overwrite = TRUE)
+  # If there is any missing data the upload will stop and send a message to the AI teams channel
+  if (output$pass) {
+    # Write the data to a CSV file. These can be uploaded to the database into staging table, or checked for QA
+    write_csv(pupil_attendance, file = "output/pupil_attendance.csv")
+
+    dbWriteTable(ai_staging_db, "_pupil_attendance", pupil_attendance, overwrite = TRUE)
+  } else {
+    # Send an error message to Area Insights team channel
+    send_webhook(teams_webhook_url, glue("Weekly attendance didn't contain all areas ({current_time})"))
+  }
 } else {
     # Send an error message to Area Insights team channel
-    send_webhook(teams_webhook_url, glue("The weekly attendance data upload failed ({current_time})"))
+    send_webhook(teams_webhook_url, glue("The weekly attendance data download failed ({current_time})"))
 }
 
 
@@ -133,12 +144,20 @@ if (fsm_outcome == 'S' & send_outcome == 'S') {
     outcome = "Successfully processed")
   data_log <- rbind(data_log, new_row)
 
-  # Save to csv
-  write_csv(fsm_sen_attendance, file = "output/fsm_sen_attendance.csv")
+  # check all LAs, regions and national rows are present
+  output <- check_missing_area_codes(fsm_sen_attendance, "code_urn", "all")
 
-  # Copy to SQL
-  dbWriteTable(ai_staging_db, "_fsm_sen_attendance", fsm_sen_attendance, overwrite = TRUE)
+  # If there is any missing data the upload will stop and send a message to the AI teams channel
+  if (output$pass) {
+    # Save to csv
+    write_csv(fsm_sen_attendance, file = "output/fsm_sen_attendance.csv")
 
+    # Copy to SQL
+    dbWriteTable(ai_staging_db, "_fsm_sen_attendance", fsm_sen_attendance, overwrite = TRUE)
+  } else {
+    # Send an error message to Area Insights team channel
+    send_webhook(teams_webhook_url, glue("FSM/SEN attendance didn't contain all areas ({current_time})"))
+  }
 } else {
   new_row <- data.frame (
     data_name = c("fsm_send_data"),
@@ -164,8 +183,8 @@ if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
   publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools"
   publication_date = published_date
   update_date = current_time
-  description_of_publication = "Attendance rates of 5 to 15 year old (i.e. compulsory school age) pupils in state-funded primary, secondary and special schools in England."
-  geographies = "National, regional, Local authority"
+  description_of_publication = "Attendance rates of 5- to 15-year-old (compulsory school age) pupils in state-funded primary, secondary and special schools in England."
+  geographies = "National, regional, local authority"
 
   data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 }

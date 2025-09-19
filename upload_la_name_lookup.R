@@ -1,7 +1,8 @@
-#' This code uploads the LA name look up to the Area Insights database.
-#' This dataset was taken from a lookup used in the social care D&I team
+#' This code uploads the LA name look up to the Area Insights database and the full list of la names, regions and national with ons codes.
+#' The first dataset was taken from a lookup used in the social care D&I team
 #' Outputs:
 #'   - commonly used la names and their ons codes
+#'   - list of la, region, and national names and their ons codes
 
 
 # 1. Load the required libraries.
@@ -18,9 +19,18 @@ la_ons_codes <-
     read_csv("data/Common LA names and ons codes.csv")
 
 
-
-# 6. Write the table directly to the database
+# write the table directly to the database
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_staging_db, "_common_la_names_ons_codes", la_ons_codes, overwrite = TRUE)
+
+# Download from the Sharepoint 
+# https://ofsted365.sharepoint.com/:x:/r/sites/TM-AreaInsights/Shared%20Documents/General/Development%20(coding,%20data,%20Figma)/Data/LA%20name%20and%20code%20lookups/la_regions_national_codes.csv?d=w3f254fea54124e84ad7ad5868116b62b&csf=1&web=1&e=PTEV0V
+
+la_region_national_ons_codes <-
+    read_csv("data/la_regions_national_codes.csv")
+
+
+dbWriteTable(ai_staging_db, "_la_region_national_ons_codes", la_region_national_ons_codes, overwrite = TRUE)
+
 
