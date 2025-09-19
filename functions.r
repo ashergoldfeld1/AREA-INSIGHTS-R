@@ -139,10 +139,10 @@ check_missing_area_codes <- function(data, id_col, mode) {
     #' Args:
     #'   data: (data.frame) your data table.
     #'   id_col: (string) name of the column in `data` with area codes.
-    #'   mode: (string) either "la+national" or "all".
+    #'   mode: (string) one of: "la", "la+national" or "all".
     #'
     #' Returns:
-    #'   A list with pass/fail, missing codes, and summary.
+    #'   A list with pass/fail, missing codes, extra codes and summary.
 
     # Import the reference table
     ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
@@ -362,9 +362,18 @@ display_table_mismatches <- function(results) {
 
 
 display_missing_area_codes <- function(results) {
-    #' Displays the results of `check_missing_area_codes`.
-    #' Prints missing/extra codes clearly.
-    
+    #' Displays the results of `check_missing_area_codes`. for the report.
+    #'
+    #' If the check passes, simply returns a message.
+    #' 
+    #' If the check fails it shows where the data didn't match. Prints missing/extra codes
+    #' 
+    #' Args:
+    #'   results: (list) the results from a call to `check_missing_area_codes`.
+    #'
+    #' Returns:
+    #'   A set of text to be displayed in the report.
+
     if (results$pass) {
         cat("PASS: All expected area codes are present.\n")
     } else {
