@@ -133,6 +133,62 @@ check_data_tables_match <- function(area_insights_table, source_table, id_col) {
 }
 
 
+check_missing_area_codes <- function(data, id_col, mode) {
+    #' Checks if all expected area codes are present in a data table.
+    #'
+    #' Args:
+    #'   data: (data.frame) your data table.
+    #'   id_col: (string) name of the column in `data` with area codes.
+    #'   mode: (string) one of: "la", "la+national" or "all".
+    #'
+    #' Returns:
+    #'   A list with pass/fail, missing codes, extra codes and summary.
+
+    # Check arguments
+    stopifnot(
+        "'data' must be a data.frame or tibble" = "data.frame" %in% class(data),
+        "'id_col' and 'mode' must be string" = all(c(class(id_col), class(mode)) == "character"),
+        # This goes after the type checks s they are raised first
+        "'id_col' is not a column in in 'data'" = id_col %in% colnames(data)
+    )
+
+    # Import the reference table
+    ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+    la_region_nat_codes <- tbl(
+          ai_staging_db, I("dbo._la_region_national_ons_codes")) |>
+        collect()
+
+    if (mode == "la") {
+        expected_codes <- la_region_nat_codes |>
+            filter(type == "LA") |> 
+            pull(ons_code) |> unique()
+    }
+    else if (mode == "la_national") {
+        expected_codes <- la_region_nat_codes |>
+            filter(type %in% c("LA", "National")) |> 
+            pull(ons_code) |> unique()
+    } else if (mode == "all") {
+        expected_codes <- la_region_nat_codes |>
+            filter(type %in% c("LA", "Region", "National")) |>
+            pull(ons_code) |> unique()
+    } else {
+        stop("'mode' must be one of 'la', 'la_national' or 'all'")
+    }
+
+    actual_codes <- unique(data[[id_col]])
+    missing_codes <- setdiff(expected_codes, actual_codes)
+    extra_codes   <- setdiff(actual_codes, expected_codes)
+
+    list(
+        pass = length(missing_codes) == 0,
+        missing = missing_codes,
+        extra = extra_codes,
+        n_expected = length(expected_codes),
+        n_found = length(actual_codes)
+    )
+}
+
+
 check_row_numbers <- function(dat, expected_rows) {
     #' Check that the number of rows in a table matches the expected number.
     #'
@@ -312,4 +368,34 @@ display_table_mismatches <- function(results) {
             }
         }
     )
+}
+
+
+display_missing_area_codes <- function(results) {
+    #' Displays the results of `check_missing_area_codes`. for the report.
+    #'
+    #' If the check passes, simply returns a message.
+    #' 
+    #' If the check fails it shows where the data didn't match. Prints missing/extra codes
+    #' 
+    #' Args:
+    #'   results: (list) the results from a call to `check_missing_area_codes`.
+    #'
+    #' Returns:
+    #'   A set of text to be displayed in the report.
+
+    if (results$pass) {
+        cat("PASS: All expected area codes are present.\n")
+    } else {
+        cat("FAIL: Some expected area codes are missing.\n")
+        if (length(results$missing) > 0) {
+            cat("Missing codes (", length(results$missing), "):\n", sep = "")
+            print(knitr::kable(as.data.frame(results$missing), col.names = "Missing Codes"))
+        }
+        if (length(results$extra) > 0) {
+            cat("Extra codes not in reference (", length(results$extra), "):\n", sep = "")
+            print(knitr::kable(as.data.frame(results$extra), col.names = "Extra Codes"))
+        }
+    }
+    cat("\nSummary: Found", results$n_found, "codes, expected", results$n_expected, "\n")
 }

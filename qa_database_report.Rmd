@@ -1674,6 +1674,7 @@ ey_funded_takeup_blank_result <- check_no_nulls(ey_funded_takeup, "~all")
 
 ey_funded_takeup_data_match <- check_data_tables_match(ey_funded_takeup, ey_funded_takeup_download, c("code_urn","age"))
 
+ey_funded_takeup_missing_areas <- check_missing_area_codes(ey_funded_takeup, "code_urn", "all")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1703,6 +1704,14 @@ display_check_no_nulls_result(ey_funded_takeup_blank_result)
 display_table_mismatches(ey_funded_takeup_data_match)
 ```
 
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(ey_funded_takeup_missing_areas)}
+#| label: print_ey_funded_takeup_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(ey_funded_takeup_missing_areas)
+```
 
 # Table `[_dcs_information]`
 
@@ -1726,7 +1735,9 @@ dcs_info_row_result <- check_row_numbers(dcs_info, number_dcs_info)
 
 dcs_info_blank_result <- check_no_nulls(dcs_info, "~all")
 
-dcs_info_data_match <- check_data_tables_match(dcs_info, dcs_info_download, c("la_name","ons_code"))
+dcs_info_data_match <- check_data_tables_match(dcs_info, dcs_info_download, c("local_authority_name","gss_code"))
+
+dcs_info_missing_areas <- check_missing_area_codes(dcs_info, "gss_code", "la")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1754,6 +1765,15 @@ display_check_no_nulls_result(dcs_info_blank_result)
 #| include: TRUE
 
 display_table_mismatches(dcs_info_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(dcs_info_missing_areas)}
+#| label: print_dcs_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(dcs_info_missing_areas)
 ```
 
 
@@ -1788,6 +1808,8 @@ attendance_info_row_result <- check_row_numbers(attendance_ai, number_attendance
 attendance_blank_result <- check_no_nulls(attendance_ai, "~all")
 
 attendance_data_match <- check_data_tables_match(attendance_ai, attendance_download, "code_urn")
+
+attendance_missing_areas <- check_missing_area_codes(attendance_ai, "code_urn", "all")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1815,6 +1837,15 @@ display_check_no_nulls_result(attendance_blank_result)
 #| include: TRUE
 
 display_table_mismatches(attendance_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(attendance_missing_areas)}
+#| label: print_attendance_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(attendance_missing_areas)
 ```
 
 
@@ -1855,6 +1886,8 @@ fsm_sen_attendance_row_result  <- check_row_numbers(fsm_sen_attendance_ai, numbe
 fsm_sen_attendance_blank_result <- check_no_nulls(fsm_sen_attendance_ai, "~all")
 
 fsm_sen_attendance_data_match <- check_data_tables_match(fsm_sen_attendance_ai, fsm_sen_attendance_download, "code_urn")
+
+fsm_sen_attendance_missing_areas <- check_missing_area_codes(fsm_sen_attendance_ai, "code_urn", "all")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1882,6 +1915,15 @@ display_check_no_nulls_result(fsm_sen_attendance_blank_result)
 #| include: TRUE
 
 display_table_mismatches(fsm_sen_attendance_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(fsm_sen_attendance_missing_areas)}
+#| label: print_fsm_sen_attendance_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(fsm_sen_attendance_missing_areas)
 ```
 
 
