@@ -144,18 +144,26 @@ check_missing_area_codes <- function(data, id_col, mode) {
     #' Returns:
     #'   A list with pass/fail, missing codes, extra codes and summary.
 
+    # Check arguments
+    stopifnot(
+        "'data' must be a data.frame or tibble" = "data.frame" %in% class(data),
+        "'id_col' and 'mode' must be string" = all(c(class(id_col), class(mode)) == "character"),
+        # This goes after the type checks s they are raised first
+        "'id_col' is not a column in in 'data'" = id_col %in% colnames(data)
+    )
+
     # Import the reference table
     ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
     la_region_nat_codes <- tbl(
           ai_staging_db, I("dbo._la_region_national_ons_codes")) |>
-        collect() 
+        collect()
 
     if (mode == "la") {
         expected_codes <- la_region_nat_codes |>
             filter(type == "LA") |> 
             pull(ons_code) |> unique()
     }
-    else if (mode == "la+national") {
+    else if (mode == "la_national") {
         expected_codes <- la_region_nat_codes |>
             filter(type %in% c("LA", "National")) |> 
             pull(ons_code) |> unique()
@@ -163,6 +171,8 @@ check_missing_area_codes <- function(data, id_col, mode) {
         expected_codes <- la_region_nat_codes |>
             filter(type %in% c("LA", "Region", "National")) |>
             pull(ons_code) |> unique()
+    } else {
+        stop("'mode' must be one of 'la', 'la_national' or 'all'")
     }
 
     actual_codes <- unique(data[[id_col]])
