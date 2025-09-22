@@ -9,6 +9,9 @@ la_region_nat_codes <- tbl(
         ai_staging_db, I("dbo._la_region_national_ons_codes")) |>
     collect()
 
+la_rows <- la_region_nat_codes |>
+    filter(type == "LA") |>
+    nrow()
 la_mismatch <- la_region_nat_codes |>
     filter(type == "LA") |>
     slice_sample(n = la_rows - 10) |>

@@ -25,7 +25,7 @@ test_that(
         expect_true(result_all$pass)
         expect_type(result_all, "list")
         expect_named(
-            result,
+            result_all,
             c("pass", "missing", "extra", "n_expected", "n_found")
         )
         expect_equal(result_all$n_expected, result_all$n_found)
@@ -42,7 +42,7 @@ test_that(
         expect_true(result_la$pass)
         expect_type(result_la, "list")
                 expect_named(
-            result,
+            result_la,
             c("pass", "missing", "extra", "n_expected", "n_found")
         )
         expect_equal(result_la$n_expected, result_la$n_found)
@@ -59,7 +59,7 @@ test_that(
         expect_true(result_la_nat$pass)
         expect_type(result_la_nat, "list")
                 expect_named(
-            result,
+            result_la_nat,
             c("pass", "missing", "extra", "n_expected", "n_found")
         )
         expect_equal(result_la_nat$n_expected, result_la_nat$n_found)
