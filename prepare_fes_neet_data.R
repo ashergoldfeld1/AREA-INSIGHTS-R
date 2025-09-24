@@ -41,13 +41,13 @@ dbWriteTable(daisy_area_insights_staging, "_fes_neet", fes_neet, overwrite = TRU
 
 # Adding FES NEET
 publication_identifier="fes-neet" 
-card_title = "FES NEET and participation" 
-publication_name="FES NEET and participation: local authority figures" 
+card_title = "Further education and skills NEET and participation rates" 
+publication_name="Further education and skills NEET and participation rates: local authority figures" 
 publisher="Department for Education, Explore education statistics" 
 publication_url="https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures" 
 publication_date=as.Date(publication_date_str_fes_neet, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Data showing the proportions of 16- and 17-year-olds in education and training and an estimate of those not in education, employment or training (NEET)." 
+description_of_publication="Data showing the proportions of 16- and 17-year-olds in education or training and an estimate of those not in education, employment or training (NEET)." 
 geographies="National, regional and local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

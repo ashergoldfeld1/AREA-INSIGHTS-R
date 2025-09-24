@@ -65,11 +65,11 @@ dbWriteTable(ai_staging_db, "_lookedafter_agegroup_percent", lookedafter_ag_data
 publication_identifier="children-looked-after"
 card_title = "Children looked after"
 publication_name="Children looked after in England including adoptions"
-publisher="Department for Education, Explore Education Statistics"
+publisher="Department for Education, Explore education statistics"
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/children-looked-after-in-england-including-adoptions"
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Information on children looked after (CLA) in England, including numbers of children looked after adopted, care leavers and children looked after who were missing from their placement. This data is taken from the annual data collection by local authorities in England."
+description_of_publication="Information on children looked after in England, including numbers of looked-after-children who are adopted or care leavers, and numbers who were missing from their placement. This data is taken from the annual data collection by local authorities in England."
 geographies="Local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

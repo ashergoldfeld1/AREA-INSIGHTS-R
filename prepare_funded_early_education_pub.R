@@ -37,13 +37,13 @@ dbWriteTable(ai_db, "_early_years_pupil_premium", eypp_data, overwrite = TRUE)
 
 # Add to data sources card
 publication_identifier <- "early-years-pupil-premium"
-card_title <- "Pupil Premium Early Years"
+card_title <- "Pupil premium early years"
 publication_name <- "Funded early education and childcare"
 publisher <- "Department for Education, Explore education statistics"
 publication_url <- "https://explore-education-statistics.service.gov.uk/find-statistics/funded-early-education-and-childcare/"
 publication_date <- as.Date(publication_date_str, format = "%d %B %Y")
 update_date <- as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication <- "Numbers and percentages of early years pupils allocated pupil premium by local authority."
+description_of_publication <- "Numbers and percentages of early years pupils allocated the pupil premium by the local authority."
 geographies <- "Local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

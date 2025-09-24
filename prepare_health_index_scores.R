@@ -38,13 +38,13 @@ DBI::dbWriteTable(daisy, "_health_index", health_index, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="health-index" 
-card_title = "Health index"
+card_title = "Health Index"
 publication_name="Health Index scores, England" 
 publisher="Office for National Statistics" 
 publication_url="https://www.ons.gov.uk/peoplepopulationandcommunity/healthandsocialcare/healthandwellbeing/datasets/healthindexscoresengland"
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Indicates the health of an area measured in three domains: Healthy People, Health Lives and Healthy Places. A score of 100 represents health in England in 2015. A higher number means better health and a lower number means worse health." 
+description_of_publication="Indicates the health of an area measured in three domains: healthy people, healthy lives and healthy places. A score of 100 represents health in England in 2015. A higher number means better health and a lower number means worse health." 
 geographies="Local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

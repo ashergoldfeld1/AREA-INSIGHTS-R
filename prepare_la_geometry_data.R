@@ -9,7 +9,6 @@ publication_date_str <- '9 February 2024'
 library(sf)
 library(dplyr)
 library(readr)
-# library(readxl)
 library(stringr)
 
 base::source("./qa_data_functions.r")
@@ -99,13 +98,13 @@ dbWriteTable(daisy, "_localauthority", csv_table, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="geographical-boundaries-and-codes-la"
-card_title = "Geographical boundaries and codes Local Authority"
+card_title = "Geographical boundaries and codes (local authority)"
 publication_name="Counties and Unitary Authorities (December 2023) Boundaries UK BSC" 
 publisher="Office for National Statistics" 
 publication_url="https://geoportal.statistics.gov.uk/datasets/ons::counties-and-unitary-authorities-december-2023-boundaries-uk-bsc-2/about" 
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Boundaries for the different levels of geography used in this app. Area insights uses the super generalised boundaries that are clipped to the coastline (Mean High Water mark). We create boundaries for Ofsted regions by joining local authority boundaries. See the guidance page for more details." 
+description_of_publication="Boundaries for the different levels of geography used in this app. Ofsted: explore an area uses the super generalised boundaries that are clipped to the coastline (mean high water mark). We create boundaries for Ofsted regions by joining local authority boundaries." 
 geographies="Local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
