@@ -115,7 +115,7 @@ publisher="Department for Education, Explore education statistics"
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment" 
 publication_date=as.Date(publication_date_str_ks2, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Attainment in assessments taken by pupils in schools in England at the end of Year 6, when most are age 11." 
+description_of_publication='Attainment in assessments taken by pupils in schools in England at the end of Year 6, when most are age 11.'
 geographies="National, regional, local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
@@ -129,7 +129,7 @@ publisher="Department for Education, Explore education statistics"
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance" 
 publication_date=as.Date(publication_date_str_ks4, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="The GCSE and vocational and technical qualification (VTQ) results of pupils at the end of key stage 4 attending state-funded schools in England." 
+description_of_publication='The GCSE and vocational and technical qualification (VTQ) results of pupils at the end of key stage 4 attending state-funded schools in England.' 
 geographies="National, regional, local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
