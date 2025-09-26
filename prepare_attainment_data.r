@@ -1,19 +1,15 @@
 # Load packages
-library(dplyr)
 library(readr)
-library(stringr)
-library(tidyr)
-library(odbc)
-library(DBI)
-library(janitor)
 
 
 # Update this when there are new publications
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str_ks2 <- '22 April 2025'
+publication_date_str_phonics <- '10 October 2024'
+publication_date_str_mct <- '21 November 2024'
+publication_date_str_ks2 <- '11 September 2025'
 publication_date_str_ks4 <- '23 April 2025'
 
-
+# import functions
 source("qa_data_functions.r")
 
 # Phonics
@@ -37,13 +33,14 @@ multiplication_tables <-
     
 
 # Key stage 2
-# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2023-24
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2024-25
 key_stage_2 <-
     read_csv(unz(
-        "data/key-stage-2-attainment_2023-24.zip",
-        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2024_revised_1.csv"
+        "data/key-stage-2-attainment_2024-25.zip",
+        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2025_provisional.csv"
     )) |>
     arrange_key_stage_2_data()
+
 
 #Key stage 4
 #Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2023-24
@@ -80,6 +77,34 @@ write_csv(joined_table, file = "output/attainment.csv")
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 dbWriteTable(ai_staging_db, "_attainment", joined_table, overwrite = TRUE)
+
+
+# Adding Phonics
+publication_identifier="phonics-attainment" 
+card_title = "Phonics screening check attainment" 
+publication_name="Phonics screening check attainment" 
+publisher="Department for Education, Explore education statistics" 
+publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment" 
+publication_date=as.Date(publication_date_str_phonics, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication='Attainment of pupils in the 2024 phonics screening check taken at the end of year 1 attending schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.' 
+geographies="National, regional, local authority" 
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+
+
+# Adding multiplication attainment
+publication_identifier="multiplication-attainment" 
+card_title = "Multiplication tables check attainment" 
+publication_name="Multiplication tables check attainment" 
+publisher="Department for Education, Explore education statistics" 
+publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment" 
+publication_date=as.Date(publication_date_str_mct, format = "%d %B %Y")
+update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
+description_of_publication='Multiplication tables check results of pupils at the end of year 4 attending schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.' 
+geographies="National, regional, local authority" 
+
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
 
 
 # Adding KS2
