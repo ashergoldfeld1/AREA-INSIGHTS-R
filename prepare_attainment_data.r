@@ -101,7 +101,7 @@ publisher="Department for Education, Explore education statistics"
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment" 
 publication_date=as.Date(publication_date_str_mct, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Multiplication tables check (MTC) results of pupils at the end of year 4 attending schools in England." 
+description_of_publication="Multiplication tables check results of pupils at the end of year 4 attending schools in England." 
 geographies="National, regional, local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
