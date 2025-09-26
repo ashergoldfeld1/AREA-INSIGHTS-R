@@ -69,7 +69,7 @@ dbWriteTable(ai_db, "_ey_funded_takeup", ey_funded_takeup_data, overwrite = TRUE
 publication_identifier <- "early-years-registered-takeup"
 card_title <- "Early years registered and take-up rates"
 update_date <- as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication <- "Number and percentage of eligible children registered for government-funded early years provision by age."
+description_of_publication <- 'Number and percentage of eligible children registered for government-funded early years provision by age. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
 geographies <- "National, regional, local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

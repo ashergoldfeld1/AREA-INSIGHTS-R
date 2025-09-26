@@ -46,7 +46,7 @@ publisher="Ministry of Housing, Communities & Local Government (2018 to 2021)"
 publication_url="https://www.gov.uk/government/statistics/english-indices-of-deprivation-2019" 
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication='This is also referred to as the "Income Deprivation Affecting Children Index" (IDACI). This is the percentage of children aged 0 to 15 that are affected by the income subdomain of the Index of Multiple Deprivation.'
+description_of_publication='This is also referred to as the "Income Deprivation Affecting Children Index" (IDACI). This is the percentage of children aged 0 to 15 that are affected by the income subdomain of the Index of Multiple Deprivation. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
 geographies="Local authority, middle layer super output area"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
