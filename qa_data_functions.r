@@ -1107,12 +1107,19 @@ prep_pp_area_download <- function(pp_data_dfe) {
     #' NE and Y&H regions into one.
     #'
     #' Args:
-    #'   pp_data_dfe: (data.frame) the data from  `Pupil_Premium_2025_to_2026_indicative_allocations__March_2025_.ods` or equivalent file.
+    #'   pp_data_dfe: (data.frame) the data from  `Pupil_Premium_2025_to_2026_indicative_allocations__June_2025_.ods` or equivalent file.
     #'
     #' Returns:
     #'   A data.frame with the area codes, phases and pupil premium percent.
     pp_data <-
         pp_data_dfe |>
+        rename(
+            "Primary pupils deprivation allocation (£)" = "Pupil Premium Allocation (£)...7",
+            "Secondary pupils deprivation allocation (£)" = "Pupil Premium Allocation (£)...11",
+            "Service child allocation (£)" = "Pupil Premium Allocation (£)...13",
+            "Post-LAC allocation (£)" = "Pupil Premium Allocation (£)...15",
+            "PP plus for Looked after children allocation (£)" = "Pupil Premium Allocation (£)...17"
+        ) |>
         select(
             code_urn = `Local Authority Code`,
             la_name = `Local Authority Name`,
@@ -1138,6 +1145,8 @@ prep_pp_area_download <- function(pp_data_dfe) {
             !is.na(code_urn),
             code_urn != "N/A"
         )
+
+    ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
     la_codes <-
         tbl(
