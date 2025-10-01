@@ -3,7 +3,7 @@
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '24 June 2025'
+publication_date_str <- '23 September 2025'
 
 library(readODS)
 
@@ -14,7 +14,7 @@ base::options("scipen" = 10)
 
 pp_data_download <-
     read_ods(
-        "./data/pupil_premium_publications_Pupil_premium_allocations_for_2025_to_2026_-_June_25.ods",
+        "./data/2025_to_2026_pupil_premium_publications_-_Sept_2025.ods",
         sheet = "Local_Authority",
         skip = 3
     ) |> 
