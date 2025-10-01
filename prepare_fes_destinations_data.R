@@ -44,8 +44,8 @@ dbWriteTable(daisy_area_insights_staging, "_fes_destinations", fes_destinations,
 
 # Adding FES Destinations
 publication_identifier="fes-destinations" 
-card_title = "16-18 Destination measures" 
-publication_name="16-18 Destination measures" 
+card_title = "16–18 destination measures" 
+publication_name="16–18 destination measures" 
 publisher="Department for Education, Explore education statistics" 
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/16-18-destination-measures/" 
 publication_date=as.Date(publication_date_str_fes_destinations, format = "%d %B %Y")

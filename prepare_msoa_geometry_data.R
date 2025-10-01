@@ -86,13 +86,13 @@ dbWriteTable(daisy, "_msoa", csv_table, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="geographical-boundaries-and-codes-msoa"
-card_title = "Geographical boundaries and codes MSOA"
+card_title = "Geographical boundaries and codes (middle layer super output areas)"
 publication_name="Middle layer Super Output Areas (December 2021) Boundaries EW BSC (V3)" 
 publisher="Office for National Statistics" 
 publication_url="https://geoportal.statistics.gov.uk/datasets/ons::middle-layer-super-output-areas-december-2021-boundaries-ew-bsc-v3-2/about"  
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Boundaries for the different levels of geography used in this app. Area insights uses the super generalised boundaries that are clipped to the coastline (Mean High Water mark). We create boundaries for Ofsted regions by joining local authority boundaries. See the guidance page for more details." 
+description_of_publication="Boundaries for the different levels of geography used in this app. Ofsted: explore an area uses the super generalised boundaries that are clipped to the coastline (mean high water mark)." 
 geographies="MSOA" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

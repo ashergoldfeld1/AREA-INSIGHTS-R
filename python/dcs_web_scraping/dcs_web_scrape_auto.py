@@ -170,7 +170,7 @@ try:
                         'publication_url': 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/',
                         'publication_date': run_time,
                         'update_date': run_time,
-                        'description_of_publication': 'Names, job titles, and emails for the director of children''s services for each local authority and trust. <br>This data has been web scraped.',
+                        'description_of_publication': 'Name, job title, and email addresses for the director of children''s services for each local authority and trust. <br>This data has been web scraped.',
                         'geographies': 'Local authority and trusts' 
                     }
                     new_row_df = pd.DataFrame([new_row])

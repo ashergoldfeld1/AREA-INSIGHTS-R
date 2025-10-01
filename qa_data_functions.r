@@ -159,9 +159,9 @@ prep_area_send_download <- function(area_send_data) {
             outcome %in% c("Widespread and/or systemic failings") ~ "There are <b>widespread and/or systemic failings leading to significant concerns about the experiences and outcomes of children and young people with SEND</b>, which the local area partnership must address urgently. The local area partnership must prepare and submit a priority area SEND action plan addressing the areas for priority action that we identified.",
             TRUE ~ outcome),
             next_inspection = case_when(
-            outcome %in% c("Typically positive experiences and outcomes") ~ "The next full Area SEND inspection will be within approximately 5 years.",
-            outcome %in% c("Inconsistent experiences and outcomes") ~ "The next full Area SEND inspection will be within approximately 3 years.",
-            outcome %in% c("Widespread and/or systemic failings") ~ "A monitoring inspection will be carried out within approximately 18 months. The next full Area SEND inspection will be within approximately 3 years.",
+            outcome %in% c("Typically positive experiences and outcomes") ~ "The next full area SEND inspection will be within approximately 5 years.",
+            outcome %in% c("Inconsistent experiences and outcomes") ~ "The next full area SEND inspection will be within approximately 3 years.",
+            outcome %in% c("Widespread and/or systemic failings") ~ "A monitoring inspection will be carried out within approximately 18 months. The next full area SEND inspection will be within approximately 3 years.",
             TRUE ~ outcome),
             number_of_areas_for_priority_action = replace_na(number_of_areas_for_priority_action, 0),  # set NA here to 0
             inspection_start_date = as.Date(inspection_start_date , format = "%d/%m/%Y"),

@@ -59,25 +59,25 @@ dbWriteTable(ai_staging_db, "_area_populations", young_population, overwrite = T
 
 # Update data sources table
 publication_identifier = "area-populations-msoa"
-card_title = "Population estimates (MSOA)"
+card_title = "Population estimates (middle layer super output area)"
 publication_name = "Mid-year population estimates"
 publisher = "Office for National Statistics, NOMIS"
 publication_url = "https://www.nomisweb.co.uk/datasets/pestoa2021"
 publication_date = as.Date(publication_date_str_msoa, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication = "The midyear (30 June) estimates of population are based on results from the latest Census of Population with allowance for under-enumeration. Available at Local Authority level and small area by single year of age"
-geographies = "Middle layer super output area (MSOA)"
+description_of_publication = "The mid-year (30 June) estimates of population are based on results from the latest census of population, allowing for underestimation. Available at MSOA level broken down by age."
+geographies = "Middle layer super output area"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, current_time, description_of_publication, geographies)
 
 publication_identifier = "area-populations-la"
-card_title = "Population estimates (LA)"
+card_title = "Population estimates (local authority)"
 publication_name = "Mid-year population estimates"
 publisher = "Office for National Statistics, NOMIS"
 publication_url = "https://www.nomisweb.co.uk/datasets/pestsyoala"
 publication_date = as.Date(publication_date_str_la, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication = "The midyear (30 June) estimates of population are based on results from the latest Census of Population with allowance for under-enumeration. Available at Local Authority level and small area by single year of age"
-geographies = "Local authority, Regional, National"
+description_of_publication = "The mid-year (30 June) estimates of population are based on results from the latest census of population, allowing for underestimation. Available at local authority level broken down by age."
+geographies = "National, regional, local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, current_time, description_of_publication, geographies)

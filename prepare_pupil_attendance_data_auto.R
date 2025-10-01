@@ -183,7 +183,7 @@ if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
   publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools"
   publication_date = published_date
   update_date = current_time
-  description_of_publication = "Attendance rates of 5- to 15-year-old (compulsory school age) pupils in state-funded primary, secondary and special schools in England."
+  description_of_publication = 'Attendance rates of 5- to 15-year-old (compulsory school age) pupils in state-funded primary, secondary and special schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
   geographies = "National, regional, local authority"
 
   data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
