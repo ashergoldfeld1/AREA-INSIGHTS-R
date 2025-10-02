@@ -715,41 +715,75 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
                 )
             }
         ), 
-        age_range = paste0(`Statutory lowest age`, "–", `Statutory highest age`)
+        age_range = case_when(
+            !is.na(`Statutory lowest age`) & !is.na(`Statutory highest age`) ~ paste0(`Statutory lowest age`, "–", `Statutory highest age`),
+            TRUE ~ NA
+        )
     ) |> 
     select(-c(`Statutory lowest age`, `Statutory highest age`))
 
     # get and process the ey provider information
     ey_context_data <- ey_context_data |>
     filter(
-        `Provider Status` == "active",
-        `Provider Type` %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
+        status == "active",
+        provider_type %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
     ) |>
     select(
-        urn = `Provider URN`,
-        ofsted_phase = `Provider Type`,
-        ofsted_region = `Ofsted Region`,
-        local_authority = `Local Authority`,
-        parliamentary_constituency = `Parliamentary Constituency`,
-        address_line_1 = `Provider Address Line 1`,
-        address_line_2 = `Provider Address Line 2`,
-        address_line_3 = `Provider Address Line 3`,
-        town = `Provider Town`,
-        postcode = `Provider Postcode`,
-        school_name = `Provider Name`,
-        number_on_roll = `Places`
+        urn = URN,
+        ofsted_phase = provider_type,
+        ofsted_region = address_ofsted_region,
+        local_authority = address_local_authority,
+        parliamentary_constituency = address_parliamentary_constituency,
+        address_line_1 = address_line_1,
+        address_line_2 = address_line_2,
+        address_line_3 = address_line_3,
+        town,
+        postcode = Postcode,
+        school_name = name,
+        number_on_roll = `Places`,
+        lower_age_eyr,
+        upper_age_eyr,
+        special_consideration
     ) |>
     collect() |>
     mutate(
+        school_name = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ school_name
+        ),
+        postcode = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ postcode
+        ),
+        address_line_1 = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ address_line_1
+        ),
+        address_line_2 = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ address_line_2
+        ),
+        address_line_3 = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ address_line_3
+        ),
+        town = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ town
+        ),
         postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
         ofsted_phase = case_when(
             str_detect(ofsted_phase, "Childminder") ~ "Childminder",
             str_detect(ofsted_phase, "Childcare") ~ "Childcare",
             TRUE ~ ofsted_phase
         ),
-        age_range = "EY",
+        age_range = case_when(
+            !is.na(lower_age_eyr) & !is.na(upper_age_eyr) ~ paste0(lower_age_eyr, "–", upper_age_eyr),
+            TRUE ~ 'EY'
+        ),
         school_name = trimws(school_name)
-    )
+    ) |> 
+    select(-c(lower_age_eyr, upper_age_eyr, special_consideration))
 
     # get the postcode information
     postcode_db_table <- postcode_db_table |>

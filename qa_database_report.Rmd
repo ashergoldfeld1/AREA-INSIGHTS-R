@@ -281,7 +281,7 @@ schools_datamart_table <-
 ey_datamart_table <-
     tbl(
         clu7_early_years,
-        I("eymi.vw_EY_most_recent_EXTMI")
+        I("wme.vw_EY_SON_snapshot_Daily")
     ) 
 
 postcode_db_table <- tbl(
