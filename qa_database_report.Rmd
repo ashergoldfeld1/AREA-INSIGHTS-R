@@ -355,69 +355,83 @@ display_table_mismatches(schools_context_data_match)
 ```
 
 
-# Table `[_schools_inspections_outcomes]`
+# Table `[_provider_inspections_outcomes]`
 
 ```{r}
-#| label: schools_inspection_data
+#| label: provider_inspection_data
 
-schools_inspection_db <- tbl(
+provider_inspection_db <- tbl(
     daisy_area_insights_staging,
-    in_schema(sql("dbo"), "_schools_inspections_outcomes")
+    in_schema(sql("dbo"), "_provider_inspections_outcomes")
 ) |>
     collect()
 
 
-schools_datamart_db <-
+providers_list <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_schools_context")
+    ) 
+
+schools_datamart_table <-
     tbl(
         clu7_datamart_schools,
         in_schema(sql("wme"), "vw_SFS_Daily_SON_Latest")
-    ) |>
-        prep_schools_inspections_outcomes()
+    ) 
+
+ey_datamart_table <-
+    tbl(
+        clu7_early_years,
+        I("wme.vw_EY_SON_snapshot_Daily")
+    ) 
+
+provider_inspections <- prep_provider_inspections_outcomes(providers_list, schools_datamart_table, ey_datamart_table)
+
 ```
 
 ```{r}
-#| label: schools_inspection_checks
+#| label: provider_inspection_checks
 
-number_schools_inspection <- nrow(schools_datamart_db)
-schools_inspection_row_result <- check_row_numbers(schools_inspection_db, number_schools_inspection)
+number_provider_inspection <- nrow(provider_inspections)
+provider_inspection_row_result <- check_row_numbers(provider_inspection_db, number_provider_inspection)
 
-schools_inspection_blank_result <- check_no_nulls(schools_inspection_db, c("urn","multi_academy_trust_uid",
-        "event_type_grouping", "urn_at_inspection", "inspection_type", "inspection_end_date", "overall_effectiveness",
+provider_inspection_blank_result <- check_no_nulls(provider_inspection_db, c("urn","multi_academy_trust_uid",
+        "urn_at_inspection","overall_effectiveness",
         "sixth_form_provision", "early_years_provision", "outcomes_for_children_and_learners",
         "quality_of_teaching_learning_and_assessment", "quality_of_education", "personal_development_behaviour_and_welfare",
         "personal_development", "behaviour_and_attitude", "effectiveness_of_leadership_and_management", "safeguarding_is_effective",
         "number_of_ungraded_inspections_since_last_graded_inspection",
         "ungraded_inspection_overall_outcome","ungraded_inspection_urn_at_inspection","framework"))
-        # Removed because the column `date_of_latest_ungraded_inspection` has known nulls.
+        # Removed because the date columns and the column `date_of_latest_ungraded_inspection` because they have known nulls.
 
-schools_inspection_data_match <- check_data_tables_match(schools_inspection_db, schools_datamart_db, "urn")
+provider_inspection_data_match <- check_data_tables_match(provider_inspection_db, provider_inspections, "urn")
 ```
 
 1. Does the number of records match the expected number of records?
 
-```{r class.output=chunk_pass(schools_inspection_row_result)}
-#| label: print_schools_inspection_row_result
+```{r class.output=chunk_pass(provider_inspection_row_result)}
+#| label: print_provider_inspection_row_result
 #| include: TRUE
 
-cat(schools_inspection_row_result$message)
+cat(provider_inspection_row_result$message)
 ```
 
 2. Are there unexpected Null values in the table?
 
-```{r class.output=chunk_pass(schools_inspection_blank_result)}
-#| label: print_schools_inspection_blank_result
+```{r class.output=chunk_pass(provider_inspection_blank_result)}
+#| label: print_provider_inspection_blank_result
 #| include: TRUE
 
-display_check_no_nulls_result(schools_inspection_blank_result)
+display_check_no_nulls_result(provider_inspection_blank_result)
 ```
 
 3. Does the data match between tables?
 
-```{r class.output=chunk_pass(schools_inspection_data_match)}
-#| label: print_schools_inspection_data_matching
+```{r class.output=chunk_pass(provider_inspection_data_match)}
+#| label: print_provider_inspection_data_matching
 #| include: TRUE
 
-display_table_mismatches(schools_inspection_data_match)
+display_table_mismatches(provider_inspection_data_match)
 ```
 
 
