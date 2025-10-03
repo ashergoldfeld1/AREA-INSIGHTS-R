@@ -7,6 +7,7 @@ library(janitor)
 library(DBI)
 library(dbplyr)
 
+
 prep_area_populations_download <- function(msoa_population, la_population) {
     #' Extracts and filters the ONS population data
     #' It sums 0-5 for ey_population
@@ -715,41 +716,75 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
                 )
             }
         ), 
-        age_range = paste0(`Statutory lowest age`, "–", `Statutory highest age`)
+        age_range = case_when(
+            !is.na(`Statutory lowest age`) & !is.na(`Statutory highest age`) ~ paste0(`Statutory lowest age`, "–", `Statutory highest age`),
+            TRUE ~ NA
+        )
     ) |> 
     select(-c(`Statutory lowest age`, `Statutory highest age`))
 
     # get and process the ey provider information
     ey_context_data <- ey_context_data |>
     filter(
-        `Provider Status` == "active",
-        `Provider Type` %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
+        status == "active",
+        provider_type %in% c("Childcare on non-domestic premises", "Childminder without domestic premises")
     ) |>
     select(
-        urn = `Provider URN`,
-        ofsted_phase = `Provider Type`,
-        ofsted_region = `Ofsted Region`,
-        local_authority = `Local Authority`,
-        parliamentary_constituency = `Parliamentary Constituency`,
-        address_line_1 = `Provider Address Line 1`,
-        address_line_2 = `Provider Address Line 2`,
-        address_line_3 = `Provider Address Line 3`,
-        town = `Provider Town`,
-        postcode = `Provider Postcode`,
-        school_name = `Provider Name`,
-        number_on_roll = `Places`
+        urn = URN,
+        ofsted_phase = provider_type,
+        ofsted_region = address_ofsted_region,
+        local_authority = address_local_authority,
+        parliamentary_constituency = address_parliamentary_constituency,
+        address_line_1 = address_line_1,
+        address_line_2 = address_line_2,
+        address_line_3 = address_line_3,
+        town,
+        postcode = Postcode,
+        school_name = name,
+        number_on_roll = `Places`,
+        lower_age_eyr,
+        upper_age_eyr,
+        special_consideration
     ) |>
     collect() |>
     mutate(
+        school_name = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ school_name
+        ),
+        postcode = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ postcode
+        ),
+        address_line_1 = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ address_line_1
+        ),
+        address_line_2 = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ address_line_2
+        ),
+        address_line_3 = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ address_line_3
+        ),
+        town = case_when(
+            !is.na(special_consideration) ~ 'REDACTED',
+            TRUE ~ town
+        ),
         postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
         ofsted_phase = case_when(
             str_detect(ofsted_phase, "Childminder") ~ "Childminder",
             str_detect(ofsted_phase, "Childcare") ~ "Childcare",
             TRUE ~ ofsted_phase
         ),
-        age_range = "EY",
+        age_range = case_when(
+            !is.na(lower_age_eyr) & !is.na(upper_age_eyr) ~ paste0(lower_age_eyr, "–", upper_age_eyr),
+            TRUE ~ 'EY'
+        ),
         school_name = trimws(school_name)
-    )
+    ) |> 
+    select(-c(lower_age_eyr, upper_age_eyr, special_consideration))
 
     # get the postcode information
     postcode_db_table <- postcode_db_table |>
@@ -819,14 +854,16 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
 }
 
 
-prep_schools_inspections_outcomes <- function(schools_inspections_data) {
-    #' Recreates the stored procedure creating the schools inspection outcomes table
+prep_provider_inspections_outcomes <- function(providers, schools_inspections_data, ey_inspections_data) {
+    #' Recreates the stored procedure creating the provider inspection outcomes table
     #'
     #' Args:
-    #'   schools_inspections_data: (data.frame) the data from  `schools_inspections_data` from schools daily SON
+    #'   providers: (data.frame) the data from the `_schools_context` table
+    #'   schools_inspections_data: (data.frame) the data from schools daily SON
+    #'   ey_inspections_data: (data.frame) the data from the ey daily SON
     #'
     #' Returns:
-    #'   A data.frame with the area codes and school inspection outcome information
+    #'   A data.frame with the area codes and provider inspection outcome information
 
     schools_inspections_data <- schools_inspections_data |> 
     filter(
@@ -865,7 +902,6 @@ prep_schools_inspections_outcomes <- function(schools_inspections_data) {
                 inspection_start_date < '2012-09-01' ~ 'Pre-CIF_pre12',
                 TRUE ~ 'Unknown')
     ) |>
-    select(-inspection_start_date) |>
     mutate(
         multi_academy_trust_uid = if_else(is.na(multi_academy_trust_uid), "0", multi_academy_trust_uid),
         overall_effectiveness = case_when(
@@ -887,6 +923,204 @@ prep_schools_inspections_outcomes <- function(schools_inspections_data) {
         ungraded_inspection_overall_outcome = if_else(is.na(ungraded_inspection_overall_outcome), "9", ungraded_inspection_overall_outcome),
         ungraded_inspection_urn_at_inspection = if_else(is.na(ungraded_inspection_urn_at_inspection), "9", ungraded_inspection_urn_at_inspection)
     )
+
+    # Early years inspections data
+    # Filter to only the relevant inspection types
+    ey_inspections_data <- ey_inspections_data |>
+    filter(MR_Event_type_grouping %in% c(
+        "Early years register (full Inspection)",
+        "Early years register (No children on roll)",
+        "Early years register (Out-of-school day care)",
+        "Childcare register"
+    )) |>
+        collect()
+
+    # Pull out the EY providers
+    providers <- providers |>
+        filter(remit == "EY") |>
+        collect()
+
+
+    # Recreating the ExtMi table
+    ey_mi <- providers |>
+        # join for full inspection
+        left_join(
+            ey_inspections_data |>
+            filter(MR_Event_type_grouping == "Early years register (full Inspection)") |>
+            mutate(join_urn = paste0("EY_", URN)),
+            by = c("urn" = "join_urn")
+        ) |>
+        # join for NCOR
+        left_join(
+            ey_inspections_data |>
+            filter(MR_Event_type_grouping == "Early years register (No children on roll)",
+                    eyr_register_flag == "Y") |>
+            mutate(join_urn = paste0("EY_", URN)),
+            by = c("urn" = "join_urn"),
+            suffix = c("", ".NCOR")
+        ) |>
+        # join for OOSDC
+        left_join(
+            ey_inspections_data |>
+            filter(MR_Event_type_grouping == "Early years register (Out-of-school day care)") |>
+            mutate(join_urn = paste0("EY_", URN)),
+            by = c("urn" = "join_urn"),
+            suffix = c("", ".OOSDC")
+        ) |>
+        # join for CR
+        left_join(
+            ey_inspections_data |>
+            filter(MR_Event_type_grouping == "Childcare register",
+                    eyr_register_flag == "N") |>
+            mutate(join_urn = paste0("EY_", URN)),
+            by = c("urn" = "join_urn"),
+            suffix = c("", ".CR")
+        ) |>
+    select(
+        urn,
+        school_name,
+        provider_type = ofsted_phase,
+        status,
+        special_consideration,
+        publication_consent_withheld,
+        eyr_register_flag,
+        ccr_register_flag,
+        vcr_register_flag,
+    
+        `Event number` = `MRFULL_Event number`,
+        `Event type`   = `MRFULL_Event type`,
+        `Event_type_grouping` = `MRFULL_Event_type_grouping`,
+        `Event End Date` = `MRFULL_Event End Date`,
+        `Event status` = `MRFULL_Event status`,
+        `First publication date` = `MRFULL_First publication date`,
+        `Last publication date` = `MRFULL_Last publication date`,
+        `Overall effectiveness` = `MRFULL_Overall effectiveness`,
+        `Overall effectiveness text` = `MRFULL_Overall effectiveness text`,
+        `Quality of education` = `MRFULL_Quality of Education`,
+        `Effectiveness of leadership and management` = `MRFULL_Effectiveness of leadership and management`,
+        `Quality of teaching, learning and assessment` = `MRFULL_Quality of teaching, learning and assessment`,
+        `Personal development, behaviour and welfare` = `MRFULL_Personal development, behaviour and welfare`,
+        `Personal development` = `MRFULL_Personal development`,
+        `Behaviour and attitudes` = `MRFULL_Behaviour and attitudes`,
+        `Outcomes for children` = `MRFULL_Outcomes for children`,
+        `Safeguarding is effective?` = `MRFULL_Safeguarding is effective?`,
+        `CCR requirements suitability` = `MRFULL_CCR requirements suitability`,
+        `VCR requirements suitability` = `MRFULL_VCR requirements suitability`,
+        
+        # NCOR fields
+        `NCOR - Event number` = `MR_Event number.NCOR`,
+        `NCOR - Event type` = `MR_Event type.NCOR`,
+        `NCOR - Event_type_grouping` = `MR_Event_type_grouping.NCOR`,
+        `NCOR - Event End Date` = `MR_Event End Date.NCOR`,
+        `NCOR - Event status` = `MR_Event status.NCOR`,
+        `NCOR - First publication date` = `MR_First publication date.NCOR`,
+        `NCOR - Last publication date` = `MR_Last publication date.NCOR`,
+        `NCOR - Overall effectiveness` = `MR_Overall effectiveness.NCOR`,
+        
+        # OOSDC fields
+        `OOSDC - Event number` = `MR_Event number.OOSDC`,
+        `OOSDC - Event type` = `MR_Event type.OOSDC`,
+        `OOSDC - Event_type_grouping` = `MR_Event_type_grouping.OOSDC`,
+        `OOSDC - Event End Date` = `MR_Event End Date.OOSDC`,
+        `OOSDC - Event status` = `MR_Event status.OOSDC`,
+        `OOSDC - First publication date` = `MR_First publication date.OOSDC`,
+        `OOSDC - Last publication date` = `MR_Last publication date.OOSDC`,
+        `OOSDC - Overall effectiveness` = `MR_Overall effectiveness.OOSDC`,
+        
+        # CR fields
+        `CR - Event number` = `MR_Event number.CR`,
+        `CR - Event type` = `MR_Event type.CR`,
+        `CR - Event_type_grouping` = `MR_Event_type_grouping.CR`,
+        `CR - Event End Date` = `MR_Event End Date.CR`,
+        `CR - Event status` = `MR_Event status.CR`,
+        `CR - First publication date` = `MR_First publication date.CR`,
+        `CR - Last publication date` = `MR_Last publication date.CR`,
+        `CR - Overall effectiveness` = `MR_Overall effectiveness.CR`
+    )
+
+    # Determine the latest ungraded inspection and its type and outcome
+    # Then select and rename columns to match the schools inspections data
+    final_ey_df <- ey_mi |>
+    mutate(
+        # find latest date across the 3 inspection types (not including full)
+        date_of_latest_ungraded_inspection = pmax(`NCOR - Event End Date`,
+                        `OOSDC - Event End Date`,
+                        `CR - Event End Date`,
+                        na.rm = TRUE),
+        # inspection type depends on which date matched
+        inspection_type = case_when(
+        date_of_latest_ungraded_inspection == `NCOR - Event End Date` ~ "No childen on roll",
+        date_of_latest_ungraded_inspection == `OOSDC - Event End Date` ~ "Out of School Club",
+        date_of_latest_ungraded_inspection == `CR - Event End Date` ~ "Childcare register",
+        TRUE ~ NA_character_
+        ),
+        # outcome depends on same match
+        ungraded_inspection_overall_outcome = case_when(
+        date_of_latest_ungraded_inspection == `NCOR - Event End Date` ~ `NCOR - Overall effectiveness`,
+        date_of_latest_ungraded_inspection == `OOSDC - Event End Date` ~ `OOSDC - Overall effectiveness`,
+        date_of_latest_ungraded_inspection == `CR - Event End Date` ~ `CR - Overall effectiveness`,
+        TRUE ~ NA_character_
+        )
+    ) |>
+    transmute(
+        urn,
+        multi_academy_trust_uid = NA,
+        event_type_grouping     = Event_type_grouping,
+        urn_at_inspection       = urn,
+        inspection_type,
+        inspection_start_date   = `Event End Date`,
+        inspection_end_date     = `Event End Date`,
+        overall_effectiveness   = `Overall effectiveness`,
+        sixth_form_provision    = NA,
+        early_years_provision   = NA,
+        outcomes_for_children_and_learners = NA,
+        quality_of_teaching_learning_and_assessment = NA,
+        quality_of_education    = `Quality of education`,
+        personal_development_behaviour_and_welfare = NA,
+        personal_development    = `Personal development`,
+        behaviour_and_attitude  = `Behaviour and attitudes`,
+        effectiveness_of_leadership_and_management = `Effectiveness of leadership and management`,
+        safeguarding_is_effective = `Safeguarding is effective?`,
+        number_of_ungraded_inspections_since_last_graded_inspection = NA,
+        date_of_latest_ungraded_inspection,
+        ungraded_inspection_overall_outcome,
+        ungraded_inspection_urn_at_inspection = urn,
+        framework = "EY"
+    )
+
+    # combine the ey and schools inspection tables
+    source_tables_joined <-
+    bind_rows(
+            schools_inspections_data,
+            final_ey_df
+        ) |>
+    mutate(
+        multi_academy_trust_uid = case_when(
+                    is.na(multi_academy_trust_uid) ~ "0",
+                    TRUE ~ multi_academy_trust_uid
+                ),
+        across(
+            c(
+                overall_effectiveness,
+                sixth_form_provision, early_years_provision,
+                outcomes_for_children_and_learners, quality_of_teaching_learning_and_assessment,
+                quality_of_education, personal_development_behaviour_and_welfare,
+                personal_development, behaviour_and_attitude,
+                effectiveness_of_leadership_and_management, safeguarding_is_effective,
+                number_of_ungraded_inspections_since_last_graded_inspection, 
+                ungraded_inspection_overall_outcome, 
+                ungraded_inspection_urn_at_inspection
+            ),
+            \(x) {
+                case_when(
+                    is.na(x) ~ "9",
+                    TRUE ~ as.character(x)
+                )
+            }
+        )
+    )
+    
+    return(source_tables_joined)
 }
 
 prep_fsm_school_download <- function(fsm_data_school_dfe) {
