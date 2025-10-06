@@ -8,7 +8,6 @@
 
 library(rvest)
 library(odbc)
-library(dbplyr)
 library(glue)
 library(httr2)
 library(jsonlite)
@@ -26,10 +25,7 @@ source("functions.R")
 base_url <- "https://explore-education-statistics.service.gov.uk/"
 publication_link <- "find-statistics/pupil-attendance-in-schools/"
 
-weekly_file_name <- "Pupil attendance since week commencing 09 September 2024 - weekly"
-fsm_file_name <- "Pupil attendance between 06 January and 12 April 2025 by FSM - Spring term"
-send_file_name <- "Pupil attendance between 06 January and 12 April 2025 by SEN - Spring term"
-term_identifier <- "Spring term"
+weekly_file_name <- "Pupil attendance since week commencing 08 September 2025 - weekly"
 
 
 # Write the table directly to the database
@@ -85,6 +81,18 @@ if (weekly_outcome == "S") {
     write_csv(pupil_attendance, file = "output/pupil_attendance.csv")
 
     dbWriteTable(ai_staging_db, "_pupil_attendance", pupil_attendance, overwrite = TRUE)
+
+    publication_identifier = "pupil-attendance" 
+    card_title = "Pupil attendance (weekly)"
+    publication_name = weekly_file_name
+    publisher = "Department for Education, Explore education statistics"
+    publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools"
+    publication_date = published_date
+    update_date = current_time
+    description_of_publication = 'Attendance rates of 5- to 15-year-old (compulsory school age) pupils in state-funded primary, secondary and special schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
+    geographies = "National, regional, local authority"
+
+    data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
   } else {
     # Send an error message to Area Insights team channel
     send_webhook(teams_webhook_url, glue("Weekly attendance didn't contain all areas ({current_time})"))
@@ -94,97 +102,5 @@ if (weekly_outcome == "S") {
     send_webhook(teams_webhook_url, glue("The weekly attendance data download failed ({current_time})"))
 }
 
-
-
-
-#### FSM and SEND #####
-# Extract the fsm termly link
-data_fsm_page <- web_scrap_new_page(data_catalogue_page, base_url, fsm_file_name)
-
-# read the weekly data page
-fsm_download_url <- web_scrap_download_url(data_fsm_page)
-
-
-# Checks to see if the url exists - 
-# if it doesn't logs a message
-# if it does download fsm data
-fsm_result <- web_scrape_check_successful_download(fsm_download_url, "fsm_data", data_log)
-
-fsm_data <- fsm_result$data
-data_log <- fsm_result$data_log
-fsm_outcome <- fsm_result$outcome
-
-
-# Extract the send termly link
-data_send_page <- web_scrap_new_page(data_catalogue_page, base_url, send_file_name)
-
-# read the send data page
-send_download_url <- web_scrap_download_url(data_send_page)
-
-# Checks to see if the url exists - 
-# if it doesn't logs a message
-send_result <- web_scrape_check_successful_download(send_download_url, "send_data", data_log)
-
-send_data <- send_result$data
-data_log <- send_result$data_log
-send_outcome <- send_result$outcome
-
-
-if (fsm_outcome == 'S' & send_outcome == 'S') {
-  # Merge and format FSM and SEN attendance data
-  fsm_sen_attendance <-
-    prep_fsm_sen_attendance(
-      fsm_data,
-      send_data,
-      term_identifier
-    )
-  new_row <- data.frame (
-    data_name = c("fsm_send_data"),
-    date = current_time,
-    outcome = "Successfully processed")
-  data_log <- rbind(data_log, new_row)
-
-  # check all LAs, regions and national rows are present
-  output <- check_missing_area_codes(fsm_sen_attendance, "code_urn", "all")
-
-  # If there is any missing data the upload will stop and send a message to the AI teams channel
-  if (output$pass) {
-    # Save to csv
-    write_csv(fsm_sen_attendance, file = "output/fsm_sen_attendance.csv")
-
-    # Copy to SQL
-    dbWriteTable(ai_staging_db, "_fsm_sen_attendance", fsm_sen_attendance, overwrite = TRUE)
-  } else {
-    # Send an error message to Area Insights team channel
-    send_webhook(teams_webhook_url, glue("FSM/SEN attendance didn't contain all areas ({current_time})"))
-  }
-} else {
-  new_row <- data.frame (
-    data_name = c("fsm_send_data"),
-    date = current_time,
-    outcome = "Failed to process")
-  data_log <- rbind(data_log, new_row)
-
-  # Send an error message to Area Insights team channel
-  send_webhook(teams_webhook_url, glue("The FSM/SEN attendance data upload failed ({current_time})"))
-}
-
-
 # Copy to SQL
 dbWriteTable(ai_staging_db, "_attendance_logs", data_log, append = TRUE)
-
-
-# update the data sources page if all the processing was successful
-if (weekly_outcome == 'S' & fsm_outcome == 'S' & send_outcome == 'S') {
-  publication_identifier = "pupil-attendance" 
-  card_title = "Pupil attendance"
-  publication_name = "Pupil attendance in schools"
-  publisher = "Department for Education, Explore education statistics"
-  publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/pupil-attendance-in-schools"
-  publication_date = published_date
-  update_date = current_time
-  description_of_publication = 'Attendance rates of 5- to 15-year-old (compulsory school age) pupils in state-funded primary, secondary and special schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
-  geographies = "National, regional, local authority"
-
-  data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
-}

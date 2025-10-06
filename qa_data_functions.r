@@ -2359,7 +2359,7 @@ prep_fsm_sen_attendance <- function(fsm_data, sen_data, term_name) {
     #'   percentages for each phase.
     fsm_attendance <-
         fsm_data |>
-        prep_attendance_weekly("Spring term") |>
+        prep_attendance_weekly(term_name) |>
         rename_with(
             .cols = ends_with("perc"),
             \(x) paste0(x, "_fsm")
@@ -2367,7 +2367,7 @@ prep_fsm_sen_attendance <- function(fsm_data, sen_data, term_name) {
 
     sen_attendance <-
         sen_data |>
-        prep_attendance_sen("Spring term") |>
+        prep_attendance_sen(term_name) |>
         rename_with(
             .cols = ends_with("perc"),
             \(x) paste0(x, "_sen")
