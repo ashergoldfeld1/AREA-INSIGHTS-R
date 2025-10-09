@@ -1984,18 +1984,18 @@ prep_ey_obesity_download <- function(obesity_data) {
 prep_ilacs_outcomes <- function(ilacs_data) {
     ilacs_data <- ilacs_data |>
     filter(
-        !is.na(published_date),
+        (!is.na(published_date) | (URN == '1000070' & event_number == '10266708')),
         is.na(withdrawn_date),
         is.na(flag_do_not_publish), 
         service_type %in% c('ILACS Standard Inspection', 'ILACS Short Inspection')
     ) |>
     select(
         urn = URN,
-		inspection_type = service_type,
-		local_authority = address_local_authority,
-		event_number,
-		event_start_date,
-		published_date,
+        inspection_type = service_type,
+        local_authority = address_local_authority,
+        event_number,
+        event_start_date,
+        published_date,
         overall_effectiveness = `Overall effectiveness`,
         leadership = `Impact of leaders`,
         safeguarding = `Experiences and progress of children who need help and protection`,
@@ -2009,16 +2009,21 @@ prep_ilacs_outcomes <- function(ilacs_data) {
         safeguarding = if_else(safeguarding == "", "No outcome", safeguarding),
         children_in_care = if_else(children_in_care == "", "No outcome", children_in_care),
         care_leavers = if_else(care_leavers == "", "No outcome", care_leavers)
-        )|>
+    ) |>
     mutate(
-    local_authority = if_else(
-        urn == '2637444',
-        'North Northamptonshire',
-        local_authority
-    ))
+        local_authority = case_when(
+        urn == '1000001' ~ 'City of London',
+        urn == '2637444' ~ 'North Northamptonshire',
+        TRUE ~ local_authority
+        ),
+        published_date = case_when(
+        urn == '1000070' & event_number == '10266708' ~ as.Date('1900-01-01'),
+        TRUE ~ published_date
+        )
+    )
 
-    ilacs_data <- ilacs_data |> 
-        group_by(local_authority) |>
+        ilacs_data <- ilacs_data |> 
+        group_by(local_authority, inspection_type) |>
         arrange(desc(event_start_date), .by_group = TRUE) |>
         mutate(rn = row_number()) |>
         ungroup() |>
@@ -2038,9 +2043,8 @@ prep_ilacs_outcomes <- function(ilacs_data) {
             in_schema(sql("dbo"), "_common_la_names_ons_codes")
         ) |>
             collect()
-
-
-    # joined with la name lookup table
+    
+        # joined with la name lookup table
     ilacs_data_joined <- left_join(
         ilacs_data,
         lookup_data,
@@ -2050,7 +2054,6 @@ prep_ilacs_outcomes <- function(ilacs_data) {
 
     return(ilacs_data_joined)
 }
-
 
 prep_ey_oral_download <- function(oral_data) {
     #' Filters the gov uk oral health for 5 year olds data. It also combines

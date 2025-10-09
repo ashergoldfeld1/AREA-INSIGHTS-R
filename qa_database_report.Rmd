@@ -523,7 +523,7 @@ ilacs_row_result <- check_row_numbers(ilacs_db, number_ilacs)
 ilacs_blank_result <- check_no_nulls(ilacs_db, c("urn", "inspection_type", "local_authority", "event_number", 
 "event_start_date", "published_date", "overall_effectiveness", "leadership", "safeguarding", "children_in_care", "care_leavers","la_code"))
 
-ilacs_data_match <- check_data_tables_match(ilacs_db, ilacs_prep, "la_code")
+ilacs_data_match <- check_data_tables_match(ilacs_db, ilacs_prep, c("la_code", "inspection_type"))
 ```
 
 1. Does the number of records match the expected number of records?
