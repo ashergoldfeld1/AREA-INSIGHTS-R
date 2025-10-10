@@ -1982,9 +1982,20 @@ prep_ey_obesity_download <- function(obesity_data) {
 
 
 prep_ilacs_outcomes <- function(ilacs_data) {
+    #' Filters the ilacs outcomes data. It also manually updates the data issues in the Cygnum data
+    #' It adds North Northamptonshire's local authority name correctly,
+    #' It adds City of London's local authority name correctly
+    #' It adds Isles of Scilly latest inspection manually as cygnum is missing published date for the LA, will be changed once the data in Cygnum gets corrected.
+    #'
+    #' Args:
+    #'   ILCAS daily update strored procedure (sp_create_tbl_ILACS_daily) which feeds of [clu7sql1\ssdb].[DATAMART_SOCIAL_CARE].[wme].[vw_SC_LA_all_inspections_snapshot_Daily]
+    #'
+    #' Returns:
+    #'   The most recent inspections with inspection type (ILACS Standard and ILACS Short inspection) for each local authority
+
     ilacs_data <- ilacs_data |>
     filter(
-        (!is.na(published_date) | (URN == '1000070' & event_number == '10266708')),
+        (!is.na(published_date) | (URN == '1000070' & event_number == '10266708')), # Added to fix Isles of Scilly missing published date
         is.na(withdrawn_date),
         is.na(flag_do_not_publish), 
         service_type %in% c('ILACS Standard Inspection', 'ILACS Short Inspection')
@@ -2012,17 +2023,18 @@ prep_ilacs_outcomes <- function(ilacs_data) {
     ) |>
     mutate(
         local_authority = case_when(
-        urn == '1000001' ~ 'City of London',
-        urn == '2637444' ~ 'North Northamptonshire',
+        urn == '1000001' ~ 'City of London', # Added to fix City of London la name 
+        urn == '2637444' ~ 'North Northamptonshire', # Added to fix North Northamptonshire la name 
         TRUE ~ local_authority
         ),
         published_date = case_when(
-        urn == '1000070' & event_number == '10266708' ~ as.Date('1900-01-01'),
+        urn == '1000070' & event_number == '10266708' ~ as.Date('1900-01-01'), # Added to fix Isles of Scilly missing published date 
         TRUE ~ published_date
         )
     )
 
-        ilacs_data <- ilacs_data |> 
+    # Filters to keep only the most recent inspections with inspection type (ILACS Standard and ILACS Short inspection) for each local authority
+    ilacs_data <- ilacs_data |> 
         group_by(local_authority, inspection_type) |>
         arrange(desc(event_start_date), .by_group = TRUE) |>
         mutate(rn = row_number()) |>
@@ -2044,7 +2056,7 @@ prep_ilacs_outcomes <- function(ilacs_data) {
         ) |>
             collect()
     
-        # joined with la name lookup table
+    # joined with la name lookup table
     ilacs_data_joined <- left_join(
         ilacs_data,
         lookup_data,
