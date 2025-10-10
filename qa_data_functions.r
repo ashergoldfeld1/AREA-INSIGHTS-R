@@ -2015,6 +2015,7 @@ prep_ilacs_outcomes <- function(ilacs_data) {
     ) |>
     collect() |>
     mutate(
+        # Added 'No outcome' when there is no inspection outcome for these sub grade
         overall_effectiveness = if_else(overall_effectiveness == "", "No outcome", overall_effectiveness),
         leadership = if_else(leadership == "", "No outcome", leadership),
         safeguarding = if_else(safeguarding == "", "No outcome", safeguarding),
