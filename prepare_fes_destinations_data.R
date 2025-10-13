@@ -23,7 +23,7 @@ source("qa_data_functions.r")
 
 # Update this when there are new publications
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str_fes_destinations <- '27 February 2025'
+publication_date_str_fes_destinations <- '22 September 2025' # setting this to the date we updated the data
 
 # set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
 base::options("scipen" = 10)
@@ -47,7 +47,7 @@ publication_identifier="fes-destinations"
 card_title = "16–18 destination measures" 
 publication_name="16–18 destination measures" 
 publisher="Department for Education, Explore education statistics" 
-publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/16-18-destination-measures/" 
+publication_url="https://www.compare-school-performance.service.gov.uk/" 
 publication_date=as.Date(publication_date_str_fes_destinations, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication="The publication covers students who left 16 to 18 study by the end of the 2021/22 academic year and follows their destinations in the 2022/23 academic year." 
