@@ -1,9 +1,7 @@
 #' This code prepares a data file of population data for, LAs and GORs for upload to the Area Insights database.
 #' Prepares from the DfE publication on Schools, pupils and their characteristics 
-#' 1. EAL
-#' 2. FSM
-#' 3. Cross border movement (pupil mobility) - currently from last years publication (23/24)
-#' Then also updates the data sources table on AI staging with the publication date (line 23/24)
+#' Cross border movement (pupil mobility)
+#' Then also updates the data sources table on AI staging with the publication date
 #' and update date (whenever it was ran)
 
 # 1. Load the required libraries.
