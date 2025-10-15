@@ -686,7 +686,7 @@ display_table_mismatches(area_send_data_match)
 
 # Table `[_fsm_percent]`
 
-Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2023-24> and place into the `data` directory.
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/> and place into the `data` directory.
 
 You don't need to extract the files from the ZIP file.
 
@@ -726,13 +726,15 @@ fsm_percent_blank_result <-
     check_no_nulls(
         fsm_percent |>
             filter(
-                !code_urn %in%
+                code_urn %in%
                     pull(filter(area_fsm, is.na(fsm_percent)), code_urn)
             ),
             c("code_urn", "fsm_number_pupils", "fsm_percent")
     )
 
 fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, "code_urn")
+
+fsm_percent_missing_areas <- check_missing_area_codes(fsm_percent, "code_urn", "all")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -762,10 +764,19 @@ display_check_no_nulls_result(fsm_percent_blank_result)
 display_table_mismatches(fsm_percent_data_match)
 ```
 
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(fsm_percent_missing_areas)}
+#| label: print_fsm_percent_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(fsm_percent_missing_areas)
+```
+
 
 # Table `[_eal_percent]`
 
-Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25> and place into the `data` directory.
+Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/> and place into the `data` directory.
 
 You don't need to extract the files from the ZIP file.
 
@@ -778,22 +789,27 @@ eal_data <-
     ) |>
     collect()
 
-eal_download <-
-    read_csv(unz("./data/school-pupils-and-their-characteristics_2024-25.zip", "data/spc_pupils_ethnicity_and_language.csv"))
-
-area_eal <- prep_eal_download(eal_download)
+eal_download <- read_csv(unz(
+        "./data/school-pupils-and-their-characteristics_2024-25.zip",
+        "data/spc_pupils_ethnicity_and_language.csv"
+    )) |>
+    # read_csv(eal_data_link) |>
+    prep_eal_download()
 ```
 
 
 ```{r}
 #| label: eal_percent_checks
 
-number_eal_percent <- nrow(area_eal)
+number_eal_percent <- nrow(eal_download)
 eal_percent_row_result <- check_row_numbers(eal_data, number_eal_percent)
 
 eal_percent_blank_result <- check_no_nulls(eal_data, "~all")
 
-eal_percent_data_match <- check_data_tables_match(eal_data, area_eal, "code_urn")
+eal_percent_data_match <- check_data_tables_match(eal_data, eal_download, "code_urn")
+
+eal_percent_missing_areas <- check_missing_area_codes(eal_data, "code_urn", "all")
+
 ```
 
 1. Does the number of records match the expected number of records?
@@ -821,6 +837,15 @@ display_check_no_nulls_result(eal_percent_blank_result)
 #| include: TRUE
 
 display_table_mismatches(eal_percent_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(eal_percent_missing_areas)}
+#| label: print_eal_percent_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(eal_percent_missing_areas)
 ```
 
 
@@ -2157,7 +2182,6 @@ cat(attainment_row_result$message)
 
 2. Are there unexpected Null values in the table?
 
-
 ```{r class.output=chunk_pass(attainment_blank_result)}
 #| label: print_attainment_blank_result
 #| include: TRUE
@@ -2190,8 +2214,8 @@ cbm_ai <-
 
 cbm_download <-
     read_csv(unz(
-        "./data/school-pupils-and-their-characteristics_2023-24.zip",
-        "data/spc_cbm_240904.csv"
+        "./data/school-pupils-and-their-characteristics_2024-25.zip",
+        "data/spc_cbm.csv"
     )) |>
     prep_cross_border_movement_data()
 ```
@@ -2205,6 +2229,9 @@ cbm_info_row_result <- check_row_numbers(cbm_ai, number_cbm)
 cbm_blank_result <- check_no_nulls(cbm_ai, "~all")
 
 cbm_data_match <- check_data_tables_match(cbm_ai, cbm_download, "code_urn")
+
+cbm_missing_areas <- check_missing_area_codes(cbm_ai, "code_urn", "all")
+
 ```
 
 1. Does the number of records match the expected number of records?
@@ -2233,6 +2260,16 @@ display_check_no_nulls_result(cbm_blank_result)
 
 display_table_mismatches(cbm_data_match)
 ```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(cbm_missing_areas)}
+#| label: print_cbm_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(cbm_missing_areas)
+```
+
 
 # Table `[_ehe]`
 
