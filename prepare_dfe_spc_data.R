@@ -2,30 +2,16 @@
 #' Prepares from the DfE publication on Schools, pupils and their characteristics 
 #' 1. EAL
 #' 2. FSM
-#' 3. Cross border movement (pupil mobility) - currently from last years publication (23/24)
-#' Then also updates the data sources table on AI staging with the publication date (line 23/24)
+#' Then also updates the data sources table on AI staging with the publication date (line 14)
 #' and update date (whenever it was ran)
 
 # 1. Load the required libraries.
 library(readr)
-library(dplyr)
-library(stringr)
-library(janitor)
-library(odbc)
-library(dbplyr)
 
-
-# need to download the files anyway for the supporting files (cbm is still 23/24 publication so using the link)
-cbm_data_link <- "https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/56f3447c-3950-4075-9aab-4ddc62977806/csv"
 
 # Update this when theres a new publication
 # needs to be in DD month in words then YYYY
 publication_date_str <- '05 June 2025'
-publication_date_str_cbm <- '06 June 2024' # change this back when it's available in 24/25 publication
-
-# set proxies
-Sys.setenv(http_proxy = "http://proxy:8080") 
-Sys.setenv(https_proxy = "http://proxy:8080")
 
 # import functions 
 base::source("./qa_data_functions.r")
@@ -116,42 +102,3 @@ description_of_publication = "Numbers and percentages of pupils eligible for fre
 geographies = "National, regional, Local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
-
-#### 3. Cross border movement data #####
-cross_border_movement_data <-
-    read_csv(cbm_data_link) |>
-    prep_cross_border_movement_data()
-
-
-# quick check correct number of rows
-n_la <- 153
-n_region <- 8
-n_national <- 1
-n_count <- (n_la + n_region + n_national)
-
-if (nrow(cross_border_movement_data) != n_count) stop("Number of rows is incorrect.")
-
-
-# 3. Write the data to a CSV file. This can be uploaded to the database into [dbo].[_population], or checked for QA
-write_csv(cross_border_movement_data, file = "output/spc_cross_border_movement.csv")
-
-# 6. Write the table directly to the database
-dbWriteTable(ai_staging_db, "_pupil_cross_border_movement", cross_border_movement_data, overwrite = TRUE)
-
-
-# Update data sources table
-publication_identifier = "cross-border-movement"
-card_title = "Cross-border movement"
-publication_name = "Schools, pupils and their characteristics"
-publisher = "Department for Education, Explore education statistics"
-publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/"
-publication_date = as.Date(publication_date_str_cbm, format = "%d %B %Y")
-update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication = "Numbers and percentages of pupils who live in one local authority area while receiving state-funded education in another. Total values categorised by school phase.<br>Note: Data not yet available in the 2025 publication."
-geographies = "National, regional, local authority"
-
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
-
-
-# write to data sources table
-dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
