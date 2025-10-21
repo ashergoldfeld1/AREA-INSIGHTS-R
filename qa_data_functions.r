@@ -691,6 +691,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
     ) |>
     collect() |>
     mutate(
+        school_name = trimws(school_name),
         postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
         sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form"),
         combined_academy_trust_uid = case_when(
@@ -741,7 +742,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
         town,
         postcode = Postcode,
         school_name = name,
-        number_on_roll = `Places`,
+        number_on_roll = `Places with Estimates`,
         lower_age_eyr,
         upper_age_eyr,
         special_consideration
@@ -782,7 +783,8 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
             !is.na(lower_age_eyr) & !is.na(upper_age_eyr) ~ paste0(lower_age_eyr, "–", upper_age_eyr),
             TRUE ~ 'EY'
         ),
-        school_name = trimws(school_name)
+        school_name = trimws(school_name),
+        number_on_roll = round_half_up(number_on_roll, 0)
     ) |> 
     select(-c(lower_age_eyr, upper_age_eyr, special_consideration))
 
