@@ -1982,20 +1982,31 @@ prep_ey_obesity_download <- function(obesity_data) {
 
 
 prep_ilacs_outcomes <- function(ilacs_data) {
+    #' Filters the ilacs outcomes data. It also manually updates the data issues in the Cygnum data
+    #' It adds North Northamptonshire's local authority name correctly,
+    #' It adds City of London's local authority name correctly
+    #' It adds Isles of Scilly latest inspection manually as cygnum is missing published date for the LA, will be changed once the data in Cygnum gets corrected.
+    #'
+    #' Args:
+    #'   ILCAS daily update strored procedure (sp_create_tbl_ILACS_daily) which feeds of [clu7sql1\ssdb].[DATAMART_SOCIAL_CARE].[wme].[vw_SC_LA_all_inspections_snapshot_Daily]
+    #'
+    #' Returns:
+    #'   The most recent inspections with inspection type (ILACS Standard and ILACS Short inspection) for each local authority
+
     ilacs_data <- ilacs_data |>
     filter(
-        !is.na(published_date),
+        (!is.na(published_date) | (URN == '1000070' & event_number == '10266708')), # Added to fix Isles of Scilly missing published date
         is.na(withdrawn_date),
         is.na(flag_do_not_publish), 
         service_type %in% c('ILACS Standard Inspection', 'ILACS Short Inspection')
     ) |>
     select(
         urn = URN,
-		inspection_type = service_type,
-		local_authority = address_local_authority,
-		event_number,
-		event_start_date,
-		published_date,
+        inspection_type = service_type,
+        local_authority = address_local_authority,
+        event_number,
+        event_start_date,
+        published_date,
         overall_effectiveness = `Overall effectiveness`,
         leadership = `Impact of leaders`,
         safeguarding = `Experiences and progress of children who need help and protection`,
@@ -2004,21 +2015,28 @@ prep_ilacs_outcomes <- function(ilacs_data) {
     ) |>
     collect() |>
     mutate(
+        # Added 'No outcome' when there is no inspection outcome for these sub grade
         overall_effectiveness = if_else(overall_effectiveness == "", "No outcome", overall_effectiveness),
         leadership = if_else(leadership == "", "No outcome", leadership),
         safeguarding = if_else(safeguarding == "", "No outcome", safeguarding),
         children_in_care = if_else(children_in_care == "", "No outcome", children_in_care),
         care_leavers = if_else(care_leavers == "", "No outcome", care_leavers)
-        )|>
+    ) |>
     mutate(
-    local_authority = if_else(
-        urn == '2637444',
-        'North Northamptonshire',
-        local_authority
-    ))
+        local_authority = case_when(
+        urn == '1000001' ~ 'City of London', # Added to fix City of London la name 
+        urn == '2637444' ~ 'North Northamptonshire', # Added to fix North Northamptonshire la name 
+        TRUE ~ local_authority
+        ),
+        published_date = case_when(
+        urn == '1000070' & event_number == '10266708' ~ as.Date('1900-01-01'), # Added to fix Isles of Scilly missing published date 
+        TRUE ~ published_date
+        )
+    )
 
+    # Filters to keep only the most recent inspections with inspection type (ILACS Standard and ILACS Short inspection) for each local authority
     ilacs_data <- ilacs_data |> 
-        group_by(local_authority) |>
+        group_by(local_authority, inspection_type) |>
         arrange(desc(event_start_date), .by_group = TRUE) |>
         mutate(rn = row_number()) |>
         ungroup() |>
@@ -2038,8 +2056,7 @@ prep_ilacs_outcomes <- function(ilacs_data) {
             in_schema(sql("dbo"), "_common_la_names_ons_codes")
         ) |>
             collect()
-
-
+    
     # joined with la name lookup table
     ilacs_data_joined <- left_join(
         ilacs_data,
@@ -2050,7 +2067,6 @@ prep_ilacs_outcomes <- function(ilacs_data) {
 
     return(ilacs_data_joined)
 }
-
 
 prep_ey_oral_download <- function(oral_data) {
     #' Filters the gov uk oral health for 5 year olds data. It also combines
