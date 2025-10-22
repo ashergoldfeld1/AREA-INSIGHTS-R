@@ -665,6 +665,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
     select(
         urn = URN,
         ofsted_phase = `Ofsted phase`,
+        phase_of_education = `Phase of education`,
         type_of_education = `Type of education`,
         sixth_form = `Sixth form`,
         provider_faith_grouping = `Provider Faith Grouping`,
@@ -692,6 +693,10 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
     collect() |>
     mutate(
         school_name = trimws(school_name),
+        ofsted_phase = case_when(
+                phase_of_education == "All Through" ~ "All Through",
+                TRUE ~ ofsted_phase
+            ),
         postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
         sixth_form = str_replace_all(sixth_form, "Not applicable", "Does not have a sixth form"),
         combined_academy_trust_uid = case_when(
@@ -722,7 +727,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
             TRUE ~ NA
         )
     ) |> 
-    select(-c(`Statutory lowest age`, `Statutory highest age`))
+    select(-c(phase_of_education, `Statutory lowest age`, `Statutory highest age`))
 
     # get and process the ey provider information
     ey_context_data <- ey_context_data |>
