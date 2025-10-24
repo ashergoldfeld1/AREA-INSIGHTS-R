@@ -2115,8 +2115,8 @@ attainment_data <-
 
 phonics_download <-
     read_csv(unz(
-        "./data/phonics-screening-check-attainment_2023-24.zip",
-        "data/phonics_regional_and_local_authority_2012_to_2024_provisional.csv"
+        "./data/phonics-screening-check-attainment_2024-25.zip",
+        "data/phonics_regional_and_local_authority_2012_to_2025_provisional.csv"
     )) |>
     arrange_phonics_data()
 
