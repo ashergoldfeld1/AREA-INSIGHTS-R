@@ -694,7 +694,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
     mutate(
         school_name = trimws(school_name),
         ofsted_phase = case_when(
-                phase_of_education == "All Through" ~ "All Through",
+                phase_of_education == "All Through" ~ "All-through",
                 TRUE ~ ofsted_phase
             ),
         postcode = str_to_upper(str_remove(postcode, "[:space:]*$")),
