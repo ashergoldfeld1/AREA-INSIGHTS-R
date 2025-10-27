@@ -7,7 +7,7 @@
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '05 November 2025'
+publication_date_str <- '05 November 2024'
 
 
 # Load the required libraries.
@@ -102,8 +102,8 @@ dbWriteTable(ai_db, "_ey_obesity", ob_data_subset, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="obesity"
-card_title = "Obesity prevalence"
-publication_name="Obesity prevalence" 
+card_title = "Obesity and overweight prevalence"
+publication_name="Obesity and overweight prevalence" 
 publisher="NHS"
 publication_url="https://digital.nhs.uk/data-and-information/publications/statistical/national-child-measurement-programme" 
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
