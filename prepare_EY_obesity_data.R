@@ -7,7 +7,7 @@
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '05 November 2025'
+publication_date_str <- '05 November 2024'
 
 
 # Load the required libraries.
@@ -102,13 +102,14 @@ dbWriteTable(ai_db, "_ey_obesity", ob_data_subset, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="obesity"
-card_title = "Obesity prevalence"
-publication_name="Obesity prevalence" 
+card_title = "Children's overweight and obesity prevalence"
+publication_name="Children's overweight and obesity prevalence" 
 publisher="NHS"
 publication_url="https://digital.nhs.uk/data-and-information/publications/statistical/national-child-measurement-programme" 
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Outcomes from the government's National Child Measurement Programme (NCMP) for England. It covers children in Reception (aged 4 to 5 years) and Year 6 (aged 10 to 11 years) in mainstream state-maintained schools in England. The report contains analyses of body mass index (BMI) classification rates by age, sex, deprivation and ethnicity, as well as geographic analyses." 
+description_of_publication="Outcomes from the government's National Child Measurement Programme (NCMP) for England. It covers children in Reception (aged 4 to 5 years) and Year 6 (aged 10 to 11 years) in mainstream state-maintained schools in England. The report contains analyses of body mass index (BMI) classification rates by age, sex, deprivation and ethnicity, as well as geographic analyses.<br>
+We show counts for overweight and obese children combined." 
 geographies="National, regional, local authority (upper tier- and lower tier-)"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
