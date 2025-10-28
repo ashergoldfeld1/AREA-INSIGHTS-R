@@ -4,7 +4,7 @@ library(readr)
 
 # Update this when there are new publications
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str_phonics <- '10 October 2024'
+publication_date_str_phonics <- '09 October 2025'
 publication_date_str_mct <- '21 November 2024'
 publication_date_str_ks2 <- '11 September 2025'
 publication_date_str_ks4 <- '23 April 2025'
@@ -13,11 +13,11 @@ publication_date_str_ks4 <- '23 April 2025'
 source("qa_data_functions.r")
 
 # Phonics
-# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2023-24
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2024-25
 phonics_data <-
     read_csv(unz(
-        "./data/phonics-screening-check-attainment_2023-24.zip",
-        "data/phonics_regional_and_local_authority_2012_to_2024_provisional.csv"
+        "./data/phonics-screening-check-attainment_2024-25.zip",
+        "data/phonics_regional_and_local_authority_2012_to_2025_provisional.csv"
     )) |>
     arrange_phonics_data()
     
@@ -87,7 +87,7 @@ publisher="Department for Education, Explore education statistics"
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment" 
 publication_date=as.Date(publication_date_str_phonics, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication='Attainment of pupils in the 2024 phonics screening check taken at the end of year 1 attending schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.' 
+description_of_publication='Attainment of pupils in the 2025 phonics screening check taken at the end of year 1 attending schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.' 
 geographies="National, regional, local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

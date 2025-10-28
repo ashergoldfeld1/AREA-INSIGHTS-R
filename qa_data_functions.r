@@ -2562,26 +2562,40 @@ arrange_phonics_data <- function(dfe_data) {
     #' Returns:
     #'   A wide data.frame with multiplication attainment numbers and
     #'   percentages for meeting the phonics standard, for each characteristic.
-    dfe_data |>
+    dfe_data |> 
+        slice_max(time_period) |>
+        filter(sex == 'Total',
+            disadvantage_status == 'Total',
+            ethnicity_major == 'Total',
+            ethnicity_minor == 'Total') |>
         mutate(
-            breakdown_topic = str_replace(breakdown_topic, "All Pupils", "All pupils")
-        ) |>
-        attainment_filter_columns() |>
-        select(
-            code_urn,
-            breakdown,
-            t_phonics_y1_eligible_pupils,
-            t_phonics_y1_met_expected_standard
-        ) |>
+            expected_standard_pupil_count = as.numeric(expected_standard_pupil_count),
+            eligible_pupil_count          = as.numeric(eligible_pupil_count),
+            breakdown = case_when(
+                fsm_status == "FSM eligible" ~ "fsm",
+                first_language == "Known or believed to be other than English" ~ "eal",
+                sen_provision == "SEN support / SEN without an EHC plan" ~ "sen",
+                sen_provision == "Education, health and care plan" ~ "ehcp",
+                sen_provision == "All SEN provision" ~ "all_sen",
+                fsm_status == "Total" & first_language == "Total" & sen_provision == "Total" ~ "total",
+                TRUE ~ NA_character_
+            ),
+            code_urn = case_when(
+                geographic_level == "Local authority" ~ new_la_code,
+                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code,
+            )) |>
         group_by(code_urn, breakdown) |>
         summarise(
-            pupils_phonics_y1_met_expected_standard = sum(t_phonics_y1_met_expected_standard),
+            pupils_phonics_y1_met_expected_standard = sum(expected_standard_pupil_count),
             percent_phonics_y1_met_expected_standard =
                 round_half_up(
-                    sum(t_phonics_y1_met_expected_standard) / sum(t_phonics_y1_eligible_pupils) * 100,
+                    sum(expected_standard_pupil_count) / sum(eligible_pupil_count) * 100,
                     5
                 )
-        ) |>
+        ) |> 
+        filter(!is.na(breakdown)) |>
         pivot_wider(
             names_from = breakdown,
             values_from = c("pupils_phonics_y1_met_expected_standard", "percent_phonics_y1_met_expected_standard"),
