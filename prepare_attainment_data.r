@@ -43,13 +43,13 @@ key_stage_2 <-
 
 
 #Key stage 4
-#Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2023-24
+#Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2024-25
 key_stage_4 <- 
     read_csv(unz(
-    "data/key-stage-4-performance_2023-24.zip",
-        "data/202324_la_char_data_revised.csv"
+    "data/key-stage-4-performance_2024-25.zip",
+        "data/202425_all_state_funded_pupils_characteristics_and_geography_breakdowns_provisional.csv"
     )) |>
-    arrange_key_stage_4_data()   
+    arrange_key_stage_4_data_provisional()   #change to arrange_key_stage_4_data() when we get the revised KS4 data 
 
 
 # Join tables
