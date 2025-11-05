@@ -2136,8 +2136,8 @@ key_stage_2_download <-
 
 key_stage_4_download <-
     read_csv(unz(
-        "data/key-stage-4-performance_2023-24.zip",
-        "data/202324_la_char_data_revised.csv"
+        "data/key-stage-4-performance_2024-25.zip",
+        "data/202425_all_state_funded_pupils_characteristics_and_geography_breakdowns_provisional.csv"
     )) |>
     arrange_key_stage_4_data() 
 
