@@ -198,24 +198,9 @@ prep_area_send_download <- function(area_send_data) {
 }
 
 
-prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,population,idaci_la_data) {
+prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) {
     n_lsoa <- 33755
     n_msoa <- 6856
-
-    iod_scores <- iod_scores |>
-    select(
-        LSOA11CD = `LSOA code (2011)`,
-        idaci_score = `Income Deprivation Affecting Children Index (IDACI) Score (rate)`,
-        child_population = `Dependent Children aged 0-15: mid 2015 (excluding prisoners)`
-    )
-    if (any(is.na(iod_scores))) stop("The Indices of Deprivation data has NAs: check the source data file.")
-
-    lsoa_lookup <- lsoa_lookup |>
-    select(
-        LSOA11CD, LSOA21CD, CHGIND
-    ) |>
-    filter(str_detect(LSOA11CD, "^E"))
-    if (any(is.na(lsoa_lookup))) stop("The LSOA lookup has NAs: check the source data file.")
 
     lsoa_msoa_lookup <- lsoa_msoa_lookup |>
     select(
@@ -230,28 +215,13 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
         child_population = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
     ) |>
     select(
-        code = mnemonic,
+        # Changed to area to match new data set
+        code = Area,
         child_population
     )
     if (any(is.na(population$child_population))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
 
-    # 1. Convert the 2011 LSOAs to 2021 LSOAs and calculate the population-weighted average score where LSOAs are split or merged.
-    idaci_lsoa <-
-    full_join(
-        iod_scores,
-        lsoa_lookup,
-        by = "LSOA11CD"
-    ) |>
-    mutate(weighted_score = idaci_score * child_population) |>
-    group_by(LSOA21CD) |>
-    summarise(
-        idaci_score = sum(weighted_score) / sum(child_population)
-    )
-    if (nrow(idaci_lsoa) != n_lsoa) stop("Number of LSOAs in idaci_lsoa is incorrect: check the joins.")
-    if (any(is.na(idaci_lsoa$idaci_score))) stop("Some LSOA(s) do not have a population value: check the joins.")
-
-
-    # 2. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
+    # 1. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
     idaci_lsoa_msoa <-
         left_join(
             idaci_lsoa,
@@ -261,7 +231,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
     if (nrow(idaci_lsoa_msoa) != n_lsoa) stop("Number of LSOAs in idaci_lsoa_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa$idaci_score))) stop("Some LSOA(s) do not have a population value: check the joins.")
 
-    # 3. Join the IDACI LSOA-MSOA data to the Census 2021 population data. This will be multistep as we need to join both the LSOA and the MSOA populations.
+    # 2. Join the IDACI LSOA-MSOA data to the Census 2021 population data. This will be multistep as we need to join both the LSOA and the MSOA populations.
     idaci_lsoa_msoa_pop <-
         left_join(
             idaci_lsoa_msoa,
@@ -278,7 +248,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
     if (any(is.na(idaci_lsoa_msoa_pop$child_population_msoa))) stop("Some MSOA(s) do not have a population value: check the joins.")
 
     
-    # 4. Calculate the population-weighted IDACI score for 2021 MSOAs.
+    # 3. Calculate the population-weighted IDACI score for 2021 MSOAs.
     idaci_msoa <-
         idaci_lsoa_msoa_pop |>
         mutate(weighted_score = idaci_score * child_population) |>
@@ -291,7 +261,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
 
 
-    # 5. Read LA Data
+    # 4. Read LA Data
     idaci_la_data <-idaci_la_data |>
     mutate(
         code_urn = `Upper Tier Local Authority District code (2019)`,
@@ -318,22 +288,15 @@ prep_idaci_score_download <- function(iod_scores,lsoa_lookup,lsoa_msoa_lookup,po
         check.names=FALSE
         )
 
-    # 6. Add missing LAs as -999 and idaci_low_proportion as NA
-    missing_las <- data.frame(
-        code_urn=c("E06000063","E06000064","E06000061","E06000062"), 
-        idaci_score=-999, 
-        `IDACI - Proportion  of LSOAs in most deprived 10% nationally`=-999, 
-        check.names=FALSE
-        )
 
-    # 7. Rename columns to match those in the table already.
+    # 5. Rename columns to match those in the table already.
     df_to_write <-
         idaci_msoa |>
         rename(
             code_urn = MSOA21CD,
         )
 
-    # 8. Combine rows
+    # 6. Combine rows
     idaci_score <-
         dplyr::bind_rows(
             idaci_la_data,
