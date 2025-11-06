@@ -7,7 +7,7 @@ library(readr)
 publication_date_str_phonics <- '09 October 2025'
 publication_date_str_mct <- '21 November 2024'
 publication_date_str_ks2 <- '11 September 2025'
-publication_date_str_ks4 <- '23 April 2025'
+publication_date_str_ks4 <- '16 October 2025'
 
 # import functions
 source("qa_data_functions.r")
@@ -43,13 +43,13 @@ key_stage_2 <-
 
 
 #Key stage 4
-#Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2023-24
-key_stage_4 <- 
+#Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2024-25
+key_stage_4 <-
     read_csv(unz(
-    "data/key-stage-4-performance_2023-24.zip",
-        "data/202324_la_char_data_revised.csv"
+    "data/key-stage-4-performance_2024-25.zip",
+        "data/202425_all_state_funded_pupils_characteristics_and_geography_breakdowns_provisional.csv"
     )) |>
-    arrange_key_stage_4_data()   
+    arrange_key_stage_4_data()
 
 
 # Join tables

@@ -2619,79 +2619,74 @@ arrange_phonics_data <- function(dfe_data) {
         )
 }
 
+
 arrange_key_stage_4_data <- function(dfe_data) {
     #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
     #'
     #' Args:
-    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'   dfe_data: (data.frame) the Key Stage 4 characteristic data downloaded from the DfE.
     #'
     #' Returns:
-    #'   A wide data.frame with key stage 4 attainment for attainment 8, for each characteristic.
+    #'   A wide data.frame with key stage 4 attainment for Attainment 8, for each characteristic.
+
+    test <-
     dfe_data |>
         slice_max(time_period) |>
         filter(
+            breakdown_topic %in% c("Total", "FSM status", "SEN provision"),
             sex == "Total",
             ethnicity_major == "Total",
-            free_school_meals %in% c("FSM", "Total"),
-            sen_provision %in% c("Total", "SEN Supp", "SEN State EHC"),
-            sen_status %in% c("Total", "Any SEN"),
-            disadvantage == "Total",
+            fsm_status %in% c("FSM eligible", "Total"),
+            sen_provision %in% c("Total", "SEN support / SEN without an EHC plan", "Education, health and care plan", "All SEN provision"),
+            disadvantage_status == "Total",
             first_language == "Total"
         ) |>
         mutate(
             code_urn = case_when(
                 geographic_level == "Local authority" ~ new_la_code,
-                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
+                region_code %in% c("E12000001", "E12000003") ~ "E12000099", # Combine NE + Y&H
                 geographic_level == "Regional" ~ region_code,
-                geographic_level == "National" ~ country_code,
+                geographic_level == "National" ~ country_code
             ),
-            breakdown = case_when(
-                breakdown %in% c("Free school meals", "Total") ~ breakdown,
-                sen_provision == "SEN State EHC" ~ "EHC plan",
-                sen_provision == "SEN Supp" ~ "School SEN support",
-                sen_status == "Any SEN" ~ "All SEN support"
+            breakdown_topic = case_when(
+                breakdown_topic %in% c("FSM status", "Total") ~ breakdown_topic,
+                sen_provision == "Education, health and care plan" ~ "EHC plan",
+                sen_provision == "SEN support / SEN without an EHC plan" ~ "School SEN support",
+                sen_provision == "All SEN provision" ~ "All SEN provision",
+                TRUE ~ breakdown_topic
             ),
-            breakdown = factor(
-                breakdown,
-                levels = c("Total", "Free school meals", "EHC plan", "School SEN support", "All SEN support"),
+            breakdown_topic = factor(
+                breakdown_topic,
+                levels = c("Total", "FSM status", "EHC plan", "School SEN support", "All SEN provision"),
                 labels = c("total", "fsm", "ehcp", "sen", "all_sen")
             ),
-            across(starts_with("t_"), as.numeric)
+            across(c("pupil_count", "attainment8_sum"), as.numeric)
         ) |>
         select(
             code_urn,
-            breakdown,
-            t_pupils,
-            t_att8,
-            avg_att8
+            breakdown_topic,
+            pupil_count,
+            attainment8_sum
         ) |>
-        group_by(code_urn, breakdown) |>
+        group_by(code_urn, breakdown_topic) |>
         summarise(
-            pupils_attainment8 = sum(t_pupils),
+            pupils_attainment8 = sum(pupil_count, na.rm = TRUE),
             avg_attainment8 =
-                round_half_up(
-                    sum(t_att8) / sum(t_pupils),
-                    5
-                )
+                round_half_up(sum(attainment8_sum, na.rm = TRUE) / sum(pupil_count, na.rm = TRUE), 5),
+            .groups = "drop"
         ) |>
         pivot_wider(
-            names_from = breakdown,
+            names_from = breakdown_topic,
             values_from = c("pupils_attainment8", "avg_attainment8"),
-            names_glue = "{breakdown}_{.value}"
+            names_glue = "{breakdown_topic}_{.value}"
         ) |>
         mutate(
             across(
                 ends_with("attainment8"),
-                \(x) {
-                    case_when(
-                        is.na(x) ~ -999,
-                        TRUE ~ x
-                    )
-                }
+                \(x) case_when(is.na(x) ~ -999, TRUE ~ x)
             )
         )
 }
-
 
 
 prep_cross_border_movement_data <- function(cbm_data) {
