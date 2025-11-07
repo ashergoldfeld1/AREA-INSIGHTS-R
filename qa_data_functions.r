@@ -216,7 +216,7 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
     ) |>
     select(
         # Changed to area to match new data set
-        code = Area,
+        code = mnemonic,
         child_population
     )
     if (any(is.na(population$child_population))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
