@@ -211,13 +211,6 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     if (any(is.na(iod_scores))) stop("The Indices of Deprivation data has NAs: check the source data file.")
 
 
-    lsoa_lookup <- lsoa_lookup |>
-    select(
-        LSOA11CD, LSOA21CD, CHGIND
-    ) |>
-    filter(str_detect(LSOA11CD, "^E"))
-    if (any(is.na(lsoa_lookup))) stop("The LSOA lookup has NAs: check the source data file.")
-
     lsoa_msoa_lookup <- lsoa_msoa_lookup |>
     select(
         LSOA21CD, MSOA21CD
