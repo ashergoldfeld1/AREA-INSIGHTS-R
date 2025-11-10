@@ -26,37 +26,6 @@ idaci_la_data <-
 # 3. Process the data function in qa_data_functions.R
 idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, population, idaci_la_data)
 
-# Spot Checks
-darlington_lsoas <- lsoa_msoa_lookup %>% 
-  filter(LAD22CD == "E06000006") %>% #filter for certain MSOA to find all LSOAs in that MSOA
-  distinct(LSOA21CD, LSOA21NM, MSOA21CD, LAD22CD)  #keep only relevant columns 
-
-population <- population %>% 
-  mutate(child_total = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`) #Total pupils in that LSOA
-
-darlington_scores <- iod_scores %>%  
-    select(IDACI = `Income Deprivation Affecting Children Index (IDACI) Score (rate)`, 
-           child_total_IDACI = `Dependent Children aged 0-15: mid 2022`,
-           code = `LSOA code (2021)`) %>%
-    left_join(population,
-              by = c("code" = "mnemonic")) %>%
-    select(IDACI,
-           child_total_IDACI,
-           code,
-           child_total_2021 = child_total)
-
-
-darlington_scores <- iod_scores %>% 
-  filter(`LSOA code (2021)` %in% darlington_lsoas$LSOA21CD) %>% 
-  select(IDACI = `Income Deprivation Affecting Children Index (IDACI) Score (rate)`, 
-         child_pop = `Dependent Children aged 0-15: mid 2022`) %>%
-  mutate(weighted_IDACI = IDACI*population_darl$Total)
-
-sum(darlington_scores$weighted_IDACI)/sum(population_darl$Total)
-
-
-
-
 
 # 4. Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_idaci_score], or go to step 8.
 write_csv(idaci_score, file = "output/idaci_score.csv")
