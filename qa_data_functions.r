@@ -199,6 +199,19 @@ prep_area_send_download <- function(area_send_data) {
 
 
 prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,idaci_la_data) {
+    #' Aggregates IDACI values across national, Local Authority and MSOA geography
+    #' 
+    #' This function calculates and extracts IDACI values from LSAO output of the IoD statistical release.
+    #' We use a weighted average with respect to child population to calculate the IDACI rates on
+    #' the MSOA resolution. IoD 2025 statistical report can be found here: 
+    #' https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025
+    #' 
+    #' @param iod_scores Dataframe from the IoD 2025 statistical release including IDACI data at LSOA resolution.
+    #' @param lsoa_msoa_lookup Dataframe indicating which LSOA's are contained in each MSOA.
+    #' @param population Dataframe of published child populations across each MSOA
+    #' @param idaci_la_data Dataframe from IoD 2025 statistical release including IDACI data at local authority resolution
+    #' 
+    #' @return Dataframe of IDACI rates for each layer of geography, MSOA, LA and national.
     n_lsoa <- 33755
     n_msoa <- 6856
 
@@ -221,13 +234,13 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
 
     population <- population |>
     mutate(
-        child_population = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
+        child_population_NOMIS = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
     ) |>
     select(
         code = mnemonic,
-        child_population
+        child_population_NOMIS
     )
-    if (any(is.na(population$child_population))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
+    if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
 
     # 1. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
     idaci_lsoa_msoa <-
@@ -244,16 +257,12 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         left_join(
             idaci_lsoa_msoa,
             population,
-            by = c("LSOA21CD" = "code")
-        ) |>
-        left_join(
-            population,
             by = c("MSOA21CD" = "code"),
             suffix = c("", "_msoa")
-        )
+        ) 
     if (nrow(idaci_lsoa_msoa_pop) != n_lsoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population))) stop("Some LSOA(s) do not have a population value: check the joins.")
-    if (any(is.na(idaci_lsoa_msoa_pop$child_population_msoa))) stop("Some MSOA(s) do not have a population value: check the joins.")
+    if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
 
     
     # 3. Calculate the population-weighted IDACI score for 2021 MSOAs.
@@ -262,7 +271,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         mutate(weighted_score = idaci_score * child_population) |>
         group_by(MSOA21CD) |>
         summarise(
-            idaci_score = round_half_up(sum(weighted_score) / unique(child_population_msoa)*100, 2)
+            idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2)
         )
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
