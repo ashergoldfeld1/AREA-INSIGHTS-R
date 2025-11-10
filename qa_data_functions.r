@@ -263,7 +263,7 @@ prep_area_send_download <- function(area_send_data) {
 }
 
 
-prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) {
+prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,idaci_la_data) {
     #' Aggregates IDACI values across national, Local Authority and MSOA geography
     #' 
     #' This function calculates and extracts IDACI values from LSAO output of the IoD statistical release.
@@ -276,7 +276,7 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
     #' @param population Dataframe of published child populations across each MSOA
     #' @param idaci_la_data Dataframe from IoD 2025 statistical release including IDACI data at local authority resolution
     #' 
-    #' @return Dataframe of IDACI rates for each layer of geography: MSOA, LA and national.
+    #' @return Dataframe of IDACI rates for each layer of geography, MSOA, LA and national.
     n_lsoa <- 33755
     n_msoa <- 6856
 
@@ -300,11 +300,14 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
     population <- population |>
     mutate(
         child_population_NOMIS = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
+        child_population_NOMIS = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
     ) |>
     select(
         code = mnemonic,
         child_population_NOMIS
+        child_population_NOMIS
     )
+    if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
     if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
 
     # 1. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
@@ -325,8 +328,10 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
             by = c("MSOA21CD" = "code"),
             suffix = c("", "_msoa")
         ) 
+        ) 
     if (nrow(idaci_lsoa_msoa_pop) != n_lsoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population))) stop("Some LSOA(s) do not have a population value: check the joins.")
+    if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
 
     
