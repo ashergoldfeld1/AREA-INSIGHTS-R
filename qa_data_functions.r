@@ -229,28 +229,17 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     )
     if (any(is.na(population$child_population))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
 
-    # 1. calculate the population-weighted average score where LSOAs are split or merged.
-    idaci_lsoa <- iod_scores |>
-    mutate(weighted_score = idaci_score * child_population) |>
-    group_by(LSOA21CD) |>
-    summarise(
-        idaci_score = sum(weighted_score) / sum(child_population)
-    )
-    if (nrow(idaci_lsoa) != n_lsoa) stop("Number of LSOAs in idaci_lsoa is incorrect: check the joins.")
-    if (any(is.na(idaci_lsoa$idaci_score))) stop("Some LSOA(s) do not have a population value: check the joins.")
-
-
-    # 2. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
+    # 1. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
     idaci_lsoa_msoa <-
         left_join(
-            idaci_lsoa,
+            iod_scores,
             lsoa_msoa_lookup,
             by = "LSOA21CD"
         )
     if (nrow(idaci_lsoa_msoa) != n_lsoa) stop("Number of LSOAs in idaci_lsoa_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa$idaci_score))) stop("Some LSOA(s) do not have a population value: check the joins.")
 
-    # 3. Join the IDACI LSOA-MSOA data to the Census 2021 population data. This will be multistep as we need to join both the LSOA and the MSOA populations.
+    # 2. Join the IDACI LSOA-MSOA data to the Census 2021 population data. This will be multistep as we need to join both the LSOA and the MSOA populations.
     idaci_lsoa_msoa_pop <-
         left_join(
             idaci_lsoa_msoa,
@@ -267,7 +256,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     if (any(is.na(idaci_lsoa_msoa_pop$child_population_msoa))) stop("Some MSOA(s) do not have a population value: check the joins.")
 
     
-    # 4. Calculate the population-weighted IDACI score for 2021 MSOAs.
+    # 3. Calculate the population-weighted IDACI score for 2021 MSOAs.
     idaci_msoa <-
         idaci_lsoa_msoa_pop |>
         mutate(weighted_score = idaci_score * child_population) |>
@@ -280,7 +269,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
 
 
-    # 5. Read LA Data
+    # 4. Read LA Data
     idaci_la_data <-idaci_la_data |>
     mutate(
         code_urn = `Upper Tier Local Authority District code (2024)`,
@@ -302,14 +291,14 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         )
 
 
-    # 6. Rename columns to match those in the table already.
+    # 5. Rename columns to match those in the table already.
     df_to_write <-
         idaci_msoa |>
         rename(
             code_urn = MSOA21CD,
         )
 
-    # 7. Combine rows
+    # 6. Combine rows
     idaci_score <-
         dplyr::bind_rows(
             idaci_la_data,
