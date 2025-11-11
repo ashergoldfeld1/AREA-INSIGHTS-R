@@ -815,8 +815,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
         left_join(fsm_table, by = c("urn" = "code_urn")) |>
         mutate(
             remit = "Schools"
-        ) |>
-        filter(!is.na(latitude))
+        ) 
 
     ey_joined <-
         ey_context_data |>
@@ -855,7 +854,8 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
 
     final_table <- source_tables_joined |>
         left_join(la_code_table, by = c("local_authority" = "la_name")) |>
-        rename(la_code = ons_code) 
+        rename(la_code = ons_code) |>
+        filter(!is.na(latitude))
 
     return(final_table)
 }
