@@ -272,7 +272,8 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         group_by(MSOA21CD) |>
         summarise(
             idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2)
-        )
+        ) |> 
+        mutate(geography_level = "MSOA")
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
@@ -282,12 +283,14 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     idaci_la_data <-idaci_la_data |>
     mutate(
         code_urn = `Upper Tier Local Authority District code (2024)`,
-        idaci_score = round_half_up(`IDACI - Average score` * 100, 2)
+        idaci_score = round_half_up(`IDACI - Average score` * 100, 2),
+        geography_level = "LA"
     ) |>
     select(
         code_urn,
         idaci_score,
-        `IDACI - Proportion of LSOAs in most deprived 10% nationally`
+        `IDACI - Proportion of LSOAs in most deprived 10% nationally`,
+        geography_level
     )
 
     average_la <- mean(idaci_la_data$idaci_score)
@@ -295,7 +298,8 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     national_data <- data.frame(
         code_urn=c("E92000001"), 
         idaci_score=average_la, 
-        `IDACI - Proportion of LSOAs in most deprived 10% nationally`=-999, 
+        `IDACI - Proportion of LSOAs in most deprived 10% nationally`=-999,
+        geography_level = "National",
         check.names=FALSE
         )
 
