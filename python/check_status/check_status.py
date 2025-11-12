@@ -31,10 +31,11 @@ try:
     with engine.connect() as connection:
         print("Connection to area insights staging database using Windows Authentication successful!")
 
+    # get the last run from the auto audit log
     auto_log = pd.read_sql("select TOP 1 * from _auto_audit_log ORDER BY StartTime DESC;", engine)
-
     last_run = auto_log['StartTime'].iloc[0]
 
+    # check if the last run was successful and on time
     if last_run < expected_run_time:
         print("The last daily update did not start on time - sending failure message to Teams")
         failure_string = "The last daily update did not start on time"
