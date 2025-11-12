@@ -212,6 +212,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     #' @param idaci_la_data Dataframe from IoD 2025 statistical release including IDACI data at local authority resolution
     #' 
     #' @return Dataframe of IDACI rates for each layer of geography, MSOA, LA and national.
+    options(scipen = 999)
     n_lsoa <- 33755
     n_msoa <- 6856
 
@@ -271,13 +272,14 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         mutate(weighted_score = idaci_score * child_population) |>
         group_by(MSOA21CD, LAD22CD) |>
         summarise(
-            idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2)
+            idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2),
+            .groups = "drop"
         ) |> 
         mutate(geography_level = "MSOA") |>
         ungroup() |>
         group_by(LAD22CD) |> 
-        mutate(rank_within_LA_percentile = percent_rank(idaci_score),
-               rank_within_LA_interger = row_number())
+        mutate(rank_within_LA_percentile = round_half_up(percent_rank(idaci_score),4),
+               rank_within_LA_interger = row_number()) 
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
@@ -326,9 +328,12 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
             idaci_low_proportion = `IDACI - Proportion of LSOAs in most deprived 10% nationally`
         ) |>
         group_by(geography_level) |>
-        mutate(rank_national_percentile = percent_rank(idaci_score),
+        mutate(rank_national_percentile = round_half_up(percent_rank(idaci_score), 4),
                rank_national_interger = row_number(idaci_score)) |>
-        select(-LAD22CD)
+        select(-LAD22CD) |>
+        ungroup()
+    
+    idaci_score <- replace(idaci_score, is.na(idaci_score), -999)
     return(idaci_score)
 }
 

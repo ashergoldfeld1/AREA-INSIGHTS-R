@@ -12,7 +12,6 @@ library(dbplyr)
 
 source("qa_data_functions.r")
 
-
 # 2. Read the data.
 iod_scores <- read_csv("./data/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv")
 lsoa_msoa_lookup <- read_csv("./data/Output_Area_to_Lower_layer_Super_Output_Area_to_Middle_layer_Super_Output_Area_to_Local_Authority_District_(December_2021)_Lookup_in_England_and_Wales_v3.csv")
@@ -24,11 +23,10 @@ idaci_la_data <-
   )
 
 # 3. Process the data function in qa_data_functions.R
-idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, population, idaci_la_data)
+idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) 
 
 # 4. Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_idaci_score], or go to step 8.
 write_csv(idaci_score, file = "output/idaci_score.csv")
-
 
 # 5. Write the table directly to the database.
 # Must set up an ODBC connection to 'daisy' server.
