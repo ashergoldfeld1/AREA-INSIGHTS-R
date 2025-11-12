@@ -226,7 +226,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
 
     lsoa_msoa_lookup <- lsoa_msoa_lookup |>
     select(
-        LSOA21CD, MSOA21CD
+        LSOA21CD, MSOA21CD, LAD22CD
     ) |>
     distinct(LSOA21CD, .keep_all = TRUE) |>
     filter(str_detect(LSOA21CD, "^E"))
@@ -269,11 +269,15 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     idaci_msoa <-
         idaci_lsoa_msoa_pop |>
         mutate(weighted_score = idaci_score * child_population) |>
-        group_by(MSOA21CD) |>
+        group_by(MSOA21CD, LAD22CD) |>
         summarise(
             idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2)
         ) |> 
-        mutate(geography_level = "MSOA")
+        mutate(geography_level = "MSOA") |>
+        ungroup() |>
+        group_by(LAD22CD) |> 
+        mutate(rank_within_LA_percentile = percent_rank(idaci_score),
+               rank_within_LA_interger = row_number())
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
@@ -311,7 +315,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
             code_urn = MSOA21CD,
         )
 
-    # 6. Combine rows
+    # 6. Combine rows and add ranking for each geography level.
     idaci_score <-
         dplyr::bind_rows(
             idaci_la_data,
@@ -320,7 +324,11 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         ) |>
         rename(
             idaci_low_proportion = `IDACI - Proportion of LSOAs in most deprived 10% nationally`
-        )
+        ) |>
+        group_by(geography_level) |>
+        mutate(rank_national_percentile = percent_rank(idaci_score),
+               rank_national_interger = row_number(idaci_score)) |>
+        select(-LAD22CD)
     return(idaci_score)
 }
 

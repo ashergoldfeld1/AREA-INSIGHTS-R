@@ -26,7 +26,6 @@ idaci_la_data <-
 # 3. Process the data function in qa_data_functions.R
 idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, population, idaci_la_data)
 
-
 # 4. Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_idaci_score], or go to step 8.
 write_csv(idaci_score, file = "output/idaci_score.csv")
 
