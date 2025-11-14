@@ -26,21 +26,15 @@ from bs4 import BeautifulSoup
 import pandas as pd
 from datetime import datetime
 from sqlalchemy import create_engine
-import json
 import os
-from dotenv import load_dotenv
+import sys
+sys.path.append(os.path.dirname(os.path.dirname(__file__)))
+from helper_functions import get_ai_staging_engine, send_teams_webhook
 
 
 # URL of the website. 
 url = 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/' 
 
-# connection string for SQL connection to AI staging
-connection_string = (
-    'mssql+pyodbc://@daisql1hq.ofsteded.ofsted.gov.uk/area_insights_staging'
-    '?driver=ODBC+Driver+17+for+SQL+Server'
-    '&trusted_connection=yes' 
-    '&TrustServerCertificate=yes' 
-)
 
 # connection string for the social care lu database 
 # where we get the adcs name from to join with ons/gss code
@@ -57,8 +51,8 @@ proxies = {
             "https" : "http://proxy:8080"
             }
 
-# Test the connection to AI staging
-engine = create_engine(connection_string)
+# get the AI staging database engine
+engine = get_ai_staging_engine()
 
 # set up data_log df
 schema={"identifier": "str", "date": "datetime64[ns]", "message": "str"}
@@ -227,29 +221,5 @@ except Exception as e:
 
 
 ### send a webhook message to teams ###
-load_dotenv()
-
-teams_webhook_url = os.getenv('teams_webhook_url')
-
 if send_failure:
-    attachment = {
-        "attachments": [{
-        "contentType": "application/vnd.microsoft.card.adaptive",
-        "content": {
-            "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-            "type": "AdaptiveCard",
-            "version": "1.0",
-            "body": [
-                {
-                    "type": "TextBlock",
-                    "text": f"DCS upload failed ({run_time})"
-                }]
-        }}]}
-
-    # Send the POST request
-    response = requests.post(
-        url=teams_webhook_url,
-        headers={"Content-Type": "application/json"},
-        data=json.dumps(attachment),
-        proxies=proxies
-        )
+    send_teams_webhook(f"DCS upload failed ({run_time})")
