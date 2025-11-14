@@ -347,7 +347,8 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         mutate(geography_level = "MSOA") |>
         ungroup() |>
         group_by(LAD22CD) |> 
-        mutate(rank_within_LA_percentile = round_half_up(percent_rank(idaci_score),4),
+        arrange(idaci_score) |>
+        mutate(rank_within_LA_percentile = 1 - round_half_up(percent_rank(idaci_score),4),
                rank_within_LA_interger = row_number()) 
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
@@ -397,10 +398,11 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
             idaci_low_proportion = `IDACI - Proportion of LSOAs in most deprived 10% nationally`
         ) |>
         group_by(geography_level) |>
-        mutate(rank_national_percentile = round_half_up(percent_rank(idaci_score), 4),
+        arrange(desc(idaci_score)) |>
+        mutate(rank_national_percentile = 1 - round_half_up(percent_rank(idaci_score), 4),
                rank_national_interger = row_number(idaci_score)) |>
         select(-LAD22CD) |>
-        ungroup()
+        arrange(desc(idaci_score), .by_group = TRUE)
     
     idaci_score <- replace(idaci_score, is.na(idaci_score), -999)
     return(idaci_score)
