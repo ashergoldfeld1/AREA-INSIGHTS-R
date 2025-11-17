@@ -1,3 +1,49 @@
+#' Data preparation and QA functions.
+#'
+#' Contents
+#'
+#' * prep_area_populations_download
+#' * prep_area_send_download
+#' * prep_idaci_score_download
+#' * prep_health_index_download
+#' * prep_eal_download
+#' * prep_fsm_area_download
+#' * prep_schools_context
+#' * prep_provider_inspections_outcomes
+#' * prep_fsm_school_download
+#' * prep_ey_pp_area_download
+#' * prep_ey_funded_takeup_download
+#' * prep_pp_area_download
+#' * prep_pp_area_download
+#' * prep_sen_area_download
+#' * prep_sen_ey_age_area_download
+#' * prep_ehcp_agegroup_area_download
+#' * prep_lookedafter_area_download
+#' * prep_lookedafter_agegroup_download
+#' * prep_ey_obesity_download
+#' * prep_ilacs_outcomes
+#' * prep_ey_oral_download
+#' * prep_ey_lookedafter_download
+#' * prep_attendance_weekly
+#' * prep_attendance_sen
+#' * prep_fsm_sen_attendance
+#' * attainment_filter_columns
+#' * arrange_key_stage_2_data
+#' * arrange_multiplication_tables_data
+#' * arrange_phonics_data
+#' * arrange_key_stage_4_data
+#' * prep_cross_border_movement_data
+#' * filter_exclusions_suspensions_data
+#' * web_scrap_new_page
+#' * web_scrap_download_url
+#' * web_scrape_check_successful_download
+#' * web_scrape_publication_date
+#' * send_webhook
+#' * data_sources_update
+#' * prep_jtai_data
+#' * prep_fes_neet_download
+#' * prep_fes_destinations_download
+
 # packages
 library(dplyr)
 library(readr)

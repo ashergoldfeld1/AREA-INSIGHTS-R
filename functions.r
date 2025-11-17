@@ -4,12 +4,14 @@
 #'
 #' * check_column_names
 #' * check_data_tables_match
+#' * check_missing_area_codes
 #' * check_row_numbers
 #' * check_no_nulls
 #' * chunk_pass
 #' * display_check_no_nulls_result
 #' * display_check_column_names_result
 #' * display_table_mismatches
+#' * display_missing_area_codes
 
 check_column_names <- function(dat_colnames, expected_colnames) {
     #' Check that the number and names of columns matches the expected number and
