@@ -21,7 +21,7 @@ test_that(
     "Pass displays correctly",
     {
         table_rows <- nrow(la_region_nat_codes)
-        result <- check_missing_area_codes(la_region_nat_codes, "ons_code", "all")
+        result <- check_missing_area_codes(la_region_nat_codes, "ons_code", "la_national_region")
         expect_output(
             display_missing_area_codes(result),
             "PASS"
@@ -37,7 +37,7 @@ test_that(
     "Fail displays correctly",
     {
         table_rows <- nrow(la_mismatch)
-        result <- check_missing_area_codes(la_mismatch, "ons_code", "all")
+        result <- check_missing_area_codes(la_mismatch, "ons_code", "la_national_region")
         expect_output(
             display_missing_area_codes(result),
             "FAIL"

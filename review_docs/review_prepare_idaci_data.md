@@ -22,6 +22,7 @@ Any new code includes all the following forms of documentation:
 
 - [X] **Create unit tests** Done AG, saved under `test_prepare_idaci_data.r`.
 - [ ] **Sensitivity** The function `prep_idaci_score_download()` is sensitive to column naming, ensure that new downloaded data is consistent in naming of columns.
+- [ ] **Naming Clarity** In `qa_database_report.Rmd`, line 1188, the data frame downloaded from the database is called area_idaci and the one calculated from downloaded data is called idaci_download. Suggest to rename to ensure clarity of which data frame is from which source.
 
 
 
