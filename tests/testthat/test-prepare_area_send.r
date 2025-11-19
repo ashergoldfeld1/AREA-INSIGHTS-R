@@ -27,7 +27,7 @@ test_that(
 
 
 test_that(
-    "Columns are in correct format", 
+    "outcome ", 
     {
 
     }
