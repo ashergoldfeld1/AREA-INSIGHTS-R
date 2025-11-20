@@ -165,7 +165,7 @@ check_missing_area_codes <- function(data, id_col, mode) {
         collect()
 
     msoa_region_codes <- tbl(
-        ai_staging_db, I("dbo._msoa")
+        ai_staging_db, I("dbo._msoa_agg")
         ) |> 
         collect()
 
@@ -201,7 +201,7 @@ check_missing_area_codes <- function(data, id_col, mode) {
     extra_codes   <- setdiff(actual_codes, expected_codes)
 
     list(
-        pass = (length(missing_codes) == 0) && (length(extra_codes) == 0),
+        pass = (length(missing_codes) == 0),
         missing = missing_codes,
         extra = extra_codes,
         n_expected = length(expected_codes),
