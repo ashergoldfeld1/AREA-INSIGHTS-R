@@ -734,7 +734,7 @@ fsm_percent_blank_result <-
 
 fsm_percent_data_match <- check_data_tables_match(fsm_percent, area_fsm, "code_urn")
 
-fsm_percent_missing_areas <- check_missing_area_codes(fsm_percent, "code_urn", "all")
+fsm_percent_missing_areas <- check_missing_area_codes(fsm_percent, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -808,7 +808,7 @@ eal_percent_blank_result <- check_no_nulls(eal_data, "~all")
 
 eal_percent_data_match <- check_data_tables_match(eal_data, eal_download, "code_urn")
 
-eal_percent_missing_areas <- check_missing_area_codes(eal_data, "code_urn", "all")
+eal_percent_missing_areas <- check_missing_area_codes(eal_data, "code_urn", "la_national_region")
 
 ```
 
@@ -1209,6 +1209,8 @@ idaci_score_blank_result <- area_idaci |>
     check_no_nulls("~all")
 
 idaci_score_data_match <- check_data_tables_match(area_idaci, idaci_download, "code_urn")
+
+idaci_score_area_match <- check_missing_area_codes(area_idaci, "code_urn", "la_national_msoa")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1236,6 +1238,15 @@ display_check_no_nulls_result(idaci_score_blank_result)
 #| include: TRUE
 
 display_table_mismatches(idaci_score_data_match)
+```
+
+4. Are there any missing or extra areas? 
+
+```{r class.output=chunk_pass(idaci_score_area_match)}
+#| label: idaci_score_area_match_row_result
+#| include: TRUE
+
+display_missing_area_codes(idaci_score_area_match)
 ```
 
 # Table `[_early_years_providers]`
@@ -1731,7 +1742,7 @@ ey_funded_takeup_blank_result <- check_no_nulls(ey_funded_takeup, "~all")
 
 ey_funded_takeup_data_match <- check_data_tables_match(ey_funded_takeup, ey_funded_takeup_download, c("code_urn","age"))
 
-ey_funded_takeup_missing_areas <- check_missing_area_codes(ey_funded_takeup, "code_urn", "all")
+ey_funded_takeup_missing_areas <- check_missing_area_codes(ey_funded_takeup, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1866,7 +1877,7 @@ attendance_blank_result <- check_no_nulls(attendance_ai, "~all")
 
 attendance_data_match <- check_data_tables_match(attendance_ai, attendance_download, "code_urn")
 
-attendance_missing_areas <- check_missing_area_codes(attendance_ai, "code_urn", "all")
+attendance_missing_areas <- check_missing_area_codes(attendance_ai, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1944,7 +1955,7 @@ fsm_sen_attendance_blank_result <- check_no_nulls(fsm_sen_attendance_ai, "~all")
 
 fsm_sen_attendance_data_match <- check_data_tables_match(fsm_sen_attendance_ai, fsm_sen_attendance_download, "code_urn")
 
-fsm_sen_attendance_missing_areas <- check_missing_area_codes(fsm_sen_attendance_ai, "code_urn", "all")
+fsm_sen_attendance_missing_areas <- check_missing_area_codes(fsm_sen_attendance_ai, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -2231,7 +2242,7 @@ cbm_blank_result <- check_no_nulls(cbm_ai, "~all")
 
 cbm_data_match <- check_data_tables_match(cbm_ai, cbm_download, "code_urn")
 
-cbm_missing_areas <- check_missing_area_codes(cbm_ai, "code_urn", "all")
+cbm_missing_areas <- check_missing_area_codes(cbm_ai, "code_urn", "la_national_region")
 
 ```
 
