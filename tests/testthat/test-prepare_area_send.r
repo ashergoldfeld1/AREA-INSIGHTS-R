@@ -2,9 +2,7 @@
 #' 
 library(testthat)
 
-source("qa_data_functions.r")
-
-area_send_data <- readRDS("./tests/test_data/area_send_data.RDS")
+area_send_data <- readRDS("./test_data/area_send_data.RDS")
 
 # Begin tests
 
@@ -25,10 +23,29 @@ test_that(
     }
 )
 
+test_that(
+    "Returned Data correct length", 
+    {
+        empty_table <- prep_area_send_download(area_send_data |> filter( `Ofsted region` =="asd"))
+        prepared_area_send <- prep_area_send_download(area_send_data)
+
+        expect_equal(nrow(empty_table), 0)
+        expect_equal(nrow(prepared_area_send), 64)
+    }
+)
 
 test_that(
-    "outcome ", 
+    "Function Breaks appropriately",
     {
-
+        random_df <- data.frame(col1 = c(1:10), col2 = c(2:11), col3 = c(51:60))
+        
+        expect_error(prep_area_send_download(random_df))
+        expect_error(prep_area_send_download(area_send_data[,-"Local area partnership"]))
+        expect_error(prep_area_send_download(area_send_data[,-"Ofsted region"]))
+        expect_error(prep_area_send_download(area_send_data[,-"Inspection start date"]))
+        expect_error(prep_area_send_download(area_send_data[,-"Inspection publication date"]))
+        expect_error(prep_area_send_download(area_send_data[,-"Inspection outcome"]))
+        expect_error(prep_area_send_download(area_send_data[,-"Priority action plan required?"]))
+        expect_error(prep_area_send_download(area_send_data[,-"Number of areas for priority action"]))
     }
 )
