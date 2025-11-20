@@ -1174,7 +1174,7 @@ display_table_mismatches(lookedafter_ag_percent_data_match)
 
 ```{r}
 #| label: load_idaci_data
-area_idaci <- tbl(
+idaci_daisy <- tbl(
     daisy_area_insights_staging,
     in_schema(sql("dbo"), "_idaci_score")
 ) |>
@@ -1201,16 +1201,16 @@ idaci_download <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, popula
 #| label: idaci_score_checks
 
 number_idaci_score <- nrow(idaci_download)
-idaci_score_row_result <- check_row_numbers(area_idaci, number_idaci_score)
+idaci_score_row_result <- check_row_numbers(idaci_daisy, number_idaci_score)
 
 # filter only LAs as they have data currently
-idaci_score_blank_result <- area_idaci |>
+idaci_score_blank_result <- idaci_daisy |>
     filter(str_detect(code_urn, "^E0[689]|^E10")) |>
     check_no_nulls("~all")
 
-idaci_score_data_match <- check_data_tables_match(area_idaci, idaci_download, "code_urn")
+idaci_score_data_match <- check_data_tables_match(idaci_daisy, idaci_download, "code_urn")
 
-idaci_score_area_match <- check_missing_area_codes(area_idaci, "code_urn", "la_national_msoa")
+idaci_score_area_match <- check_missing_area_codes(idaci_daisy, "code_urn", "la_national_msoa")
 ```
 
 1. Does the number of records match the expected number of records?
