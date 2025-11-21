@@ -1,5 +1,8 @@
 # Review of `prepare_dfe_spc_data.R`
 
+**Reviewed by**: Asher, 21/11/25
+**Actioned by**: INSERT NAME, INSERT DATE 
+
 ## Documentation
 
 Any new code includes all the following forms of documentation:
@@ -38,7 +41,7 @@ Any new code includes all the following forms of documentation:
 
 - [ ] **Trailing Line**: Line 521 too long, break up
 - [ ] **Trailing Line**: Line 527 too long, break up
-- [ ] **QA Check**: Line 559, does Yorkshire and NE need combining? Check with B1/A
+- [ ] **QA Check**: Line 559, use a function to combine Yorkshire and NE
 - [ ] **Unit Testing**: Needs to be created
 
 #### `prep_fsm_school_download()`
