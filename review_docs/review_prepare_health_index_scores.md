@@ -1,7 +1,11 @@
 # Review of `prepare_health_index_scores.R`
 
 **Reviewed by**: Edward Giles, 21/11/2025
+<<<<<<< HEAD
 **Actioned by**: Asher, 02/12/25
+=======
+**Actioned by**: INSERT NAME, INSERT DATE 
+>>>>>>> 759f084 (Reviewed code)
 
 ## Documentation
 
@@ -25,6 +29,7 @@ Any new code includes all the following forms of documentation:
 
 ###  Script comments
 
+<<<<<<< HEAD
 - [Y] **Data link**: Add link to data source at top for ease of access
 - [Y]  **Loading packages**: For loading data packages chnages from use(...) to library (...)
 - [Y] **Packages**: is dplyr needed?
@@ -36,5 +41,18 @@ Any new code includes all the following forms of documentation:
 
 - [Y] **Text lines too long in documentation**: Break text onto multiple lines
 - [Y] **Consistent use of row binding**: Use one of bind_rows and rbind 
+=======
+- [ ] **Data link**: Add link to data source at top for ease of access
+- [ ] **Loading packages**: For loading data packages chnages from use(...) to library (...)
+- [ ] **Packages**: is dplyr needed?
+- [ ] **Section numbering**: Goes from section 2 to section 6, rewrite in correct order
+- [ ] **Excel csv (line 32)**: Could this be just write_csv
+- [ ] **Line long in final section (line 50)**: Split accross multiple lines
+
+###  Function comments
+
+- [ ] **Text lines too long in documentation**: Break text onto multiple lines
+- [ ] **Consistent use of row binding**: Use one of bind_rows and rbind 
+>>>>>>> 759f084 (Reviewed code)
 - [ ] **Include QA check for correct number of rows in data frame**: Add after step 5 
 - [ ] **Section numbering**:Starts at #3, rewrite in correct order
