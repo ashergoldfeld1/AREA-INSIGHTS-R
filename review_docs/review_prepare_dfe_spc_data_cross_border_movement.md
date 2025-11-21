@@ -1,5 +1,8 @@
 # Review of `prepare_dfe_spc_data_cross_border_movement.R`
 
+**Reviewed by**: Asher, 21/11/25
+**Actioned by**: INSERT NAME, INSERT DATE 
+
 ## Documentation
 
 Any new code includes all the following forms of documentation:
@@ -21,6 +24,6 @@ Any new code includes all the following forms of documentation:
 ## Review comments
 
 - [X] **Clarity**: Copy link to data set in description at the top of the script to allow ease of access to data release.
-- [ ] **QA Check**: Does line 2689 in `qa_data_functions.r` need to be in there to convert LA codes "E12000003" and "E12000001" to "E12000099"?
+- [ ] **Function Conversion**: create or utalise preexisting function to convert LA codes "E12000003" and "E12000001" to "E12000099"
 - [ ] **Unit Tests**: Need creating for `prep_cross_border_movement_data()`
 
