@@ -20,6 +20,28 @@ Any new code includes all the following forms of documentation:
 
 ## Review comments
 
-- [ ] **Docstring**: Top of file should include link to data location for ease of access.
-- [ ] **Clarity** 
+### Script Comments
 
+- [ ] **Docstring**: Top of file should include link to data location for ease of access.
+- [ ] **Trailing line** Line 104 is too long, breakup
+
+### Function Comments (`qa_data_functions.r`)
+
+#### `prep_eal_download()`
+
+- [ ] **Clarity**: Line 399, trails off, needs breaking up
+- [ ] **QA Check**: Line 454, does a filter of 'language == "Known or believed to be other than English"' need to be added as this is in the other sections.
+- [ ] **QA Check**: Line 463, Does this recoding of yorkshire and north east need to be done
+- [ ] **Unit Testing**: Needs to be created
+
+#### `prep_fsm_area_download()`
+
+- [ ] **Trailing Line**: Line 521 too long, break up
+- [ ] **Trailing Line**: Line 527 too long, break up
+- [ ] **QA Check**: Line 559, does Yorkshire and NE need combining? Check with B1/A
+- [ ] **Unit Testing**: Needs to be created
+
+#### `prep_fsm_school_download()`
+
+- [ ] **Unnecessary Code**: Line 1115, 'require(dplyr)' not needed as when the function file is sourced, library(dplyr) is ran anyway. If the user has not got dplyr installed, the initial sourcing of the `qa_data_functions.r` file will throw an error anyways. So no reason for this line to be here
+- [ ] **Unit Testing**: Needs to be created
