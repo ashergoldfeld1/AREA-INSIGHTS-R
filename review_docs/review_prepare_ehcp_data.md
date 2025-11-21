@@ -32,4 +32,5 @@ Any new code includes all the following forms of documentation:
 - [ ] **QA Check**: Check line 1673, in `qa_data_functions.r` to see if still needed.
 - [ ] **Ease of code read**: line 1690-1693, in `qa_data_functions.r`Combine to one dataframe rather then 4 for the rbind(...) on line 1695. 
 - [ ] **QA**: Check about the population data in the function. Does db need updating everytime 
+- [ ] **Add QA checks**: Add if statements to ensure correct number of rows and there are no NA's, throw error if there is. Consider using check_missing_area_codes() function from `functions.r`
 - [ ] **Unit Tests**: Create unit tests for prep_ehcp_agegroup_area_download()
