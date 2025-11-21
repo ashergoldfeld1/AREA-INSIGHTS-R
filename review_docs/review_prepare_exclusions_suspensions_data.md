@@ -1,0 +1,37 @@
+# Review of `prepare_area_send.R`
+
+**Reviewed by**: Asher, 21/11/25
+**Actioned by**: INSERT NAME, INSERT DATE 
+
+## Documentation
+
+Any new code includes all the following forms of documentation:
+
+- [ ] **Function Documentation** as docstrings within the function definition.
+- [ ] **Examples** demonstrating major functionality, which runs successfully locally.
+
+## Functionality
+
+- [ ] **Installation**: Installation or build of the code succeeds.
+- [ ] **Functionality**: Any functional claims of new code have been confirmed.
+- [ ] **Automated tests**: Unit tests cover essential functions for a reasonable range
+  of inputs and conditions. All tests pass on your local machine.
+- [ ] **Packaging guidelines**: New code conforms to the project contribution
+  guidelines.
+  
+---
+
+## Review comments
+
+### Script Comments
+
+- [ ] **Documentation**: Add link to the data at the top for ease of access. Also break up description for ease if reading
+- [ ] **Choice of writing function**: Line 23, Why use write_excel_csv()? maybe switch to normal write_csv()
+- [ ] **Trailing Line**: Line 43, too long break up.
+
+### `filter_exclusions_suspensions_data()` Comments
+
+- [ ] **Consistent Formatting**: Line 2741-2742, could change for a %in% ifelse() statement to reduce number of lines
+- [ ] **QA check**: line 2745, create or use already made function to convert "E12000001", "E12000003" to "E12000099"
+- [ ] **Commented out code**: Line 2772 - 2782, Lines are commented out, check if they should be uncommented or delete
+- [ ] **QA Checks**: Add if statement to check data is removed of NA's, and correct length etc
