@@ -29,3 +29,4 @@ Any new code includes all the following forms of documentation:
 - [ ] **Style**: This script uses dplyr pipes "%>%", convert to base "|>"
 - [ ] **QA Checks**: Add NA and correct row scripts
 - [ ] **Line to long**: Break line 110 into multiple lines
+- [ ] **Create Unit tests**: Once function is craeted and then create unit tests for it
