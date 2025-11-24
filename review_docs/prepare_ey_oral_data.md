@@ -24,7 +24,7 @@ Any new code includes all the following forms of documentation:
 ## Review comments
 
 - [ ] **Modularisation**: Needs rewriting into a function to store in `qa_data_functions.R`
-- [ ] **Convert to Function**: Line 39, combining Yorkshire and NE make into a functional form
+- [ ] **Convert to Function**: Line 39, utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
 - [ ] **Incorrect Function**: Use of round(), change to half_round_up() or the correct one 
 - [ ] **Style**: This script uses dplyr pipes "%>%", convert to base "|>"
 - [ ] **QA Checks**: Add NA and correct row scripts
