@@ -3355,3 +3355,23 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
   
   return(fes_destinations_download)
 }
+
+
+combine_yorkshire_NE_LA <- function(code_urn) {
+    #' Takes a vector of URN's and converts the URN for Yorkshire and the Humber (E12000003)
+    #' and the North East (E12000001) to equivalent codes (E12000099) to keep in line with 
+    #' Ofsted regional grouping
+    #' 
+    #' Args:
+    #'   - code_urn: A vector of URNs to be searched
+    #' 
+    #' Return:
+    #'   - A vector which has converted any URN matching E12000003 and E12000001
+    #'     to E12000099
+
+    case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ code_urn
+    )
+}
+
