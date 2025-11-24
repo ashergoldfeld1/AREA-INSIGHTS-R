@@ -27,5 +27,6 @@ Any new code includes all the following forms of documentation:
 
 - [ ] **Docstring**: Add information on purpose of the script. Also for information for data, restructure. Ideally have text about the data then the link to it's location.
 - [ ] **Data Source**: Check with Senior Dev if data source information needs to be added to the website for this.
+- [ ] **Turn into function**: Turn into a function and ad to QA report.
 
 
