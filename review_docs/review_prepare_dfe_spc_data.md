@@ -34,14 +34,14 @@ Any new code includes all the following forms of documentation:
 
 - [ ] **Clarity**: Line 399, trails off, needs breaking up
 - [ ] **QA Check**: Line 454, does a filter of 'language == "Known or believed to be other than English"' need to be added as this is in the other sections.
-- [ ] **QA Check**: Line 463, Does this recoding of yorkshire and north east need to be done
+- [ ] **QA Check**: Line 463, utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
 - [ ] **Unit Testing**: Needs to be created
 
 #### `prep_fsm_area_download()`
 
 - [ ] **Trailing Line**: Line 521 too long, break up
 - [ ] **Trailing Line**: Line 527 too long, break up
-- [ ] **QA Check**: Line 559, use a function to combine Yorkshire and NE
+- [ ] **QA Check**: Line 559, utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
 - [ ] **Unit Testing**: Needs to be created
 
 #### `prep_fsm_school_download()`
