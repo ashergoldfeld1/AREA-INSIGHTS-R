@@ -201,27 +201,40 @@ prep_area_send_download <- function(area_send_data) {
         ) |>
         mutate(
             outcome_sentence = case_when(
-            outcome %in% c("Typically positive experiences and outcomes") ~ "The local area partnership's SEND arrangements typically lead to 
-                <b>positive experiences and outcomes for children and young people with SEND</b>. The local area partnership is taking action where improvements are needed.",
-            outcome %in% c("Inconsistent experiences and outcomes") ~ "The local area partnership's arrangements lead to 
-                <b>inconsistent experiences and outcomes for children and young people with SEND</b>. The local area partnership must work jointly to make improvements.",
-            outcome %in% c("Widespread and/or systemic failings") ~ "There are 
-                <b>widespread and/or systemic failings leading to significant concerns about the experiences and outcomes of children and young people with SEND</b>, 
-                which the local area partnership must address urgently. The local area partnership must prepare and submit a priority area SEND action plan addressing the areas for priority action that we identified.",
+            outcome %in% c("Typically positive experiences and outcomes") ~ 
+                "The local area partnership's SEND arrangements typically lead to 
+                <b>positive experiences and outcomes for children and young people with SEND</b>. 
+                The local area partnership is taking action where improvements are needed.",
+            outcome %in% c("Inconsistent experiences and outcomes") ~ 
+                "The local area partnership's arrangements lead to 
+                <b>inconsistent experiences and outcomes for children and young people with SEND</b>. 
+                The local area partnership must work jointly to make improvements.",
+            outcome %in% c("Widespread and/or systemic failings") ~ 
+                "There are <b>widespread and/or systemic failings leading to significant concerns 
+                about the experiences and outcomes of children and young people with SEND</b>, 
+                which the local area partnership must address urgently. 
+                The local area partnership must prepare and submit a priority area SEND action plan 
+                addressing the areas for priority action that we identified.",
             TRUE ~ outcome),
             next_inspection = case_when(
             outcome %in% c("Typically positive experiences and outcomes") ~ "The next full area SEND inspection will be within approximately 5 years.",
             outcome %in% c("Inconsistent experiences and outcomes") ~ "The next full area SEND inspection will be within approximately 3 years.",
             outcome %in% c("Widespread and/or systemic failings") ~ "A monitoring inspection will be carried out within approximately 18 months. The next full area SEND inspection will be within approximately 3 years.",
             TRUE ~ outcome),
-            number_of_areas_for_priority_action = replace_na(number_of_areas_for_priority_action, -999),  # set NA here to 0
+            number_of_areas_for_priority_action = replace_na(number_of_areas_for_priority_action, -999),  # set NA here to -999 for consistency
             inspection_start_date = as.Date(inspection_start_date , format = "%d/%m/%Y"),
             publication_date = as.Date(publication_date , format = "%d/%m/%Y")
         ) |>
         select(
-            local_area_partnership, ofsted_region, inspection_start_date, 
-            publication_date, outcome, outcome_sentence, priority_action_plan_required, 
-            number_of_areas_for_priority_action, next_inspection
+            local_area_partnership, 
+            ofsted_region, 
+            inspection_start_date, 
+            publication_date, 
+            outcome, 
+            outcome_sentence, 
+            priority_action_plan_required, 
+            number_of_areas_for_priority_action, 
+            next_inspection
         )
         
     # get la name lookup data from staging database

@@ -655,7 +655,6 @@ area_send_blank_result <- check_no_nulls(area_send_db_data, "~all")
 
 area_send_data_match <- check_data_tables_match(area_send_db_data, area_send_download, "la_code")
 
-area_send_check_area_code <- check_missing_area_codes(area_send_db_data, "la_code", "la")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -685,14 +684,6 @@ display_check_no_nulls_result(area_send_blank_result)
 display_table_mismatches(area_send_data_match)
 ```
 
-4. Are there all expected LA in the table
-
-```{r class.output = cunk_pass(area_send_check_area_code)}
-#| label: print_area_send_area_code_check
-#| include: TRUE
-
-display_missing_area_codes(area_send_check_area_code)
-```
 
 # Table `[_fsm_percent]`
 

@@ -11,8 +11,10 @@ test_that(
     {
         prepared_area_send <- prep_area_send_download(area_send_data)
         
-        expect_equal(prepared_area_send[1,2, drop = TRUE], "London")
-        expect_equal(prepared_area_send[5,2, drop = TRUE], "North West")
+        # Check specific values in the returned data frame (spot checks) 
+        # e.g first row, second column is "London"
+        expect_equal(prepared_area_send[1, 2, drop = TRUE], "London")
+        expect_equal(prepared_area_send[5, 2, drop = TRUE], "North West")
         expect_equal(prepared_area_send[43, 10, drop = TRUE], "E09000027")
 
         expect_equal(class(prepared_area_send$local_area_partnership), "character")
@@ -26,7 +28,9 @@ test_that(
 test_that(
     "Returned Data correct length", 
     {
+        # Create an empty table by filtering on a non-existent Ofsted region
         empty_table <- prep_area_send_download(area_send_data |> filter( `Ofsted region` =="asd"))
+        # Prepare the full data
         prepared_area_send <- prep_area_send_download(area_send_data)
 
         expect_equal(nrow(empty_table), 0)
@@ -37,6 +41,7 @@ test_that(
 test_that(
     "Function Breaks appropriately",
     {
+        # Create a random data frame with incorrect columns
         random_df <- data.frame(col1 = c(1:10), col2 = c(2:11), col3 = c(51:60))
         
         expect_error(prep_area_send_download(random_df))
