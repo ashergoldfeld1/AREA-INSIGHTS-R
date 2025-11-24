@@ -35,3 +35,4 @@ Any new code includes all the following forms of documentation:
 - [ ] **Clarity**: Line 3189, `la_codes |> select(dfe_code, ons_code)`, add a breakline after the pipe for clarity
 - [ ] **Remove Code**: I think lines 3219 and 3220 are unecessary. I believe the select function will just grab the column you specify. No need to specify -code_urn and _RECTYPE as these won't be selected anyways.
 - [ ] **Step 7**: Instead of 4 sepearete tibbles, just combine to 1 tibble for reduction of code.  
+- [ ] **Unit tests**: Create Unit test for function
