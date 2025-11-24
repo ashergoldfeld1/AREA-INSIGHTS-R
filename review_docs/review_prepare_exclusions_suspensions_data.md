@@ -32,6 +32,6 @@ Any new code includes all the following forms of documentation:
 ### `filter_exclusions_suspensions_data()` Comments
 
 - [ ] **Consistent Formatting**: Line 2741-2742, could change for a %in% ifelse() statement to reduce number of lines
-- [ ] **QA check**: line 2745, create or use already made function to convert "E12000001", "E12000003" to "E12000099"
+- [ ] **QA check**: line 2745,utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
 - [ ] **Commented out code**: Line 2772 - 2782, Lines are commented out, check if they should be uncommented or delete
 - [ ] **QA Checks**: Add if statement to check data is removed of NA's, and correct length etc
