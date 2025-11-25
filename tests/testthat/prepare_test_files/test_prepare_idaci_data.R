@@ -1,6 +1,6 @@
 library(testthat)
 
-test_list <- readRDS("./test_data/test_idaci_list.rds")
+test_list <- readRDS("../test_data/test_idaci_list.rds")
 
 test_that(
     "Check values are in correct space", 
@@ -27,7 +27,7 @@ test_that(
             sum(prep_idaci_score_download(test_list$iod_scores, test_list$lsoa_msoa_lookup, 
             test_list$population, test_list$idaci_la_data) |> 
             filter(geography_level == "MSOA") |>
-            select(rank_national_interger)), 6856*(6856+1)/2)
+            select(rank_national_interger)), MSOA_COUNT*(MSOA_COUNT+1)/2)
     }
 )
 
