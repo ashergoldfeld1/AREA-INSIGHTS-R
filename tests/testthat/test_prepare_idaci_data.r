@@ -1,8 +1,6 @@
 library(testthat)
 
-source("qa_data_functions.r")
-
-test_list <- readRDS("./tests/testthat/test_list.rds")
+test_list <- readRDS("./test_data/test_idaci_list.rds")
 
 test_that(
     "Check values are in correct space", 
