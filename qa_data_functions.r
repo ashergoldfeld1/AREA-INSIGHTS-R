@@ -349,7 +349,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         group_by(LAD22CD) |> 
         arrange(idaci_score) |>
         mutate(rank_within_LA_percentile = 1 - round_half_up(percent_rank(idaci_score),4),
-               rank_within_LA_interger = row_number()) 
+               rank_within_LA_integer = row_number()) 
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
@@ -400,7 +400,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         group_by(geography_level) |>
         arrange(desc(idaci_score)) |>
         mutate(rank_national_percentile = 1 - round_half_up(percent_rank(idaci_score), 4),
-               rank_national_interger = row_number(idaci_score)) |>
+               rank_national_integer = row_number(idaci_score)) |>
         select(-LAD22CD) |>
         arrange(desc(idaci_score), .by_group = TRUE)
     
