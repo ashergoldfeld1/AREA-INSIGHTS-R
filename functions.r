@@ -151,7 +151,7 @@ check_missing_area_codes <- function(data, id_col, mode) {
     stopifnot(
         "'data' must be a data.frame or tibble" = "data.frame" %in% class(data),
         "'id_col' and 'mode' must be string" = all(c(class(id_col), class(mode)) == "character"),
-        # This goes after the type checks s they are raised first
+        # This goes after the type checks so they are raised first
         "'id_col' is not a column in in 'data'" = id_col %in% colnames(data)
     )
 
@@ -171,10 +171,10 @@ check_missing_area_codes <- function(data, id_col, mode) {
 
     # Filter for codes we want
     filter_case <- c()
-    # "(?<![A-Za-z])la(?![A-Za-z])" ensures no flase positive on la,
-    #  e.g. if someone mispelt national as nationla
+    # "(?<![A-Za-z])la(?![A-Za-z])" ensures no false positive on la,
+    #  e.g. if someone misspelt national as nationla
     if (str_detect(mode, "(?<![A-Za-z])la(?![A-Za-z])")) {
-        filter_case <- c(filter_case,"LA") 
+        filter_case <- c(filter_case, "LA") 
     } 
     if (str_detect(mode, "national")) {
         filter_case <- c(filter_case, "National")

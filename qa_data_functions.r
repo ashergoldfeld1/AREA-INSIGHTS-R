@@ -244,7 +244,7 @@ prep_area_send_download <- function(area_send_data) {
 }
 
 
-prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,idaci_la_data) {
+prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) {
     #' Aggregates IDACI values across national, Local Authority and MSOA geography
     #' 
     #' This function calculates and extracts IDACI values from LSAO output of the IoD statistical release.
@@ -257,8 +257,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     #' @param population Dataframe of published child populations across each MSOA
     #' @param idaci_la_data Dataframe from IoD 2025 statistical release including IDACI data at local authority resolution
     #' 
-    #' @return Dataframe of IDACI rates for each layer of geography, MSOA, LA and national.
-    options(scipen = 999)
+    #' @return Dataframe of IDACI rates for each layer of geography: MSOA, LA and national.
     n_lsoa <- 33755
     n_msoa <- 6856
 
