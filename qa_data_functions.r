@@ -134,7 +134,8 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     msoa_population <- msoa_population |>
         filter(str_detect(mnemonic, "^E")) |>
         mutate(
-            `2021 super output area - middle layer` = paste0("msoa2021:", `2021 super output area - middle layer`)
+            `2021 super output area - middle layer` = paste0("msoa2021:",
+                `2021 super output area - middle layer`)
         ) |>
         rename(
             Area = `2021 super output area - middle layer`
@@ -162,19 +163,23 @@ prep_area_populations_download <- function(msoa_population, la_population) {
           str_detect(Area, "^gor") ~ "RGN",
           str_detect(Area, "^country") ~ "CTRY"
         ),
-        ey_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3", "Age 4", "Age 5"), ~ as.integer(.))),
-        young_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3", "Age 4", "Age 5","Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11","Age 12", "Age 13", "Age 14", "Age 15", "Age 16", "Age 17", "Age 18"), ~ as.integer(.))),
-        primary_population = rowSums(across(c("Age 5", "Age 6", "Age 7", "Age 8", "Age 9", "Age 10", "Age 11"), ~ as.integer(.))), # summing 5-11
-        secondary_population = rowSums(across(c("Age 12", "Age 13", "Age 14", "Age 15", "Age 16"), ~ as.integer(.))), # summing 12-16
-        over_25_population = rowSums(across(c("Aged 25 to 49", "Aged 50 to 64", "Aged 65+"), ~ as.integer(.))), # summing 25+
+        ey_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3",
+            "Age 4", "Age 5"), ~ as.integer(.))),
+        young_population = rowSums(across(c("Age 0", "Age 1", "Age 2", "Age 3",
+            "Age 4", "Age 5","Age 6", "Age 7", "Age 8", "Age 9", "Age 10", 
+            "Age 11","Age 12", "Age 13", "Age 14", "Age 15", "Age 16", 
+            "Age 17", "Age 18"), ~ as.integer(.))),
+        primary_population = rowSums(across(c("Age 5", "Age 6", "Age 7", "Age 8", 
+            "Age 9", "Age 10", "Age 11"), ~ as.integer(.))), 
+        secondary_population = rowSums(across(c("Age 12", "Age 13", "Age 14", 
+            "Age 15", "Age 16"), ~ as.integer(.))), 
+        over_25_population = rowSums(across(c("Aged 25 to 49", "Aged 50 to 64", 
+            "Aged 65+"), ~ as.integer(.))), 
         `age_16_17_population` = rowSums(across(c("Age 16", "Age 17"), ~ as.integer(.))), # summing 16-17
         `age_16_18_population` = rowSums(across(c("Age 16", "Age 17", "Age 18"), ~ as.integer(.))), # summing 16-18
         `age_19_21_population` = rowSums(across(c("Age 19", "Age 20", "Age 21"), ~ as.integer(.))), # summing 19-21 
         `age_22_24_population` = rowSums(across(c("Age 22", "Age 23", "Age 24"), ~ as.integer(.))), # summing 21-24
-        mnemonic = case_when(
-          mnemonic %in% c("E12000001", "E12000003") ~ "E12000099",
-          TRUE ~ mnemonic
-        ),
+        mnemonic = combine_yorkshire_NE_regions(mnemonic),
         `All Ages` = as.integer(`All Ages`),
         across(starts_with("Age "), as.integer)
     ) |>
