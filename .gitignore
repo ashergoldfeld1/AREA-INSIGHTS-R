@@ -1,7 +1,6 @@
 # Do not track these temporary files
 boundaries.csv
 outfile.geojson
-fsm_table.csv
 tmp/*
 output/*.csv
 output/*.xlsx
