@@ -2607,7 +2607,9 @@ arrange_phonics_data <- function(dfe_data) {
         filter(sex == 'Total',
             disadvantage_status == 'Total',
             ethnicity_major == 'Total',
-            ethnicity_minor == 'Total') |>
+            ethnicity_minor == 'Total',
+            year_group == 'Year 1'
+            ) |>
         mutate(
             expected_standard_pupil_count = as.numeric(expected_standard_pupil_count),
             eligible_pupil_count          = as.numeric(eligible_pupil_count),
@@ -2664,7 +2666,6 @@ arrange_key_stage_4_data <- function(dfe_data) {
     #' Returns:
     #'   A wide data.frame with key stage 4 attainment for Attainment 8, for each characteristic.
 
-    test <-
     dfe_data |>
         slice_max(time_period) |>
         filter(
