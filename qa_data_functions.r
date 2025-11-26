@@ -2774,10 +2774,7 @@ prep_cross_border_movement_data <- function(cbm_data) {
                 geographic_level == "Regional" ~ region_code,
                 geographic_level == "National" ~ country_code,
             ),
-            code_urn = case_when(
-                code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
-                TRUE ~ code_urn
-            ),
+            code_urn = combine_yorkshire_NE_regions(code_urn),
             `phase-type_grouping` = factor(
                 `phase-type_grouping`,
                 levels = c("Primary", "Secondary", "Special School"),
@@ -3366,8 +3363,13 @@ combine_yorkshire_NE_regions <- function(code_urn) {
     #'   - code_urn: A vector of URNs to be searched
     #' 
     #' Return:
-    #'   - A vector which has converted any URN matching E12000003 and E12000001
+    #'   - A vector which has converted any URNs matching E12000003 and E12000001
     #'     to E12000099
+    #' 
+    #' Example:
+    #'   - Let `regions` be a vector of all URN codes for each region in the UK.
+    #'     combine_yorkshire_NE_regions(regions), would return a vector of URNs
+    #'     with "E12000003" and "E12000001" swapped for "E12000099".
 
     case_when(
         code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
