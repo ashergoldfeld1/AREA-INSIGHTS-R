@@ -2,7 +2,7 @@
 #' 
 library(testthat)
 
-area_send_data <- readRDS("./test_data/area_send_data.RDS")
+area_send_data <- readRDS("../test_data/area_send_data.RDS")
 
 # Begin tests
 
