@@ -1,7 +1,7 @@
 # Review of `prepare_fes_destinations_data.R`
 
 **Reviewed by**: Asher, 24/11/2025
-**Actioned by**: INSERT NAME, INSERT DATE 
+**Actioned by**: Carmel, 26/11/2025 
 
 ## Documentation
 
@@ -25,8 +25,8 @@ Any new code includes all the following forms of documentation:
 
 ### Script Comments
 
-- [ ] **Docstring**: Docstring too long, break up
-- [ ] **Trailing line**: Line 56, last line too long, breakup.
+- [Y] **Docstring**: Docstring too long, break up
+- [Y] **Trailing line**: Line 56, last line too long, breakup.
 
 ### `prep_fes_destinations_download()` Comments
 
