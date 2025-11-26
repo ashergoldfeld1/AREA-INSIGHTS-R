@@ -1,6 +1,6 @@
 library(testthat)
 
-source("constants.R")
+source("./helpers/constants.R")
 source("functions.R")
 source("qa_data_functions.R")
 

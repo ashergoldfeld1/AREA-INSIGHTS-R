@@ -1,4 +1,10 @@
 #' This code prepares a data file of population-weighted MSOA IDACI scores for upload to the Area Insights database.
+#' It reads in multiple data sources (see our documentation), processes them using a function defined in qa_data_functions.r,
+#' and then writes the resulting data frame to both a CSV file and directly to the database
+#' 
+#' Returns:
+#' - A CSV file named "idaci_score.csv" in the "output" directory.
+#' - A table named "_idaci_score" in the connected database.
 
 # Update this when there's a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
@@ -10,6 +16,7 @@ library(readxl)
 library(odbc)
 library(dbplyr)
 
+source("./helpers/constants.R")
 source("qa_data_functions.r")
 
 # 2. Read the data.
@@ -22,17 +29,14 @@ idaci_la_data <-
     sheet = "IDACI"
   )
 
-# 3. Process the data function in qa_data_functions.R
+# 3. Process the data function in qa_data_functions.r
 idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) 
 
-# 4. Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_idaci_score], or go to step 8.
+# 4. Write the data out to a CSV file
 write_csv(idaci_score, file = "output/idaci_score.csv")
 
 # 5. Write the table directly to the database.
-# Must set up an ODBC connection to 'daisy' server.
-daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
-dbWriteTable(daisy, "_idaci_score", idaci_score, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_idaci_score", idaci_score, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier <- "children-in-income-deprived-families-idaci"
@@ -42,7 +46,20 @@ publisher <- "Ministry of Housing, Communities & Local Government (2021 to 2025)
 publication_url <- "https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025" 
 publication_date <- as.Date(publication_date_str, format = "%d %B %Y")
 update_date <- as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication <- 'This is also referred to as the "Income Deprivation Affecting Children Index" (IDACI). This is the percentage of children aged 0 to 15 that are affected by the income subdomain of the Index of Multiple Deprivation. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
+description_of_publication <- 'This is also referred to as the "Income Deprivation Affecting Children Index" (IDACI). 
+  This is the percentage of children aged 0 to 15 that are affected by the income subdomain of the Index of Multiple Deprivation. 
+  <br>To understand how we calculated the values shown please refer 
+  to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
 geographies <- "Local authority, middle layer super output area"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(
+  publication_identifier, 
+  card_title, 
+  publication_name, 
+  publisher, 
+  publication_url,
+  publication_date, 
+  update_date, 
+  description_of_publication, 
+  geographies
+  )
