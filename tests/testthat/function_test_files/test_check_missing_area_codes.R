@@ -21,7 +21,7 @@ column_mismatch <- data.frame(code = 1:3)
 test_that(
     "Matching area codes passes",
     {
-        result_all <- check_missing_area_codes(la_region_nat_codes, "ons_code", "all")
+        result_all <- check_missing_area_codes(la_region_nat_codes, "ons_code", "la_national_region")
         expect_true(result_all$pass)
         expect_type(result_all, "list")
         expect_named(
@@ -91,7 +91,7 @@ test_that(
     {
         expect_error(
             check_missing_area_codes(la_mismatch, "ons_code", "local_authority"),
-            "'mode' must be one of 'la', 'la_national' or 'all'"
+            "'mode' must contain one of 'la', 'national', 'region' or 'msoa'"
         )
         expect_error(
             check_missing_area_codes(column_mismatch, "ons_code", "la"),
@@ -108,6 +108,10 @@ test_that(
         expect_error(
             check_missing_area_codes(la_mismatch, "ons_code", 13),
             "'id_col' and 'mode' must be string"
+        )
+        expect_error(
+            check_missing_area_codes(la_mismatch, "ons_code", " nationla"),
+            "'mode' must contain one of 'la', 'national', 'region' or 'msoa'"
         )
     }
 )

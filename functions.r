@@ -4,12 +4,14 @@
 #'
 #' * check_column_names
 #' * check_data_tables_match
+#' * check_missing_area_codes
 #' * check_row_numbers
 #' * check_no_nulls
 #' * chunk_pass
 #' * display_check_no_nulls_result
 #' * display_check_column_names_result
 #' * display_table_mismatches
+#' * display_missing_area_codes
 
 check_column_names <- function(dat_colnames, expected_colnames) {
     #' Check that the number and names of columns matches the expected number and
@@ -139,7 +141,8 @@ check_missing_area_codes <- function(data, id_col, mode) {
     #' Args:
     #'   data: (data.frame) your data table.
     #'   id_col: (string) name of the column in `data` with area codes.
-    #'   mode: (string) one of: "la", "la+national" or "all".
+    #'   mode: (string) one string of resolutions required i.e. a combination
+    #'         one of: "la", "national", "region" or "msoa".
     #'
     #' Returns:
     #'   A list with pass/fail, missing codes, extra codes and summary.
@@ -148,31 +151,49 @@ check_missing_area_codes <- function(data, id_col, mode) {
     stopifnot(
         "'data' must be a data.frame or tibble" = "data.frame" %in% class(data),
         "'id_col' and 'mode' must be string" = all(c(class(id_col), class(mode)) == "character"),
-        # This goes after the type checks s they are raised first
+        # This goes after the type checks so they are raised first
         "'id_col' is not a column in in 'data'" = id_col %in% colnames(data)
     )
 
     # Import the reference table
-    ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+    ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging"
+    )
+
     la_region_nat_codes <- tbl(
-          ai_staging_db, I("dbo._la_region_national_ons_codes")) |>
+          ai_staging_db, I("dbo._la_region_national_ons_codes")
+          ) |>
         collect()
 
-    if (mode == "la") {
-        expected_codes <- la_region_nat_codes |>
-            filter(type == "LA") |> 
-            pull(ons_code) |> unique()
+    msoa_region_codes <- tbl(
+        ai_staging_db, I("dbo._msoa_agg")
+        ) |> 
+        collect()
+
+    # Filter for codes we want
+    filter_case <- c()
+    # "(?<![A-Za-z])la(?![A-Za-z])" ensures no false positive on la,
+    #  e.g. if someone misspelt national as nationla
+    if (str_detect(mode, "(?<![A-Za-z])la(?![A-Za-z])")) {
+        filter_case <- c(filter_case, "LA") 
+    } 
+    if (str_detect(mode, "national")) {
+        filter_case <- c(filter_case, "National")
+    } 
+    if (str_detect(mode, "region")) {
+        filter_case <- c(filter_case, "Region")
+    } 
+    expected_codes <- la_region_nat_codes |>
+        filter(type %in% filter_case) |>
+        pull(ons_code) |> unique()
+
+    if (str_detect(mode, "msoa")) {
+        msoa_codes <- msoa_region_codes |>
+            pull(region_code) |> unique()
+        expected_codes <- c(expected_codes, msoa_codes)
     }
-    else if (mode == "la_national") {
-        expected_codes <- la_region_nat_codes |>
-            filter(type %in% c("LA", "National")) |> 
-            pull(ons_code) |> unique()
-    } else if (mode == "all") {
-        expected_codes <- la_region_nat_codes |>
-            filter(type %in% c("LA", "Region", "National")) |>
-            pull(ons_code) |> unique()
-    } else {
-        stop("'mode' must be one of 'la', 'la_national' or 'all'")
+
+    if(length(filter_case) == 0) {
+        stop("'mode' must contain one of 'la', 'national', 'region' or 'msoa'")
     }
 
     actual_codes <- unique(data[[id_col]])
@@ -180,7 +201,7 @@ check_missing_area_codes <- function(data, id_col, mode) {
     extra_codes   <- setdiff(actual_codes, expected_codes)
 
     list(
-        pass = length(missing_codes) == 0,
+        pass = (length(missing_codes) == 0),
         missing = missing_codes,
         extra = extra_codes,
         n_expected = length(expected_codes),

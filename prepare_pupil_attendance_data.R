@@ -76,7 +76,7 @@ if (fsm_outcome == 'S' & send_outcome == 'S') {
   data_log <- rbind(data_log, new_row)
 
   # check all LAs, regions and national rows are present
-  output <- check_missing_area_codes(fsm_sen_attendance, "code_urn", "all")
+  output <- check_missing_area_codes(fsm_sen_attendance, "code_urn", "la_national_region")
 
   # If there is any missing data the upload will stop and send a message to the AI teams channel
   if (output$pass) {

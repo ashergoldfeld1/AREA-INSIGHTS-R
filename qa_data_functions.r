@@ -1,3 +1,49 @@
+#' Data preparation and QA functions.
+#'
+#' Contents
+#'
+#' * prep_area_populations_download
+#' * prep_area_send_download
+#' * prep_idaci_score_download
+#' * prep_health_index_download
+#' * prep_eal_download
+#' * prep_fsm_area_download
+#' * prep_schools_context
+#' * prep_provider_inspections_outcomes
+#' * prep_fsm_school_download
+#' * prep_ey_pp_area_download
+#' * prep_ey_funded_takeup_download
+#' * prep_pp_area_download
+#' * prep_pp_area_download
+#' * prep_sen_area_download
+#' * prep_sen_ey_age_area_download
+#' * prep_ehcp_agegroup_area_download
+#' * prep_lookedafter_area_download
+#' * prep_lookedafter_agegroup_download
+#' * prep_ey_obesity_download
+#' * prep_ilacs_outcomes
+#' * prep_ey_oral_download
+#' * prep_ey_lookedafter_download
+#' * prep_attendance_weekly
+#' * prep_attendance_sen
+#' * prep_fsm_sen_attendance
+#' * attainment_filter_columns
+#' * arrange_key_stage_2_data
+#' * arrange_multiplication_tables_data
+#' * arrange_phonics_data
+#' * arrange_key_stage_4_data
+#' * prep_cross_border_movement_data
+#' * filter_exclusions_suspensions_data
+#' * web_scrap_new_page
+#' * web_scrap_download_url
+#' * web_scrape_check_successful_download
+#' * web_scrape_publication_date
+#' * send_webhook
+#' * data_sources_update
+#' * prep_jtai_data
+#' * prep_fes_neet_download
+#' * prep_fes_destinations_download
+
 # packages
 library(dplyr)
 library(readr)
@@ -198,7 +244,7 @@ prep_area_send_download <- function(area_send_data) {
 }
 
 
-prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,idaci_la_data) {
+prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) {
     #' Aggregates IDACI values across national, Local Authority and MSOA geography
     #' 
     #' This function calculates and extracts IDACI values from LSAO output of the IoD statistical release.
@@ -211,7 +257,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     #' @param population Dataframe of published child populations across each MSOA
     #' @param idaci_la_data Dataframe from IoD 2025 statistical release including IDACI data at local authority resolution
     #' 
-    #' @return Dataframe of IDACI rates for each layer of geography, MSOA, LA and national.
+    #' @return Dataframe of IDACI rates for each layer of geography: MSOA, LA and national.
     n_lsoa <- 33755
     n_msoa <- 6856
 
@@ -226,7 +272,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
 
     lsoa_msoa_lookup <- lsoa_msoa_lookup |>
     select(
-        LSOA21CD, MSOA21CD
+        LSOA21CD, MSOA21CD, LAD22CD
     ) |>
     distinct(LSOA21CD, .keep_all = TRUE) |>
     filter(str_detect(LSOA21CD, "^E"))
@@ -269,10 +315,16 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     idaci_msoa <-
         idaci_lsoa_msoa_pop |>
         mutate(weighted_score = idaci_score * child_population) |>
-        group_by(MSOA21CD) |>
+        group_by(MSOA21CD, LAD22CD) |>
         summarise(
-            idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2)
-        )
+            idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2),
+            .groups = "drop"
+        ) |> 
+        mutate(geography_level = "MSOA") |>
+        ungroup() |>
+        group_by(LAD22CD) |> 
+        mutate(rank_within_LA_percentile = round_half_up(percent_rank(idaci_score),4),
+               rank_within_LA_interger = row_number()) 
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
@@ -282,12 +334,14 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     idaci_la_data <-idaci_la_data |>
     mutate(
         code_urn = `Upper Tier Local Authority District code (2024)`,
-        idaci_score = round_half_up(`IDACI - Average score` * 100, 2)
+        idaci_score = round_half_up(`IDACI - Average score` * 100, 2),
+        geography_level = "LA"
     ) |>
     select(
         code_urn,
         idaci_score,
-        `IDACI - Proportion of LSOAs in most deprived 10% nationally`
+        `IDACI - Proportion of LSOAs in most deprived 10% nationally`,
+        geography_level
     )
 
     average_la <- mean(idaci_la_data$idaci_score)
@@ -295,7 +349,8 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     national_data <- data.frame(
         code_urn=c("E92000001"), 
         idaci_score=average_la, 
-        `IDACI - Proportion of LSOAs in most deprived 10% nationally`=-999, 
+        `IDACI - Proportion of LSOAs in most deprived 10% nationally`=-999,
+        geography_level = "National",
         check.names=FALSE
         )
 
@@ -307,7 +362,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
             code_urn = MSOA21CD,
         )
 
-    # 6. Combine rows
+    # 6. Combine rows and add ranking for each geography level.
     idaci_score <-
         dplyr::bind_rows(
             idaci_la_data,
@@ -316,7 +371,14 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         ) |>
         rename(
             idaci_low_proportion = `IDACI - Proportion of LSOAs in most deprived 10% nationally`
-        )
+        ) |>
+        group_by(geography_level) |>
+        mutate(rank_national_percentile = round_half_up(percent_rank(idaci_score), 4),
+               rank_national_interger = row_number(idaci_score)) |>
+        select(-LAD22CD) |>
+        ungroup()
+    
+    idaci_score <- replace(idaci_score, is.na(idaci_score), -999)
     return(idaci_score)
 }
 
