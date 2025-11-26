@@ -53,6 +53,7 @@ library(janitor)
 library(DBI)
 library(dbplyr)
 
+source("./helpers/helper_functions.R")
 source("./helpers/constants.R")
 
 prep_area_populations_download <- function(msoa_population, la_population) {
@@ -1231,7 +1232,9 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
     #' NE and Y&H regions into one.
     #'
     #' Args:
-    #'   ey_pp_data_dfe: (data.frame) the data from `3_early_years_provision_disadvantaged_children_2018_2025.csv` from `funded-early-education-and-childcare_2025.zip` or equivalent file.
+    #'   ey_pp_data_dfe: (data.frame) the data from
+    #'  `3_early_years_provision_disadvantaged_children_2018_2025.csv` 
+    #'   from `funded-early-education-and-childcare_2025.zip` or equivalent file.
     #'
     #' Returns:
     #'   A data.frame with the area codes, numbers, and percentage
@@ -1271,14 +1274,7 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
         TRUE ~ code_urn
     ))
 
-    ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
-    ey_pop <-
-    tbl(
-        ai_db,
-        I("dbo._area_populations")
-    ) |>
-    collect()
+    ey_pop <- get_population_data()
 
     eypp_data_join <-
     left_join(
@@ -1287,7 +1283,7 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
         by = c("code_urn" = "area_code")
     ) |>
     mutate(
-        percentage_pp = janitor::round_half_up(number_children / ey_population * 100, 5),
+        percentage_pp = round_half_up((number_children / ey_population) * 100, 5),
     ) |>
     select(
         code_urn,
@@ -1304,7 +1300,9 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
     #' NE and Y&H regions into one.
     #'
     #' Args:
-    #'   ey_pp_data_dfe: (data.frame) the data from `1_early_years_provision_children_registered_2018_2025.csv` from `funded-early-education-and-childcare_2025.zip` or equivalent file.
+    #'   ey_pp_data_dfe: (data.frame) the data from 
+    #'   `1_early_years_provision_children_registered_2018_2025.csv` 
+    #'   from `funded-early-education-and-childcare_2025.zip` or equivalent file.
     #'
     #' Returns:
     #'   A data.frame with the area codes, numbers, and percentage
@@ -1346,7 +1344,7 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
         mutate(
             takeup_percent = case_when(
                 number_children == 0 & number_eligible_children == 0 ~ 0,
-                TRUE ~ round((number_children / number_eligible_children) * 100, 2)
+                TRUE ~ round_half_up((number_children / number_eligible_children) * 100, 2)
             )
         ) |> 
         select(
@@ -1355,19 +1353,10 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
             takeup_number = number_children,
             funded_number = number_eligible_children,
             takeup_percent
-        ) |>
-        filter(!code_urn %in% c("E12000003", "E12000001"))
-
+        )
 
     # get populations data from staging database
-    ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
-    ey_populations_data <-
-        tbl(
-            ai_db,
-            I("dbo._area_populations")
-        ) |>
-        collect() |>
+    ey_populations_data <- get_population_data() |>
         select(
             area_code,
             age_1_population,
@@ -1391,9 +1380,9 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
         ey_funded_takeup_data_joined |>
         mutate(
             funded_percent = case_when(
-                age == "2-year-olds" ~ round((funded_number / age_2_population) * 100,2),
-                age == "3-year-olds" ~ round((funded_number / age_3_population) * 100,2),
-                age == "4-year-olds" ~ round((funded_number / age_4_population) * 100,2),
+                age == "2-year-olds" ~ round_half_up((funded_number / age_2_population) * 100,2),
+                age == "3-year-olds" ~ round_half_up((funded_number / age_3_population) * 100,2),
+                age == "4-year-olds" ~ round_half_up((funded_number / age_4_population) * 100,2),
                 TRUE ~ NA
             )
         ) |> 
