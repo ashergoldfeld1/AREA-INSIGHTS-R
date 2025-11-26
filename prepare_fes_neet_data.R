@@ -1,26 +1,23 @@
-#' Gets data from [Participation in education, training and NEET age 16 to 17 by local authority(]https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures)
-#' using the [FES NEET guidance](https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true)
+#' This script prepares the Further Education and Skills (FES) not in education, employment or training (NEET) data
+#' for upload to the Area Insights staging database.
 #'
-#' Inputs:
-#'   Download from NEET and participation local authority figures
+#' Data source:
+#' [Participation in education, training and NEET age 16 to 17 by local authority](https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures)
+#' using the unz function to read from a zipped CSV file.
+#' Guidance:
+#' [FES NEET guidance](https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true)
 #'
-#' Outputs:
-#'   Filters FES NEET data on the LA and NAT
+#' Returns a data frame with the FES NEET data.
 
 # Load packages
-library(dplyr)
-library(odbc)
-library(DBI)
 library(readr)
 
+source("constants.R")
 source("qa_data_functions.r")
 
 # Update this when there are new publications
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str_fes_neet <- '17 July 2025'
-
-# set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
-base::options("scipen" = 10)
 
 # 1. Read in the data.
 fes_neet <-
@@ -34,12 +31,9 @@ fes_neet <-
 write_csv(fes_neet, file = "output/fes_neet.csv")
 
 # 3. Write the table to the database.
-# Must set up an ODBC connection to 'daisy' server.
-daisy_area_insights_staging <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
 dbWriteTable(daisy_area_insights_staging, "_fes_neet", fes_neet, overwrite = TRUE)
 
-# Adding FES NEET
+# 4. Adding FES NEET to the data_sources table
 publication_identifier="fes-neet" 
 card_title = "Further education and skills NEET and participation rates" 
 publication_name="Further education and skills NEET and participation rates: local authority figures" 

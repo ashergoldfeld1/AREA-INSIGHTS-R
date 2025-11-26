@@ -1,7 +1,7 @@
 # Review of `prepare_fes_neet_data.R`
 
 **Reviewed by**: Asher, 24/11/2025
-**Actioned by**: INSERT NAME, INSERT DATE 
+**Actioned by**: Carmel, 26/11/2025
 
 ## Documentation
 
@@ -25,13 +25,10 @@ Any new code includes all the following forms of documentation:
 
 ### Script Comments
 
-- [ ] **documentation**: Lines too long, breakup
-- [ ] **Trailing line**: Line 53 too long, breakup
+- [Y] **documentation**: Lines too long, breakup
+- [-] **Trailing line**: Line 53 too long, breakup
 
 ### `prep_fes_neet_download()` Comments
 
-- [ ] **Docstring**: Change from "Inputs" and "Outputs" too "Arguments" and "Returns". Additionally change input to describe what fes_neet is.
-<<<<<<< HEAD
-- [ ] **Unit Tests**: Create Unit tests for this function
-=======
->>>>>>> 1325186 (Finish Review)
+- [Y] **Docstring**: Change from "Inputs" and "Outputs" too "Arguments" and "Returns". Additionally change input to describe what fes_neet is.
+- [Y] **Unit Tests**: Create Unit tests for this function
