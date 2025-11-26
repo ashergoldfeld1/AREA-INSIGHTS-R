@@ -654,6 +654,7 @@ area_send_row_result <- check_row_numbers(area_send_db_data, number_area_send)
 area_send_blank_result <- check_no_nulls(area_send_db_data, "~all")
 
 area_send_data_match <- check_data_tables_match(area_send_db_data, area_send_download, "la_code")
+
 ```
 
 1. Does the number of records match the expected number of records?
