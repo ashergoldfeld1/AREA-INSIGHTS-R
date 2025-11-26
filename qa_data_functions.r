@@ -263,7 +263,7 @@ prep_area_send_download <- function(area_send_data) {
 }
 
 
-prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) {
+prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,idaci_la_data) {
     #' Aggregates IDACI values across national, Local Authority and MSOA geography
     #' 
     #' This function calculates and extracts IDACI values from LSAO output of the IoD statistical release.
@@ -276,7 +276,7 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
     #' @param population Dataframe of published child populations across each MSOA
     #' @param idaci_la_data Dataframe from IoD 2025 statistical release including IDACI data at local authority resolution
     #' 
-    #' @return Dataframe of IDACI rates for each layer of geography: MSOA, LA and national.
+    #' @return Dataframe of IDACI rates for each layer of geography, MSOA, LA and national.
     n_lsoa <- 33755
     n_msoa <- 6856
 
@@ -300,11 +300,14 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
     population <- population |>
     mutate(
         child_population_NOMIS = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
+        child_population_NOMIS = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
     ) |>
     select(
         code = mnemonic,
         child_population_NOMIS
+        child_population_NOMIS
     )
+    if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
     if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
 
     # 1. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
@@ -325,8 +328,10 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
             by = c("MSOA21CD" = "code"),
             suffix = c("", "_msoa")
         ) 
+        ) 
     if (nrow(idaci_lsoa_msoa_pop) != n_lsoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population))) stop("Some LSOA(s) do not have a population value: check the joins.")
+    if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
 
     
@@ -342,8 +347,9 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
         mutate(geography_level = "MSOA") |>
         ungroup() |>
         group_by(LAD22CD) |> 
-        mutate(rank_within_LA_percentile = round_half_up(percent_rank(idaci_score),4),
-               rank_within_LA_interger = row_number()) 
+        arrange(idaci_score) |>
+        mutate(rank_within_LA_percentile = 1 - round_half_up(percent_rank(idaci_score),4),
+               rank_within_LA_integer = row_number()) 
     # Automate or change the number of MSOAs.
     if (nrow(idaci_msoa) != n_msoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_msoa$idaci_score))) stop("Some MSOA(s) do not have an IDACI score: check the joins.")
@@ -392,10 +398,11 @@ prep_idaci_score_download <- function(iod_scores, lsoa_msoa_lookup, population, 
             idaci_low_proportion = `IDACI - Proportion of LSOAs in most deprived 10% nationally`
         ) |>
         group_by(geography_level) |>
-        mutate(rank_national_percentile = round_half_up(percent_rank(idaci_score), 4),
-               rank_national_interger = row_number(idaci_score)) |>
+        arrange(desc(idaci_score)) |>
+        mutate(rank_national_percentile = 1 - round_half_up(percent_rank(idaci_score), 4),
+               rank_national_integer = row_number(idaci_score)) |>
         select(-LAD22CD) |>
-        ungroup()
+        arrange(desc(idaci_score), .by_group = TRUE)
     
     idaci_score <- replace(idaci_score, is.na(idaci_score), -999)
     return(idaci_score)
