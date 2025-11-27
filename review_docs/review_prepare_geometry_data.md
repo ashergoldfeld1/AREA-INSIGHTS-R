@@ -27,4 +27,5 @@ Any new code includes all the following forms of documentation:
 - [ ] **Modularisation**: Turn into a function and at to QA report
 - [ ] **Writing to GeoJson**: Is this necessary?
 - [ ] **Unit Tests**: Add unit tests for the function once it's created
+- [ ] **Geography** Make sure EPSG is set to ensure validity 
 

@@ -3073,6 +3073,83 @@ prep_fes_destinations_download <- function(fes_destinations){
   return(fes_destinations_download)
 }
 
+prep_la_geometry_download <- function(dat, lookup_la) {
+    #' Prepare Local Authority GeoJSON and CSV Table
+    #'
+    #' This function processes a dataset of local authorities (LAs), applies name
+    #' standardisation, joins lookup information, and generates both a simplified
+    #' GeoJSON geometry and a reduced CSV-style table suitable for downstream
+    #' analysis or SQL joins with Ofsted data.
+    #' 
+    #' Args:
+    #'     - dat: A spatial data frame (sf object) containing local authority codes, 
+    #'           names and coordinates 
+    #'     - lookup_la: A look up table providing region and region codes for LA
+    #' 
+    #' Returns: 
+    #'     - A data frame with LA codes and names with spatial information
+
+    myjson <- dat |>
+    filter(if_any(ends_with("CD"), ~ grepl("^E", .))) |>
+    left_join(lookup_la) |>
+    select(
+        CTYUA23CD, CTYUA23NM,
+        LAT, LONG,
+        region, region_code
+    ) |>
+    # Replace some LA names to match those used by Ofsted data for joining in SQL
+    mutate(
+        CTYUA23NM = str_replace_all(
+            CTYUA23NM,
+            c(
+                "^Bournemouth,.+" = "Bournemouth, Christchurch & Poole",
+                "^Bristol,.+" = "Bristol",
+                ".+Durham$" = "Durham",
+                "^Herefordshire,.+" = "Herefordshire",
+                "^(Kingston upon Hull),.+" = "\\1",
+                "Southend-on-Sea" = "Southend on Sea",
+                "St. Helens" = "St Helens"
+            )
+        )
+    ) |>
+    # st_set_precision sets the 'rounding' of the coordinates and reduces the
+    # amount of numbers (data) sent.
+    # '1e4' rounds to 4 decimal places, which equates to about 10 m precision in
+    # EPSG 4326.
+    st_set_precision(1e4) |>
+    st_make_valid() |>
+    select(CTYUA23CD, CTYUA23NM)
+
+    # Reduce data table  
+    csv_table <-
+    myjson |>
+    select(
+       CTYUA23CD, CTYUA23NM,
+        centre_lat = LAT,
+        centre_lon = LONG,
+        within_region = region,
+        within_region_code = region_code
+    ) |>
+    rename_with(
+        \(x) {
+            case_when(
+                grepl("CD$", x) ~ "region_code",
+                grepl("NM$", x) ~ "name",
+                TRUE ~ x
+            )
+        }
+    ) |>
+    st_drop_geometry()
+    if (any(is.na(csv_table$within_region))) stop("Some regions aren't matched: check the join.")
+
+    # The range in the GeoJSON starts at the first 'feature' and continues until the last 'feature'.
+    json_range <- nrow(csv_table) + 5
+    csv_table$geometry <- gsub(",$", "", myjson[6:json_range])
+
+    return(csv_table)
+}
+
+
 
 prep_ehe_data_download <- function(ehe_data) {
     #' This function prepares Electively Home Educated children (ehe)

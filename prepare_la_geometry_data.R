@@ -1,9 +1,16 @@
-# Preparing outline boundaries for SQL Server database
-
-# This script helps in creating a CSV file that can be uploaded to SQL Server.
-
-# Update this when theres a new publication
-# needs to be in the format %d %B %Y aka DD month in words then YYYY
+#' Preparing outline boundaries for SQL Server database
+#' 
+#' This script helps in creating a CSV file that can be uploaded to SQL Server.
+#' 
+#' The data can be found here:
+#' https://www.data.gov.uk/dataset/85228aec-fe0e-49bf-9455-df000d61e731/counties-and-unitary-authorities-may-2023-boundaries-uk-bgc
+#' Navigate to the 'Data links' section and there will be a 'Show more' button.
+#' Click the link to the GeoJSON file which will comkmence download.
+#' 
+#' The CTYUA ofsted region lookup csv is a handmade table. Not availiable online.
+#' 
+#' Update this when theres a new publication
+#' needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str <- '9 February 2024'
 
 library(sf)
@@ -18,7 +25,7 @@ bound_file <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_
 dat <- read_sf(bound_file)
 lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
 
-
+test <- prep_la_geometry_download(dat, lookup_la)
 # 2. Remove unneeded metadata
 filtered_dat <- dat |>
     filter(if_any(ends_with("CD"), ~ grepl("^E", .))) |>
