@@ -3119,7 +3119,7 @@ prep_la_geometry_download <- function(dat, lookup_la) {
     st_set_precision(1e4) |>
     st_make_valid()
     
-    if(nrow())
+    if(nrow(filtered_dat) != LA_COUNT) stop("Missing LA present in data")
     if(any(is.na(filtered_dat))) stop("NAs present, check data")
 
     # 3. Write the file to GeoJSON with reduced precision

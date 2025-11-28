@@ -21,11 +21,11 @@ library(dbplyr)
 base::source("./qa_data_functions.r")
 
 # Read the data into sf format
-bound_file <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson" # INSERT PATH TO FILE HERE
-boundaries <- read_sf(bound_file)
+boundaries_path <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson" # INSERT PATH TO FILE HERE
+boundaries_sf <- read_sf(boundaries_path)
 lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
 
-csv_table <- prep_la_geometry_download(boundaries, lookup_la)
+csv_table <- prep_la_geometry_download(boundaries_sf, lookup_la)
 
 # Write CSV
 write_excel_csv(csv_table, "boundaries.csv")
