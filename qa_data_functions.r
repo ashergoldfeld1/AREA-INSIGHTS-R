@@ -3089,7 +3089,7 @@ prep_la_geometry_download <- function(dat, lookup_la) {
     #' Returns: 
     #'     - A data frame with LA codes and names with spatial information
 
-    myjson <- dat |>
+    filtered_dat <- dat |>
     filter(if_any(ends_with("CD"), ~ grepl("^E", .))) |>
     left_join(lookup_la) |>
     select(
@@ -3117,30 +3117,41 @@ prep_la_geometry_download <- function(dat, lookup_la) {
     # '1e4' rounds to 4 decimal places, which equates to about 10 m precision in
     # EPSG 4326.
     st_set_precision(1e4) |>
-    st_make_valid() |>
-    select(CTYUA23CD, CTYUA23NM)
+    st_make_valid()
+    
+    if(nrow())
+    if(any(is.na(filtered_dat))) stop("NAs present, check data")
 
-    # Reduce data table  
+    # 3. Write the file to GeoJSON with reduced precision
+    # You will need to delete any existing files called "outfile.geojson"
+    filtered_dat |>
+        select(CTYUA23CD, CTYUA23NM) |>
+        write_sf("outfile.geojson", delete_dsn = TRUE)
+
+    # 4. Reduce data table
     csv_table <-
-    myjson |>
-    select(
-       CTYUA23CD, CTYUA23NM,
-        centre_lat = LAT,
-        centre_lon = LONG,
-        within_region = region,
-        within_region_code = region_code
-    ) |>
-    rename_with(
-        \(x) {
-            case_when(
-                grepl("CD$", x) ~ "region_code",
-                grepl("NM$", x) ~ "name",
-                TRUE ~ x
-            )
-        }
-    ) |>
-    st_drop_geometry()
+        filtered_dat |>
+        select(
+        CTYUA23CD, CTYUA23NM,
+            centre_lat = LAT,
+            centre_lon = LONG,
+            within_region = region,
+            within_region_code = region_code
+        ) |>
+        rename_with(
+            \(x) {
+                case_when(
+                    grepl("CD$", x) ~ "region_code",
+                    grepl("NM$", x) ~ "name",
+                    TRUE ~ x
+                )
+            }
+        ) |>
+        st_drop_geometry()
     if (any(is.na(csv_table$within_region))) stop("Some regions aren't matched: check the join.")
+
+    # 5. Read in GeoJSON lines and join to table
+    myjson <- readLines("outfile.geojson")
 
     # The range in the GeoJSON starts at the first 'feature' and continues until the last 'feature'.
     json_range <- nrow(csv_table) + 5

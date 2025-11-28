@@ -23,9 +23,9 @@ Any new code includes all the following forms of documentation:
 
 ## Review comments
 
-- [ ] **Documentation**: Paste link to location of data set
-- [ ] **Modularisation**: Turn into a function and at to QA report
-- [ ] **Writing to GeoJson**: Is this necessary?
+- [Y] **Documentation**: Paste link to location of data set
+- [Y] **Modularisation**: Turn into a function and at to QA report
+- [Y] **Writing to GeoJson**: Is this necessary? Yes it is AG 27/11/2025
 - [ ] **Unit Tests**: Add unit tests for the function once it's created
 - [ ] **Geography** Make sure EPSG is set to ensure validity 
 
