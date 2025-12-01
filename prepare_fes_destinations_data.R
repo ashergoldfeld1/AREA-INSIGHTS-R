@@ -40,7 +40,7 @@ fes_destinations <-
 write_csv(fes_destinations, file = "output/fes_destinations.csv")
 
 # 3. Write the table to the database.
-# Must set up an ODBC connection to 'daisy' server.
+# ODBC connection to 'daisy' server is set up in constants.R
 dbWriteTable(daisy_area_insights_staging, "_fes_destinations", fes_destinations, overwrite = TRUE)
 
 # Adding FES Destinations
