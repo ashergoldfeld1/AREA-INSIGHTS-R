@@ -1,8 +1,8 @@
 library(testthat)
 
 
-lookup_la <- readRDS("tests/testthat/test_data/test_data_la_lookup.RDS")
-dat <- readRDS("tests/testthat/test_data/test_data_geography_boundries.RDS")
+lookup_la <- readRDS("../test_data/test_data_la_lookup.RDS")
+dat <- readRDS("../test_data/test_data_geography_boundries.RDS")
 
 test_that("prep_la_geometry_download returns correct structure", {
     result <- prep_la_geometry_download(dat, lookup_la)
@@ -58,3 +58,12 @@ test_that("prep_la_geometry_download errors when NAs present", {
     )
 })
 
+
+test_that("Alternative ESPG works", {
+    dat_transformed <- st_transform(dat, crs = 27700)
+    result_transformed <- prep_la_geometry_download(dat, lookup_la)
+
+    result <- prep_la_geometry_download(dat, lookup_la)
+    expect_equal(result_transformed, result)
+
+})

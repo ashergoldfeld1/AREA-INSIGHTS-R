@@ -3090,6 +3090,7 @@ prep_la_geometry_download <- function(dat, lookup_la) {
     #'     - A data frame with LA codes and names with spatial information
 
     filtered_dat <- dat |>
+    st_transform(crs = 4326) |>
     filter(if_any(ends_with("CD"), ~ grepl("^E", .))) |>
     left_join(lookup_la) |>
     select(
