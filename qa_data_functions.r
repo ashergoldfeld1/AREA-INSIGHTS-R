@@ -308,7 +308,6 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         child_population_NOMIS
     )
     if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
-    if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
 
     # 1. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
     idaci_lsoa_msoa <-
@@ -330,7 +329,6 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         ) 
     if (nrow(idaci_lsoa_msoa_pop) != n_lsoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population))) stop("Some LSOA(s) do not have a population value: check the joins.")
-    if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
 
     

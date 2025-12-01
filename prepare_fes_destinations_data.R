@@ -22,9 +22,7 @@ publication_date_str_fes_destinations <- '22 September 2025' # setting this to t
 
 # Load packages
 library(readr)
-library(dplyr)
-library(DBI)
-library(odbc)
+
 
 # Load functions
 source("./helpers/constants.R")

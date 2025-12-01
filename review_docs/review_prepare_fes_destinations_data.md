@@ -31,10 +31,10 @@ Any new code includes all the following forms of documentation:
 ### `prep_fes_destinations_download()` Comments
 
 - [Y] **Unnecessary Parameter**: Remove `daisy_area_insights_staging` parameter as this is defined later on the function. Not needed for this function.
-  - CH could make this join to get area code a function
 - [Y] **Documentation**: Currently written as *Inputs* and *Outputs*. Update to have arguments and result section instead. 
 - [Y] **Clarity**: Line 3189, `la_codes |> select(dfe_code, ons_code)`, add a breakline after the pipe for clarity
 - [-] **Remove Code**: I think lines 3219 and 3220 are unecessary. I believe the select function will just grab the column you specify. No need to specify -code_urn and _RECTYPE as these won't be selected anyways.
   - CH - I think the purpose is to reorder so have ons_code at the beginning then all the other columns and then finally remove the 2 we arent interested in. You are right that select brings the columns you specify but this ensure we dont have to list out all the column names
 - [Y] **Step 7**: Instead of 4 sepearete tibbles, just combine to 1 tibble for reduction of code.  
-- [ ] **Unit tests**: Create Unit test for function
+- [Y] **Unit tests**: Create Unit test for function
+- [Y] **QA Check**: Add missing areas QA check
