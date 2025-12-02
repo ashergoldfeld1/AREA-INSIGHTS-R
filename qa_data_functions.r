@@ -53,6 +53,7 @@ library(janitor)
 library(DBI)
 library(dbplyr)
 
+source("./helpers/constants.R")
 
 prep_area_populations_download <- function(msoa_population, la_population) {
     #' Extracts and filters the ONS population data
@@ -408,7 +409,8 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
 
 prep_health_index_download <- function(health_data_ons) {
     #' Extracts and filters the ONS health index data from the
-    #' It manually adds rows for Cumberland, Westmorland and Furness, City of London, and Isles of Scilly
+    #' It manually adds rows for Cumberland, Westmorland and Furness, City of London, 
+    #' and Isles of Scilly.
     #'
     #' Args:
     #'   health_data_ons: (data.frame) the data from ons file.
@@ -424,7 +426,8 @@ prep_health_index_download <- function(health_data_ons) {
         health_index_2021 = `2021`
     ) |>
     dplyr::mutate(
-        area_name = ifelse(area_name == "ENGLAND", "England", area_name)
+        area_name = ifelse(area_name == "ENGLAND", "England", area_name),
+        health_index_2021 = as.numeric(health_index_2021)
     ) |>
     dplyr::mutate(area_code = case_when(
         area_code %in% c("E10000023") ~ "E06000065",
@@ -433,7 +436,9 @@ prep_health_index_download <- function(health_data_ons) {
     ))
 
     # Check for missing values
-    if (any(is.na(health_index_data))) stop("The health index data has NAs: check the source data file.")
+    if (any(is.na(health_index_data))) {
+        stop("The health index data has NAs: check the source data file.")
+    }
 
     # 3. Create new LA rows for Cumberland using Cumbria data
 
@@ -462,10 +467,18 @@ prep_health_index_download <- function(health_data_ons) {
     )
 
     # need to manually add in city of london and isles of scilly
-    city_london <- c("E09000001",'City of London','UTLA', -999)
-    isles_scilly <- c("E06000053",'Isles of Scilly','UTLA', -999)
-    health_index <- rbind(health_index, city_london, isles_scilly)
+    manual_entry <- data.frame(area_code = c("E09000001", "E06000053"),
+        area_name = c("City of London", "Isles of Scilly"),
+        area_type = "UTLA",
+        health_index_2021 = -999)
+    health_index <- bind_rows(health_index, manual_entry)
+
+    if(nrow(health_index) != 345) stop("Incorrect number of rows, check data")
+    if(any(is.na(health_index))) stop("NA's Present in data")
+
+    return(health_index)
 }
+
 
 prep_eal_download <- function(eal_data_dfe) {
     #' Extracts and filters the DfE EAL data from the
