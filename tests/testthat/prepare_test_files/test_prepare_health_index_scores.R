@@ -5,9 +5,9 @@ health_index_raw <- readRDS("../test_data/prep_health_data.RDS")
 test_that("Function works as expected", {
     health_index <- prep_health_index_download(health_index_raw)
 
-    expect_equal(health_index[2,4, drop = TRUE], 93.8)
-    expect_equal(health_index[10,4, drop = TRUE], 89)
-    expect_equal(health_index[11,2, drop = TRUE], "North Tyneside")
+    expect_equal(health_index[2,4, drop = TRUE], 80.2)
+    expect_equal(health_index[10,4, drop = TRUE], 77.5)
+    expect_equal(health_index[11,2, drop = TRUE], "East Riding of Yorkshire")
 
     # Check that ENGLAND was renamed to England
     expect_false("ENGLAND" %in% health_index$area_name)
@@ -39,11 +39,11 @@ test_that("Function works as expected", {
 })
 
 test_that("Error Catches", {
-    bad_data <- filter(health_index, `Area Code` != "E06000001")
+    bad_data <- filter(health_index_raw, `Area Code` != "E06000001")
     expect_error(prep_health_index_download(bad_data),
         "Incorrect number of rows, check data")
 
-    bad_data <- health_index 
+    bad_data <- health_index_raw 
     bad_data[5,"2021"] <- NA
     expect_error(prep_health_index_download(bad_data),
         "The health index data has NAs: check the source data file.")
