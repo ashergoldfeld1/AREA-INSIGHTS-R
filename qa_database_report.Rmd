@@ -463,7 +463,9 @@ health_index_row_result <- check_row_numbers(health_index_db, number_health_inde
 
 health_index_blank_result <- check_no_nulls(health_index_db, "~all")
 
-health_index_data_match <- check_data_tables_match(health_index_db, health_download, "area_code")
+health_index_data_match <- check_data_tables_match(health_index_db, health_download, c("area_code","area_name","area_type"))
+
+health_index_missing_areas <- check_missing_area_codes(health_index_db, "area_code", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -491,6 +493,15 @@ display_check_no_nulls_result(health_index_blank_result)
 #| include: TRUE
 
 display_table_mismatches(health_index_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(health_index_missing_areas)}
+#| label: print_health_index_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(health_index_missing_areas)
 ```
 
 
