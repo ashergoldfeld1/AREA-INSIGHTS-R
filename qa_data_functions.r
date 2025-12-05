@@ -300,11 +300,9 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     population <- population |>
     mutate(
         child_population_NOMIS = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
-        child_population_NOMIS = `Aged 4 years and under` + `Aged 5 to 9 years` + `Aged 10 to 15 years`
     ) |>
     select(
         code = mnemonic,
-        child_population_NOMIS
         child_population_NOMIS
     )
     if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
@@ -327,7 +325,6 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
             population,
             by = c("MSOA21CD" = "code"),
             suffix = c("", "_msoa")
-        ) 
         ) 
     if (nrow(idaci_lsoa_msoa_pop) != n_lsoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population))) stop("Some LSOA(s) do not have a population value: check the joins.")
@@ -2774,10 +2771,7 @@ prep_cross_border_movement_data <- function(cbm_data) {
                 geographic_level == "Regional" ~ region_code,
                 geographic_level == "National" ~ country_code,
             ),
-            code_urn = case_when(
-                code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
-                TRUE ~ code_urn
-            ),
+            code_urn = combine_yorkshire_NE_regions(code_urn),
             `phase-type_grouping` = factor(
                 `phase-type_grouping`,
                 levels = c("Primary", "Secondary", "Special School"),
@@ -3355,3 +3349,28 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
   
   return(fes_destinations_download)
 }
+
+
+combine_yorkshire_NE_regions <- function(code_urn) {
+    #' Takes a vector of URN's and converts the URN for Yorkshire and the Humber (E12000003)
+    #' and the North East (E12000001) to equivalent codes (E12000099) to keep in line with 
+    #' Ofsted regional grouping
+    #' 
+    #' Args:
+    #'   - code_urn: A vector of URNs to be searched
+    #' 
+    #' Return:
+    #'   - A vector which has converted any URNs matching E12000003 and E12000001
+    #'     to E12000099
+    #' 
+    #' Example:
+    #'   - Let `regions` be a vector of all URN codes for each region in the UK.
+    #'     combine_yorkshire_NE_regions(regions), would return a vector of URNs
+    #'     with "E12000003" and "E12000001" swapped for "E12000099".
+
+    case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ code_urn
+    )
+}
+
