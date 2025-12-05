@@ -47,7 +47,7 @@ publisher = "Department for Education, Explore education statistics"
 publication_url = "https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/"
 publication_date = as.Date(publication_date_str_cbm, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication = "Numbers and percentages of pupils who live in one local authority area while receiving state-funded education in another. Total values categorised by school phase.<br>Note: Data not yet available in the 2025 publication."
+description_of_publication = "Numbers and percentages of pupils who live in one local authority area while receiving state-funded education in another. Total values are categorised by school phase."
 geographies = "National, regional, local authority"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
