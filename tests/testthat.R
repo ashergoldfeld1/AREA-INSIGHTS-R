@@ -1,3 +1,5 @@
+rm(list =ls())
+
 library(testthat)
 
 source("./helpers/constants.R")

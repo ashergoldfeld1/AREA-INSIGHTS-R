@@ -53,6 +53,7 @@ library(janitor)
 library(DBI)
 library(dbplyr)
 
+source("./helpers/constants.R")
 
 prep_area_populations_download <- function(msoa_population, la_population) {
     #' Extracts and filters the ONS population data
@@ -408,7 +409,8 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
 
 prep_health_index_download <- function(health_data_ons) {
     #' Extracts and filters the ONS health index data from the
-    #' It manually adds rows for Cumberland, Westmorland and Furness, City of London, and Isles of Scilly
+    #' It manually adds rows for Cumberland, Westmorland and Furness, City of London, 
+    #' and Isles of Scilly.
     #'
     #' Args:
     #'   health_data_ons: (data.frame) the data from ons file.
@@ -417,55 +419,61 @@ prep_health_index_download <- function(health_data_ons) {
     #'   A data.frame with the area codes, names, area type, and health indices
     #'     
     health_index_data <- health_data_ons |>
-    dplyr::select(
+    select(
         area_code = `Area Code`,
         area_name = `Area Name`,
         area_type = `Area Type [Note 3]`,
         health_index_2021 = `2021`
     ) |>
-    dplyr::mutate(
-        area_name = ifelse(area_name == "ENGLAND", "England", area_name)
-    ) |>
-    dplyr::mutate(area_code = case_when(
-        area_code %in% c("E10000023") ~ "E06000065",
-        area_code %in% c("E10000027") ~ "E06000066",
-        TRUE ~ area_code
-    ))
+    mutate(
+        area_name = ifelse(area_name == "ENGLAND", "England", area_name),
+        health_index_2021 = as.numeric(health_index_2021),
+        area_code = case_when(
+            area_code %in% c("E10000023") ~ "E06000065",
+            area_code %in% c("E10000027") ~ "E06000066",
+            area_code %in% c("E12000003", "E12000001") ~ "E12000099",
+            TRUE ~ area_code)
+    )|>
+    group_by(area_code, area_name, area_type) |>
+    summarise(
+        health_index_2021 = sum(health_index_2021),
+    )
 
     # Check for missing values
-    if (any(is.na(health_index_data))) stop("The health index data has NAs: check the source data file.")
+    if (any(is.na(health_index_data))) {
+        stop("The health index data has NAs: check the source data file.")
+    }
 
-    # 3. Create new LA rows for Cumberland using Cumbria data
-
-    cumberland <- health_index_data |>
-    dplyr::filter(area_name == "Cumbria")|>
-    dplyr::mutate(
-        area_code = "E06000063",
-        area_name = "Cumberland"
+    # 3. Add missing data for Cumberland, Westmorland and Furness, City of London, Isles of Scilly
+    missing_areas <- tibble(
+        area_code = c("E06000063", "E06000064", "E06000053", "E09000001")
     )
 
-    # 4. Create new LA rows for Westmorland and Furness using Cumbria data
-    westmorland_and_furness <-
-    health_index_data |> 
-    dplyr::filter(area_name == "Cumbria") |>
-    dplyr::mutate(
-        area_code = "E06000064",
-        area_name = "Westmorland and Furness"
+    missing_areas <- missing_areas |>
+    mutate(
+        area_name = case_when(
+            area_code == "E06000063" ~ "Cumberland",
+            area_code == "E06000064" ~ "Westmorland and Furness",
+            area_code == "E06000053" ~ "Isles of Scilly",
+            area_code == "E09000001" ~ "City of London"
+        ),
+        area_type = "UTLA",
+        health_index_2021 = -999
     )
 
-    # 5. Combine all rows into the staging table
+    # 4. Combine all rows into the staging table
     health_index <-
-    dplyr::bind_rows(
+    bind_rows(
         health_index_data,
-        cumberland,
-        westmorland_and_furness
+        missing_areas
     )
 
-    # need to manually add in city of london and isles of scilly
-    city_london <- c("E09000001",'City of London','UTLA', -999)
-    isles_scilly <- c("E06000053",'Isles of Scilly','UTLA', -999)
-    health_index <- rbind(health_index, city_london, isles_scilly)
+    if(nrow(health_index) != 345) stop("Incorrect number of rows, check data")
+    if(any(is.na(health_index))) stop("NA's Present in data")
+
+    return(health_index)
 }
+
 
 prep_eal_download <- function(eal_data_dfe) {
     #' Extracts and filters the DfE EAL data from the
