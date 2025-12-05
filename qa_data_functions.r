@@ -97,7 +97,17 @@ prep_la_codes_download <- function(la_codes_data, other_codes_data) {
 
     la_codes <- left_join(la_codes_data, other_codes_data, by = join_by(dfe_code, ons_code)) |>
         select(-correct_name) |>
-        filter(!is.na(ofsted_region))  # remove any rows without ofsted region
+        filter(ofsted_region %in% c("East Midlands",
+            "East of England",
+            "London",
+            "North East, Yorkshire and The Humber",
+            "North West",
+            "South East",
+            "South West",
+            "West Midlands")) |>
+        mutate_all(~replace(., is.na(.), -999))
+        
+    if(nrow(la_codes) != LA_COUNT) stop("Not all LAs present, check data")
         
     return(la_codes)
 }

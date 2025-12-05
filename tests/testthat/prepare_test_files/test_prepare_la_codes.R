@@ -1,19 +1,9 @@
 library(testthat)
 
 # Create test data fixtures
-test_la_codes <- data.frame(
-    `English local authority (LA) name` = c("Birmingham", "Leeds", "Manchester", "Test LA"),
-    `Get Information about Schools (GIAS) local authority (LA) code` = c(330, 383, 352, 999),
-    `Office for National Statistics (ONS) local authority (LA) code (also known as Government Statistical Service (GSS) local authority (LA) code on GIAS)` = c("E08000025", "E08000035", "E08000003", "E99999999"),
-    check.names = FALSE
-)
+test_la_codes <- readRDS("../test_data/prep_la_codes_data_2")
 
-test_other_codes <- data.frame(
-    dfe_code = c(330, 383, 352),
-    ons_code = c("E08000025", "E08000035", "E08000003"),
-    correct_name = c("Birmingham", "Leeds", "Manchester"),
-    ofsted_region = c("West Midlands", "North East, Yorkshire and the Humber", "North West")
-)
+test_other_codes <- readRDS("../test_data/prep_la_codes_data_1")
 
 test_that(
     "Function returns expected column names",
@@ -27,7 +17,7 @@ test_that(
     "Function filters out rows without ofsted_region",
     {
         result <- prep_la_codes_download(test_la_codes, test_other_codes)
-        expect_equal(nrow(result), 3)  # Test LA should be filtered out
+        expect_equal(nrow(result), LA_COUNT)  # Test LA should be filtered out
         expect_false(any(result$dfe_code == 999))
     }
 )
@@ -37,7 +27,7 @@ test_that(
     {
         result <- prep_la_codes_download(test_la_codes, test_other_codes)
         expect_equal(result$ofsted_region[result$dfe_code == 330], "West Midlands")
-        expect_equal(result$ofsted_region[result$dfe_code == 383], "North East, Yorkshire and the Humber")
+        expect_equal(result$ofsted_region[result$dfe_code == 383], "North East, Yorkshire and The Humber")
     }
 )
 
@@ -50,15 +40,12 @@ test_that(
 )
 
 test_that(
-    "Function handles NA values correctly",
+    "Function handles incorrect number of rows",
     {
-        # Test with NA in ofsted_region - should be filtered out
-        test_other_codes_with_na <- test_other_codes
-        test_other_codes_with_na$ofsted_region[1] <- NA
-        
-        result <- prep_la_codes_download(test_la_codes, test_other_codes_with_na)
-        expect_false(any(result$dfe_code == 330))  # Birmingham should be filtered out
-        expect_equal(nrow(result), 2)
+        test_la_codes_removed_row <- test_la_codes[-5,]
+
+        expect_error(prep_la_codes_download(test_la_codes_removed_row, test_other_codes),
+        "Not all LAs present, check data")
     }
 )
 
@@ -85,14 +72,5 @@ test_that(
         result <- prep_la_codes_download(test_la_codes, test_other_codes)
         expect_equal(nrow(result), n_distinct(result$dfe_code))
         expect_equal(nrow(result), n_distinct(result$ons_code))
-    }
-)
-
-test_that(
-    "Function handles empty data frames",
-    {
-        empty_la_codes <- test_la_codes[0, ]
-        result <- prep_la_codes_download(empty_la_codes, test_other_codes)
-        expect_equal(nrow(result), 0)
     }
 )
