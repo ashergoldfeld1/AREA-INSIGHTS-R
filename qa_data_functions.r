@@ -3149,14 +3149,14 @@ prep_jtai_data <- function(jtai_datamart_db) {
 }
 
 prep_fes_neet_download <- function(fes_neet){
-    #' Gets data from https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures 
-    #' using the FES NEET guidanace https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true
+    #' Data is sourced from https://www.gov.uk/government/publications/neet-and-participation-local-authority-figures 
+    #' using the FES NEET guidance https://ofsted365.sharepoint.com/:w:/r/sites/TM-AreaInsights/_layouts/15/Doc.aspx?sourcedoc=%7B3C63BF6A-BBF3-46E3-AC68-711BC18D77E4%7D&file=FES%20NEET%20data.docx&action=default&mobileredirect=true
     
-    #' Inputs:
-    #'   Download from NEET and participation local authority figures
+    #' Args:
+    #'   Data from NEET and participation local authority figures
     
-    #' Outputs:
-    #'   Filters FES NEET data on the LA and NAT.
+    #' Returns:
+    #'   Filters FES NEET data sorted by LA and national level with combined NE and YH region
     
     # Step 1: Filter relevant records
     fes_neet_filtered <- fes_neet |>

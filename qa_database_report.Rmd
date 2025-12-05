@@ -2569,6 +2569,9 @@ fes_neet_data_row_result <- check_row_numbers(fes_neet_data, number_fes_neet_dat
 fes_neet_data_blank_result <- check_no_nulls(fes_neet_data, "~all")
 
 fes_neet_data_data_match <- check_data_tables_match(fes_neet_data, fes_neet_download, "ons_code")
+
+fes_neet_missing_areas <- check_missing_area_codes(fes_neet_data, "ons_code", "all")
+
 ```
 
 1. Does the number of records match the expected number of records?
@@ -2596,4 +2599,13 @@ display_check_no_nulls_result(fes_neet_data_blank_result)
 #| include: TRUE
 
 display_table_mismatches(fes_neet_data_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(fes_neet_missing_areas)}
+#| label: print_fes_neet_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(fes_neet_missing_areas)
 ```
