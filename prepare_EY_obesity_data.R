@@ -13,7 +13,6 @@
 #' needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str <- '04 November 2025'
 
-
 # Load the required libraries.
 library(readODS)
 library(odbc)
@@ -28,11 +27,9 @@ data_path <- "data/NCMP-2024-2025-academic-year-data-tables_v2.ods"
 ob_data <-
     read_ods(data_path,
         sheet = "Table_11a",
-        skip = 4) #|>
+        skip = 4) |>
         prep_ey_obesity_download()
 
-ob_data$`Overweight and obesity combined prevalence,
-%`
 # Write the data to a CSV file
 write_csv(ob_data_subset, file = "output/ey_obesity.csv")
 
@@ -53,4 +50,5 @@ description_of_publication="Outcomes from the government's National Child Measur
 We show counts for overweight and obese children combined." 
 geographies="National, regional, local authority (upper tier- and lower tier-)"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher,
+    publication_url, publication_date, update_date, description_of_publication, geographies)

@@ -43,7 +43,6 @@
 #' * prep_jtai_data
 #' * prep_fes_neet_download
 #' * prep_fes_destinations_download
-#' * prep_EY_obesity_data
 
 # packages
 library(dplyr)
@@ -1972,35 +1971,38 @@ prep_ey_obesity_download <- function(ob_data) {
     #' Returns:
     #'   A data.frame with the area codes and obesity count and percentages (prevalence).
     
-    ob_data[c(1:10),`Local authority code`] <- ob_data[c(1:10),`Geographic region code`]
+    #Add geographic region to regions
+    ob_data[c(1:10),"Local authority code"] <- ob_data[c(1:10),"Geographic region code"]
     
-    ob_data_subset <- ob_data |>
-        mutate(`Local authority code` = )
+    ob_data <- ob_data |>
         select(
             code_urn = `Local authority code`,
             pupil_count = `Overweight and obesity count`,
+            #Have to include the breakline in column name as that is how DfE supplied there data
             pupil_percent = `Overweight and obesity combined prevalence,
 %`
-        ) %>%
+        ) |>
         mutate(
-        code_urn = case_when(
-            code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-            TRUE ~ code_urn
-        )
-        ) %>%
-    group_by(code_urn) %>%
+        code_urn = combine_yorkshire_NE_regions(code_urn)
+        ) |>
+    group_by(code_urn) |>
     summarise(
-        pupil_count = sum(pupil_count, na.rm = TRUE),
-        pupil_percent = mean(pupil_percent, na.rm = TRUE),
+        pupil_count = sum(pupil_count, na.rm = FALSE),
+        pupil_percent = mean(pupil_percent, na.rm = FALSE),
         .groups = 'drop'
     )
 
     # need to manually add in city of london and isles of scilly
-    city_london <- c("E09000001",-999, -999)
-    isles_scilly <- c("E06000053",-999, -999)
-    ob_data_subset <- rbind(ob_data_subset, city_london, isles_scilly)
+    extra_LA <- data.frame(code_urn = c("E09000001","E06000053"),
+        pupil_count = -999, 
+        pupil_percent = -999)
     
-    return(ob_data_subset)
+    ob_data <- bind_rows(ob_data, extra_LA)
+
+    if(nrow(ob_data) != N_COUNT) stop("Incorrect number of URNs, check data")
+    if(any(is.na(ob_data))) stop("NAs present in data")
+    
+    return(ob_data)
 }
 
 
