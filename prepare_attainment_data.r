@@ -6,7 +6,7 @@ library(readr)
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str_phonics <- '09 October 2025'
 publication_date_str_mct <- '21 November 2024'
-publication_date_str_ks2 <- '11 September 2025'
+publication_date_str_ks2 <- '11 December 2025'
 publication_date_str_ks4 <- '16 October 2025'
 
 # import functions
@@ -33,11 +33,11 @@ multiplication_tables <-
     
 
 # Key stage 2
-# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment/2024-25
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment
 key_stage_2 <-
     read_csv(unz(
-        "data/key-stage-2-attainment_2024-25.zip",
-        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2025_provisional.csv"
+        "data/key-stage-2-attainment_2024-25-revised.zip",
+        "data/ks2_regional_local_authority_and_pupil_characteristics_2019_to_2025_revised.csv"
     )) |>
     arrange_key_stage_2_data()
 
