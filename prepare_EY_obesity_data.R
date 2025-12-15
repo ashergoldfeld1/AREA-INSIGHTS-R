@@ -19,6 +19,7 @@ library(odbc)
 library(dbplyr)
 
 base::source("./qa_data_functions.r")
+base::source("./helpers/constants.R")
 
 # data path
 data_path <- "data/NCMP-2024-2025-academic-year-data-tables_v2.ods"
@@ -31,12 +32,10 @@ ob_data <-
         prep_ey_obesity_download()
 
 # Write the data to a CSV file
-write_csv(ob_data_subset, file = "output/ey_obesity.csv")
+write_csv(ob_data, file = "output/ey_obesity.csv")
 
 # Write the table directly to the database
-ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
-dbWriteTable(ai_db, "_ey_obesity", ob_data_subset, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_ey_obesity", ob_data, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="obesity"

@@ -1516,9 +1516,8 @@ ey_obesity_db <- tbl(
 ) |>
   collect()
 
-
 ey_obesity_download <- 
-    read_ods(data_path,
+    read_ods("data/NCMP-2024-2025-academic-year-data-tables_v2.ods",
         sheet = "Table_11a",
         skip = 4) |>
         prep_ey_obesity_download()
@@ -1535,7 +1534,7 @@ ey_obesity_blank_result <- check_no_nulls(ey_obesity_db, "~all")
 
 ey_obesity_data_match <- check_data_tables_match(ey_obesity_db, ey_obesity_download, "code_urn")
 
-ey_obesity_urn_check <- check_missing_area_codes(ey_obesity_db, "code_urn", "region, la, national")
+ey_obesity_missing_areas <- check_missing_area_codes(ey_obesity_db, "code_urn", "region, la, national")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1567,11 +1566,11 @@ display_table_mismatches(ey_obesity_data_match)
 
 4. Are all URNs present
 
-```{r class.output = chunk_pass(ey_obesity_urn_check)}
-#| label: print_ey_obesity_urn_check
+```{r class.output = chunk_pass(ey_obesity_missing_areas)}
+#| label: print_ey_obesity_missing_areas_row_result
 #| include: TRUE
 
-display_missing_area_codes(ey_obesity_urn_check)
+display_missing_area_codes(ey_obesity_missing_areas)
 ```
 
 # Table `[_ey_oral_health]`
