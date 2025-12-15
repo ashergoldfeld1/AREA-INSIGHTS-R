@@ -1226,7 +1226,6 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
 }
 
 
-
 prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
     #' Filters the DfE early years pupil premium data. It also combines
     #' NE and Y&H regions into one.
@@ -1254,10 +1253,7 @@ prep_ey_pp_area_download <- function(ey_pp_data_dfe) {
             geographic_level == "Regional" ~ region_code,
             geographic_level == "National" ~ country_code,
         ),
-        code_urn = case_when(
-            code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
-            TRUE ~ code_urn
-        ),
+        code_urn = combine_yorkshire_NE_regions(code_urn),
         across(number_children, as.numeric)
     ) |>
     group_by(code_urn) |>
@@ -1329,8 +1325,8 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
                 geographic_level == "Regional" ~ region_code,
                 geographic_level == "National" ~ country_code,
             ),
+            code_urn = combine_yorkshire_NE_regions(code_urn),
             code_urn = case_when(
-                code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
                 code_urn %in% c("E10000023") ~ "E06000065",
                 code_urn %in% c("E10000027") ~ "E06000066",
                 TRUE ~ code_urn
