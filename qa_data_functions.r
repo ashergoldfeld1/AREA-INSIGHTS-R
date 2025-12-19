@@ -1960,80 +1960,49 @@ prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
 }
 
 
-prep_ey_obesity_download <- function(obesity_data) {
+prep_ey_obesity_download <- function(ob_data) {
     #' Filters the NHS obesity data. It also combines
     #' NE and Y&H regions into one.
     #' It adds rows for City and London and Isles of Scilly
     #'
     #' Args:
-    #'   obesity_data: (data.frame) the data from  `ncmp-chil-meas-prog-eng-2023-24-tab.xlsx`` file.
+    #'   ob_data: (data.frame) the data from  `NCMP-2024-2025-academic-year-data-tables_v2.ods` file.
     #'
     #' Returns:
     #'   A data.frame with the area codes and obesity count and percentages (prevalence).
     
-    data_path <- "./data/ncmp-chil-meas-prog-eng-2023-24-tab.xlsx"
-
-    # There are header rows and notes at the bottom we dont want to import.
-    # These variables are the row indices where the data starts and stops
-    data_start_row_idx = 15
-    data_end_row_idx = 177
-
-    # There is a huge amount of gumph at the top of the excel so combining the headers
-    header1 <- read_excel(data_path, sheet = "Table 3a_R_UTLA", range = "A13:AH13", col_names = FALSE)
-    header2 <- read_excel(data_path, sheet = "Table 3a_R_UTLA", range = "A14:AH14", col_names = FALSE)
-
-    # Convert to character vectors
-    h1 <- as.character(header1[1, ])
-    h2 <- as.character(header2[1, ])
-
-    # Replace NA with empty string
-    h1[is.na(h1)] <- ""
-    h2[is.na(h2)] <- ""
-
-    # Combine the rows into one
-    combined_header <- paste(h1, h2, sep = " - ")
-
-    # Read in
-    ob_data <-
-        read_excel(
-            data_path,
-            sheet = "Table 3a_R_UTLA",
-            skip = data_start_row_idx,
-            n_max = data_end_row_idx-data_start_row_idx,
-            col_names = FALSE,
-        )
-    colnames(ob_data) <- combined_header
-
-    # subset for the columns we want then rename
-    col_idx <- which(combined_header == "Overweight and obesity combined - Number")
-    ob_data_subset <- ob_data[, c(1, col_idx, col_idx + 1)] 
+    #Add geographic region to regions
+    ob_data[c(1:10),"Local authority code"] <- ob_data[c(1:10),"Geographic region code"]
     
-    # remove filler rows with all NAs
-    ob_data_subset <- filter(ob_data_subset, rowSums(is.na(ob_data_subset)) != ncol(ob_data_subset)) 
-
-    ob_data_subset <- ob_data_subset %>% 
-        rename(
-            code_urn = "NA - Org code",
-            pupil_count = "Overweight and obesity combined - Number",
-            pupil_percent = "NA - Prevalence"
-        ) %>%
+    ob_data <- ob_data |>
+        select(
+            code_urn = `Local authority code`,
+            pupil_count = `Overweight and obesity count`,
+            #Have to include the breakline in column name as that is how DfE supplied there data
+            pupil_percent = `Overweight and obesity combined prevalence,
+%`
+        ) |>
         mutate(
-        code_urn = case_when(
-            code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-            TRUE ~ code_urn
-        )
-        ) %>%
-    group_by(code_urn) %>%
+        code_urn = combine_yorkshire_NE_regions(code_urn)
+        ) |>
+    group_by(code_urn) |>
     summarise(
-        pupil_count = sum(pupil_count, na.rm = TRUE),
-        pupil_percent = mean(pupil_percent, na.rm = TRUE),
+        pupil_count = sum(pupil_count, na.rm = FALSE),
+        pupil_percent = mean(pupil_percent, na.rm = FALSE),
         .groups = 'drop'
     )
 
     # need to manually add in city of london and isles of scilly
-    city_london <- c("E09000001",-999, -999)
-    isles_scilly <- c("E06000053",-999, -999)
-    ob_data_subset <- rbind(ob_data_subset, city_london, isles_scilly)
+    extra_LA <- data.frame(code_urn = c("E09000001","E06000053"),
+        pupil_count = -999, 
+        pupil_percent = -999)
+    
+    ob_data <- bind_rows(ob_data, extra_LA)
+
+    if(nrow(ob_data) != N_COUNT) stop("Incorrect number of URNs, check data")
+    if(any(is.na(ob_data))) stop("NAs present in data")
+    
+    return(ob_data)
 }
 
 
