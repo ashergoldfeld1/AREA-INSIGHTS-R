@@ -223,7 +223,7 @@ prep_area_send_download <- function(area_send_data) {
             outcome %in% c("Inconsistent experiences and outcomes") ~ "The next full area SEND inspection will be within approximately 3 years.",
             outcome %in% c("Widespread and/or systemic failings") ~ "A monitoring inspection will be carried out within approximately 18 months. The next full area SEND inspection will be within approximately 3 years.",
             TRUE ~ outcome),
-            number_of_areas_for_priority_action = replace_na(number_of_areas_for_priority_action, -999),  # set NA here to -999 for consistency
+            number_of_areas_for_priority_action = replace_na(number_of_areas_for_priority_action, 0), # This has to be 0 if NA because of how data in displayed in the app
             inspection_start_date = as.Date(inspection_start_date , format = "%d/%m/%Y"),
             publication_date = as.Date(publication_date , format = "%d/%m/%Y")
         ) |>
