@@ -5,7 +5,7 @@ library(readr)
 # Update this when there are new publications
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str_phonics <- '09 October 2025'
-publication_date_str_mct <- '21 November 2024'
+publication_date_str_mct <- '20 November 2025'
 publication_date_str_ks2 <- '11 December 2025'
 publication_date_str_ks4 <- '16 October 2025'
 
@@ -16,18 +16,18 @@ source("qa_data_functions.r")
 # Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2024-25
 phonics_data <-
     read_csv(unz(
-        "./data/phonics-screening-check-attainment_2024-25.zip",
+        "data/phonics-screening-check-attainment_2024-25.zip",
         "data/phonics_regional_and_local_authority_2012_to_2025_provisional.csv"
     )) |>
     arrange_phonics_data()
     
 
 # Multiplication tables
-# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment/2023-24
+# Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/multiplication-tables-check-attainment
 multiplication_tables <-
     read_csv(unz(
-        "data/multiplication-tables-check-attainment_2023-24.zip",
-        "data/regional_and_local_authority_by_pupil_characteristics_2024.csv"
+        "data/multiplication-tables-check-attainment_2024-25.zip",
+        "data/mtc_regional_la_score_distribution_by_pupil_characteristics_2022_to_2025.csv"
     )) |>
     arrange_multiplication_tables_data()
     
@@ -115,7 +115,7 @@ publisher="Department for Education, Explore education statistics"
 publication_url="https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-2-attainment" 
 publication_date=as.Date(publication_date_str_ks2, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication='Attainment in assessments taken by pupils in state-funded schools in England at the end of Year 6, when most are age 11. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
+description_of_publication='Revised attainment in assessments taken by pupils in state-funded schools in England at the end of Year 6, when most are age 11. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
 geographies="National, regional, local authority" 
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

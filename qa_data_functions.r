@@ -2516,46 +2516,89 @@ arrange_key_stage_2_data <- function(dfe_data) {
 
 
 arrange_multiplication_tables_data <- function(dfe_data) {
-    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #' Groups North East and Yorkshire & The Humber regions and pivots the
+    #' multiplication tables check data wider by SEN and FSM status.
     #'
     #' Args:
-    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'   dfe_data: (data.frame) the characteristic data downloaded from the DfE.
     #'
     #' Returns:
     #'   A wide data.frame with multiplication attainment numbers and
-    #'   percentages for scoring 25 (full) marks, for each characteristic.
-    dfe_data |>
-        attainment_filter_columns() |>
-        select(
-            code_urn,
-            breakdown,
-            t_mtc_scored_25,
-            t_mtc_eligible_pupils
+    #'   percentages for scoring 25 (full) marks, by SEN and FSM status.
+
+
+
+    dfe_data <- multiplication_tables |>
+        # Latest time period only
+        filter(time_period == max(time_period, na.rm = TRUE)) |>
+        filter(
+            sex == "Total",
+            ethnicity_major == "Total",
+            disadvantage_status == "Total",
         ) |>
+        mutate(
+            code_urn = combine_yorkshire_NE_regions(code_urn)
+        ) |>
+        filter(!is.na(code_urn)) |>
+
+        mutate(
+            across(
+                c(eligible_pupil_count, mtc_score_25_pupil_count),
+                ~ suppressWarnings(
+                    readr::parse_number(
+                        if_else(as.character(.x) == "c", NA_character_, as.character(.x))
+                    )
+                )
+            )
+        ) |>
+
+        mutate(
+            breakdown = make_breakdown(fsm_status, first_language, sen_provision) 
+        ) |>
+        filter(!is.na(breakdown)) |>
+
         group_by(code_urn, breakdown) |>
         summarise(
-            pupils_mtc_scored_25 = sum(t_mtc_scored_25),
-            percent_mtc_scored_25 =
-                round_half_up(
-                    sum(t_mtc_scored_25) / sum(t_mtc_eligible_pupils) * 100,
-                    5
-                )
+            pupils_mtc_scored_25 = {
+                x <- mtc_score_25_pupil_count
+                if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
+            },
+            percent_mtc_scored_25 = {
+                den <- sum(eligible_pupil_count, na.rm = TRUE)
+                if (den > 0 && !all(is.na(mtc_score_25_pupil_count))) {
+                    round_half_up(pupils_mtc_scored_25 / den * 100, 5)
+                } else {
+                    NA_real_
+                }
+            },
+            .groups = "drop"
         ) |>
-        pivot_wider(
-            names_from = breakdown,
-            values_from = c("pupils_mtc_scored_25", "percent_mtc_scored_25"),
-            names_glue = "{breakdown}_{.value}"
+
+        pivot_wider (
+            names_from  = breakdown,
+            values_from = c(pupils_mtc_scored_25, percent_mtc_scored_25),
+            names_glue  = "{breakdown}_{.value}"
         ) |>
         mutate(
             across(
-                ends_with("scored_25"),
-                \(x) {
-                    case_when(
-                        is.na(x) ~ -999,
-                        TRUE ~ x
-                    )
-                }
+                where(is.numeric),
+                ~ if_else(is.na(.x), -999, .x)
             )
+        ) |>
+        select(
+            code_urn,
+            fsm_pupils_mtc_scored_25,
+            total_pupils_mtc_scored_25,
+            eal_pupils_mtc_scored_25,
+            sen_pupils_mtc_scored_25,
+            ehcp_pupils_mtc_scored_25,
+            all_sen_pupils_mtc_scored_25,
+            total_percent_mtc_scored_25,
+            fsm_percent_mtc_scored_25,
+            eal_percent_mtc_scored_25,
+            sen_percent_mtc_scored_25,
+            ehcp_percent_mtc_scored_25,
+            all_sen_percent_mtc_scored_25
         )
 }
 
@@ -3287,3 +3330,37 @@ combine_yorkshire_NE_regions <- function(code_urn) {
     )
 }
 
+
+make_breakdown <- function(fsm_status, first_language, sen_provision) {
+#' Takes FSM status, first language, and SEN provision vectors and assigns a
+#' breakdown category based on predefined pupil characteristics
+#'
+#' Args:
+#'   - fsm_status: A character vector indicating FSM status
+#'     (e.g. "FSM eligible", "Total").
+#'   - first_language: A character vector indicating pupils' first language
+#'     (e.g. "Known or believed to be other than English", "Total").
+#'   - sen_provision: A character vector indicating SEN provision status
+#'     (e.g. "SEN support / SEN without an EHC plan",
+#'     "Education, health and care plan", "All SEN provision", "Total").
+#'
+#' Return:
+#'   - A character vector containing breakdown labels:
+#'     "fsm", "eal", "sen", "ehcp", "all_sen", "total", or NA.
+#'
+#' Example:
+#'   - Let `df` be a la level data frame containing FSM, language, and SEN provision columns.
+#'     make_breakdown(df$fsm_status, df$first_language, df$sen_provision)
+ 
+  dplyr::case_when(
+    fsm_status == "FSM eligible" ~ "fsm",
+    first_language == "Known or believed to be other than English" ~ "eal",
+    sen_provision == "SEN support / SEN without an EHC plan" ~ "sen",
+    sen_provision == "Education, health and care plan" ~ "ehcp",
+    sen_provision == "All SEN provision" ~ "all_sen",
+    fsm_status == "Total" &
+      first_language == "Total" &
+      sen_provision == "Total" ~ "total",
+    TRUE ~ NA_character_
+  )
+}
