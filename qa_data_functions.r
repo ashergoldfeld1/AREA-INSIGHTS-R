@@ -308,7 +308,6 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         child_population_NOMIS
     )
     if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
-    if (any(is.na(population$child_population_NOMIS))) stop("Some LSOA(s) and/or MSOA(s) do not have a population value: check the source data file.")
 
     # 1. Join the IDACI LSOA data to the LSOA-to-MSOA lookup.
     idaci_lsoa_msoa <-
@@ -330,7 +329,6 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         ) 
     if (nrow(idaci_lsoa_msoa_pop) != n_lsoa) stop("Number of MSOAs in idaci_msoa is incorrect: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population))) stop("Some LSOA(s) do not have a population value: check the joins.")
-    if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
     if (any(is.na(idaci_lsoa_msoa_pop$child_population_NOMIS))) stop("Some MSOA(s) do not have a population value: check the joins.")
 
     
@@ -3207,17 +3205,18 @@ prep_fes_neet_download <- function(fes_neet){
   return(fes_neet_download)
 }
 
-prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights_staging){
-    #' Gets data from Compare school and college performance in England using FES destinations guidanace
+
+prep_fes_destinations_download <- function(fes_destinations){
+    #' Gets data from Compare school and college performance in England using FES destinations guidance
+    #' Changes 'SP' - small percentage to 0 - aligned with FES team guidance
+    #' Add missing ONS codes for Cumberland, Westmorlands, City of London, and Isles of Scilly
     #'
-    #' Inputs:
+    #' Args:
     #'   Download from Compare school and college performance in England
-    #'   localauthority from the area insighs staging table
-    #'   local authority codes lookup from the area insights staging table
+    #'   Gets local authority codes lookup from the area insights staging table
     #'
-    #' Outputs:
-    #'   Filters fes destinations data on the LA and NAT.
-    #'   Changes 'SP' - small percentage to 0 - aligned with FES team
+    #' Returns:
+    #'  Filters FES destinations data on the LA and NAT and adds ONS codes.
 
   # Step 1: Filter and rename columns
   fes_destinations_data <- fes_destinations |>
@@ -3246,14 +3245,6 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     )
   
   # Step 2: Load LA code lookup table from database
-  daisy_area_insights_staging <- dbConnect(
-        odbc::odbc(),
-        "daisy",
-        database = "area_insights_staging",
-        driver = "ODBC Driver 17 for SQL Server"
-   )
-
-
   la_codes <- tbl(
             daisy_area_insights_staging, I("dbo._local_authority_codes_lookup")) |>
     collect() |>
@@ -3262,7 +3253,8 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
   # Step 3: Join on code_urn = dfe_code and assign ons_code
   fes_destinations_data <- fes_destinations_data |>
   left_join(
-    la_codes |> select(dfe_code, ons_code),
+    la_codes |> 
+    select(dfe_code, ons_code),
     by = c("code_urn" = "dfe_code")
     ) |>
     mutate(
@@ -3297,48 +3289,23 @@ prep_fes_destinations_download <- function(fes_destinations, daisy_area_insights
     )
 
   # Step 7: Manually add Cumberland, Westmorlands and Isles of Scilly rows
-    cumberland <- tibble(
-    ons_code = "E06000063",
-    number_of_learners = -999,
-    progressing_to_higher_education_or_training = -999,
-    higher_apprenticeships = -999,
-    degrees_all = -999,
-    degrees_at_top_third_higher_education_institutions = -999,
-    other_study_at_level_4_or_5 = -999
-  )
+  missing_areas <- tibble(
+    ons_code = c("E06000063", "E06000064", "E06000053", "E09000001")
+    )
 
-  westmorlands <- tibble(
-    ons_code = "E06000064",
-    number_of_learners = -999,
-    progressing_to_higher_education_or_training = -999,
-    higher_apprenticeships = -999,
-    degrees_all = -999,
-    degrees_at_top_third_higher_education_institutions = -999,
-    other_study_at_level_4_or_5 = -999
-  )
-
-  isles_of_scilly <- tibble(
-    ons_code = "E06000053",
-    number_of_learners = -999,
-    progressing_to_higher_education_or_training = -999,
-    higher_apprenticeships = -999,
-    degrees_all = -999,
-    degrees_at_top_third_higher_education_institutions = -999,
-    other_study_at_level_4_or_5 = -999
-  )
-
-  city_of_london <- tibble(
-    ons_code = "E09000001",
-    number_of_learners = -999,
-    progressing_to_higher_education_or_training = -999,
-    higher_apprenticeships = -999,
-    degrees_all = -999,
-    degrees_at_top_third_higher_education_institutions = -999,
-    other_study_at_level_4_or_5 = -999
-  )
+  # Add the columns needed and set to -999
+  missing_areas <- missing_areas |>
+    mutate(
+        number_of_learners = -999,
+        progressing_to_higher_education_or_training = -999,
+        higher_apprenticeships = -999,
+        degrees_all = -999,
+        degrees_at_top_third_higher_education_institutions = -999,
+        other_study_at_level_4_or_5 = -999
+    )
   
   # Combine new rows
-  fes_destinations_download <- bind_rows(fes_destinations_data, cumberland, westmorlands, isles_of_scilly, city_of_london)
+  fes_destinations_download <- bind_rows(fes_destinations_data, missing_areas)
   
   return(fes_destinations_download)
 }
