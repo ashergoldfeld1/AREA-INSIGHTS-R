@@ -2528,7 +2528,7 @@ arrange_multiplication_tables_data <- function(dfe_data) {
 
 
 
-    dfe_data <- multiplication_tables |>
+    dfe_data |>
         # Latest time period only
         filter(time_period == max(time_period, na.rm = TRUE)) |>
         filter(
@@ -2537,6 +2537,11 @@ arrange_multiplication_tables_data <- function(dfe_data) {
             disadvantage_status == "Total",
         ) |>
         mutate(
+            code_urn = case_when(
+                geographic_level == "Local authority" ~ new_la_code,
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code,
+            ),
             code_urn = combine_yorkshire_NE_regions(code_urn)
         ) |>
         filter(!is.na(code_urn)) |>
