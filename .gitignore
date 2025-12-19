@@ -16,7 +16,7 @@ report/*
 .env
 python/dcs_web_scraping/env/
 python/dcs_web_scraping/.env
-
+env/
 # Dont track the R env variables (secrets)
 env_variables.R
 
