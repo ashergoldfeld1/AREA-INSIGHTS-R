@@ -1606,6 +1606,7 @@ cat(ey_oral_row_result$message)
 display_table_mismatches(ey_oral_data_match)
 ```
 
+
 # Table `[_early_years_pupil_premium]`
 
 ```{r}
@@ -1613,13 +1614,13 @@ display_table_mismatches(ey_oral_data_match)
 ey_pp <- tbl(
   daisy_area_insights_staging,
   in_schema(sql("dbo"), "_early_years_pupil_premium")
-) |>
+    ) |>
   collect()
 
 ey_pp_download <- read_csv(unz(
   "data/funded-early-education-and-childcare_2025.zip",
   "data/3_early_years_provision_disadvantaged_children_2018_2025.csv"
-)) |>
+    )) |>
   prep_ey_pp_area_download()
 ```
 
@@ -1632,6 +1633,8 @@ ey_pp_row_result <- check_row_numbers(ey_pp, number_ey_pp)
 ey_pp_blank_result <- check_no_nulls(ey_pp, "~all")
 
 ey_pp_data_match <- check_data_tables_match(ey_pp, ey_pp_download, "code_urn")
+
+ey_pp_missing_areas <- check_missing_area_codes(ey_pp, "code_urn", "all")
 
 ```
 
@@ -1662,6 +1665,14 @@ display_check_no_nulls_result(ey_pp_blank_result)
 display_table_mismatches(ey_pp_data_match)
 ```
 
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(ey_pp_missing_areas)}
+#| label: print_ey_pp_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(ey_pp_missing_areas)
+```
 
 
 # Table `[_lookedafter_ey_percent]`
@@ -1720,7 +1731,6 @@ display_table_mismatches(ey_lookedafter_data_match)
 ```
 
 
-
 # Table `[_ey_funded_takeup]`
 
 ```{r}
@@ -1728,14 +1738,13 @@ display_table_mismatches(ey_lookedafter_data_match)
 ey_funded_takeup <- tbl(
   daisy_area_insights_staging,
   in_schema(sql("dbo"), "_ey_funded_takeup")
-) |>
+    ) |>
   collect()
-
 
 ey_funded_takeup_download <- read_csv(unz(
   "data/funded-early-education-and-childcare_2025.zip",
   "data/1_early_years_provision_children_registered_2018_2025.csv"
-)) |>
+    )) |>
   prep_ey_funded_takeup_download()
 
 ```
@@ -1788,6 +1797,7 @@ display_table_mismatches(ey_funded_takeup_data_match)
 
 display_missing_area_codes(ey_funded_takeup_missing_areas)
 ```
+
 
 # Table `[_dcs_information]`
 
