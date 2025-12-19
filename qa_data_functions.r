@@ -2530,7 +2530,7 @@ arrange_multiplication_tables_data <- function(dfe_data) {
 
     dfe_data |>
         # Latest time period only
-        filter(time_period == max(time_period, na.rm = TRUE)) |>
+        slice_max(time_period) |>
         filter(
             sex == "Total",
             ethnicity_major == "Total",
@@ -2547,15 +2547,9 @@ arrange_multiplication_tables_data <- function(dfe_data) {
         filter(!is.na(code_urn)) |>
 
         mutate(
-            across(
-                c(eligible_pupil_count, mtc_score_25_pupil_count),
-                ~ suppressWarnings(
-                    readr::parse_number(
-                        if_else(as.character(.x) == "c", NA_character_, as.character(.x))
-                    )
-                )
-            )
-        ) |>
+            eligible_pupil_count     = as.numeric(eligible_pupil_count),
+            mtc_score_25_pupil_count = as.numeric(mtc_score_25_pupil_count)
+            ) |>
 
         mutate(
             breakdown = make_breakdown(fsm_status, first_language, sen_provision) 
