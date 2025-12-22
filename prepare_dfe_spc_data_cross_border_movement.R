@@ -53,4 +53,5 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Numbers and percentages of pupils who live in one local authority area while receiving state-funded education in another. Total values are categorised by school phase."
 geographies = "National, regional, local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, 
+    publisher, publication_url, publication_date, update_date, description_of_publication, geographies)

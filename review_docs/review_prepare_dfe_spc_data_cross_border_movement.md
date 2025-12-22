@@ -24,6 +24,6 @@ Any new code includes all the following forms of documentation:
 ## Review comments
 
 - [X] **Clarity**: Copy link to data set in description at the top of the script to allow ease of access to data release.
-- [ ] **Function Conversion**: utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
-- [ ] **Unit Tests**: Need creating for `prep_cross_border_movement_data()`
+- [Y] **Function Conversion**: utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
+- [Y] **Unit Tests**: Need creating for `prep_cross_border_movement_data()`
 

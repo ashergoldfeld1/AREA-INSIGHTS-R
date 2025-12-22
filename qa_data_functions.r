@@ -2662,7 +2662,7 @@ prep_cross_border_movement_data <- function(cbm_data) {
     #' Returns:
     #'   A data.frame with the area codes number of pupils and 
     #'   percentages for each phase.
-    cbm_data |>
+    cbm_filtered <- cbm_data |>
         filter(
             time_period == max(time_period),
             boarder == "Total",
@@ -2703,6 +2703,9 @@ prep_cross_border_movement_data <- function(cbm_data) {
             )
         ) |>
         filter(!code_urn %in% c("z"))
+
+        if(nrow(cbm_filtered) != N_COUNT) stop("Incorrect number of URNs present")
+        if(any(is.na(cbm_filtered))) stop("NAs Present in data")
 }
 
 
