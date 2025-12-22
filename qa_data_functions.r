@@ -2706,6 +2706,8 @@ prep_cross_border_movement_data <- function(cbm_data) {
 
         if(nrow(cbm_filtered) != N_COUNT) stop("Incorrect number of URNs present")
         if(any(is.na(cbm_filtered))) stop("NAs Present in data")
+
+        return(cbm_filtered)
 }
 
 
