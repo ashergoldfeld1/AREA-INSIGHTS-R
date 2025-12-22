@@ -2525,9 +2525,6 @@ arrange_multiplication_tables_data <- function(dfe_data) {
     #' Returns:
     #'   A wide data.frame with multiplication attainment numbers and
     #'   percentages for scoring 25 (full) marks, by SEN and FSM status.
-
-
-
     dfe_data |>
         # Latest time period only
         slice_max(time_period) |>
@@ -2542,20 +2539,15 @@ arrange_multiplication_tables_data <- function(dfe_data) {
                 geographic_level == "Regional" ~ region_code,
                 geographic_level == "National" ~ country_code,
             ),
-            code_urn = combine_yorkshire_NE_regions(code_urn)
-        ) |>
-        filter(!is.na(code_urn)) |>
-
-        mutate(
+            code_urn = combine_yorkshire_NE_regions(code_urn),
             eligible_pupil_count     = as.numeric(eligible_pupil_count),
-            mtc_score_25_pupil_count = as.numeric(mtc_score_25_pupil_count)
-            ) |>
-
-        mutate(
+            mtc_score_25_pupil_count = as.numeric(mtc_score_25_pupil_count),
             breakdown = make_breakdown(fsm_status, first_language, sen_provision) 
         ) |>
-        filter(!is.na(breakdown)) |>
-
+        filter(
+            !is.na(code_urn),
+            !is.na(breakdown)
+        ) |>
         group_by(code_urn, breakdown) |>
         summarise(
             pupils_mtc_scored_25 = {
@@ -2572,7 +2564,6 @@ arrange_multiplication_tables_data <- function(dfe_data) {
             },
             .groups = "drop"
         ) |>
-
         pivot_wider (
             names_from  = breakdown,
             values_from = c(pupils_mtc_scored_25, percent_mtc_scored_25),

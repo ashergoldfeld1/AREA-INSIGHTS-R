@@ -2220,6 +2220,8 @@ attainment_row_result <- check_row_numbers(attainment_data, number_attainment)
 attainment_blank_result <- check_no_nulls(attainment_data, "~all")
 
 attainment_data_match <- check_data_tables_match(attainment_data, area_attainment, "code_urn")
+
+attainment_missing_areas <- check_missing_area_codes(attainment_data,"code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -2247,6 +2249,15 @@ display_check_no_nulls_result(attainment_blank_result)
 #| include: TRUE
 
 display_table_mismatches(attainment_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(attainment_missing_areas)}
+#| label: print_attainment_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(attainment_missing_areas)
 ```
 
 
