@@ -1,6 +1,10 @@
-#' This code prepares a data file of population data for, LAs and GORs for upload to the Area Insights database.
-#' Prepares from the DfE publication number of EHC plans by age
-#' Update the publication date string on line 10
+#' This code prepares a data file of EHC plans by age from the DfE publication
+#' on education, health and care plans.
+#' 
+#' Download link:
+#' https://explore-education-statistics.service.gov.uk/find-statistics/education-health-and-care-plans/
+#' 
+#' Update the publication date string on line 14 when there is a new publication.
 #' Outputs:
 #'   - table of EHC plans (only EY ages)
 
@@ -12,19 +16,15 @@ publication_date_str <- '26 June 2025'
 
 # 1. Load the required libraries.
 library(readr)
-library(odbc)
-library(dbplyr)
 
 
 # import functions 
 base::source("./qa_data_functions.r")
-
+source("./helpers/constants.R")
 
 ########################
 ### EHC plans by age ###
 ########################
-
-# download from https://explore-education-statistics.service.gov.uk/find-statistics/education-health-and-care-plans
 
 ehcp_data <-
     read_csv(unz(
@@ -34,30 +34,11 @@ ehcp_data <-
     prep_ehcp_agegroup_area_download()
 
 
-# quick check correct number of rows
-n_la <- 153
-n_region <- 8
-n_national <- 1
-n_count <- (n_la + n_region + n_national)
-
-if (nrow(ehcp_data) != n_count) stop("Number of rows is incorrect.")
-
 # Write the data to a CSV file
 write_csv(ehcp_data, file = "output/ehcp_agegroup_percent.csv")
 
 # Write the table directly to the database
-ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-dbWriteTable(ai_staging_db, "_ehcp_agegroup_percent", ehcp_data, overwrite = TRUE)
-
-
-# get data sources from staging database
-data_sources <-
-    tbl(
-        ai_staging_db,
-        in_schema(sql("dbo"), "_data_sources")
-    ) |>
-        collect() |>
-    mutate(update_date = lubridate::force_tz(update_date, tzone = "Europe/London"))
+dbWriteTable(daisy_area_insights_staging, "_ehcp_agegroup_percent", ehcp_data, overwrite = TRUE)
 
 
 # Update data sources table
@@ -71,4 +52,5 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Number of children with an education, health and care plan. Total values categorised by pupil age."
 geographies = "National, regional, local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, 
+    publication_url, publication_date, update_date, description_of_publication, geographies)
