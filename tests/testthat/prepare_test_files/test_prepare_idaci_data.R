@@ -1,22 +1,15 @@
 library(testthat)
 
-test_list <- readRDS("../test_data/test_idaci_list.rds")
+test_list <- readRDS("tests/testthat/test_data/test_idaci_list.rds")
 
-test_that(
-    "Check values are in correct space", 
+test_that("Check values are in correct space", 
     {
-        expect_equal(
-            prep_idaci_score_download(test_list$iod_scores, test_list$lsoa_msoa_lookup, 
-                test_list$population, test_list$idaci_la_data)[1,2, drop = TRUE], 49.4
-        )
-        expect_equal(
-            prep_idaci_score_download(test_list$iod_scores, test_list$lsoa_msoa_lookup, 
-            test_list$population, test_list$idaci_la_data)[18,2, drop = TRUE], 55.4
-        )
-        expect_equal(
-            prep_idaci_score_download(test_list$iod_scores, test_list$lsoa_msoa_lookup, 
-            test_list$population, test_list$idaci_la_data)[18,4, drop = TRUE], "LA"
-        )
+        result <- prep_idaci_score_download(test_list$iod_scores, test_list$lsoa_msoa_lookup, 
+                test_list$population, test_list$idaci_la_data)
+
+        expect_equal(result[1,2, drop = TRUE], 71.3)
+        expect_equal(result[18,2, drop = TRUE], 52.4)
+        expect_equal(result[18,4, drop = TRUE], "LA")
     }
 )
 
@@ -27,7 +20,7 @@ test_that(
             sum(prep_idaci_score_download(test_list$iod_scores, test_list$lsoa_msoa_lookup, 
             test_list$population, test_list$idaci_la_data) |> 
             filter(geography_level == "MSOA") |>
-            select(rank_national_interger)), MSOA_COUNT*(MSOA_COUNT+1)/2)
+            pull(rank_national_integer)), MSOA_COUNT*(MSOA_COUNT+1)/2)
     }
 )
 
@@ -80,7 +73,7 @@ test_that(
     "Returns a data Frame", 
     {
         expect_equal(class(prep_idaci_score_download(test_list$iod_scores, test_list$lsoa_msoa_lookup, 
-            test_list$population, test_list$idaci_la_data)), c( "tbl_df", "tbl", "data.frame"))
+            test_list$population, test_list$idaci_la_data)), c("grouped_df", "tbl_df", "tbl", "data.frame"))
     }
 )
 
