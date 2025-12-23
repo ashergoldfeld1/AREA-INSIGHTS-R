@@ -2448,6 +2448,8 @@ exc_sus_row_result  <- check_row_numbers(exc_sus_ai, number_exc_sus)
 exc_sus_blank_result <- check_no_nulls(exc_sus_ai, "~all")
 
 exc_sus_data_match <- check_data_tables_match(exc_sus_ai, exc_sus_download, "code_urn")
+
+exc_sus_missing_areas <- check_missing_area_codes(exc_sus_ai, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -2475,6 +2477,15 @@ display_check_no_nulls_result(exc_sus_blank_result)
 #| include: TRUE
 
 display_table_mismatches(exc_sus_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(exc_sus_missing_areas)}
+#| label: print_exc_sus_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(exc_sus_missing_areas)
 ```
 
 # Table `[_common_la_names_ons_codes]`

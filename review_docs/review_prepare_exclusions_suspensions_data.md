@@ -25,13 +25,16 @@ Any new code includes all the following forms of documentation:
 
 ### Script Comments
 
-- [ ] **Documentation**: Add link to the data at the top for ease of access. Also break up description for ease if reading
-- [ ] **Choice of writing function**: Line 23, Why use write_excel_csv()? maybe switch to normal write_csv()
-- [ ] **Trailing Line**: Line 43, too long break up.
+- [Y] **Documentation**: Add link to the data at the top for ease of access. Also break up description for ease if reading
+- [Y] **Choice of writing function**: Line 23, Why use write_excel_csv()? maybe switch to normal write_csv()
+- [Y] **Trailing Line**: Line 43, too long break up.
+- [Y] **Update Data**: Update data
 
 ### `filter_exclusions_suspensions_data()` Comments
 
-- [ ] **Consistent Formatting**: Line 2741-2742, could change for a %in% ifelse() statement to reduce number of lines
-- [ ] **QA check**: line 2745,utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
-- [ ] **Commented out code**: Line 2772 - 2782, Lines are commented out, check if they should be uncommented or delete
-- [ ] **QA Checks**: Add if statement to check data is removed of NA's, and correct length etc
+- [Y] **Consistent Formatting**: Line 2741-2742, could change for a %in% ifelse() statement to reduce number of lines
+- [Y] **QA check**: line 2745,utalise `combine_yorkshire_NE_LA()` function in `qa_data_functions.r` to convert LA codes "E12000003" and "E12000001" to "E12000099". **If not there**, rebase build.
+- [Y] **Commented out code**: Line 2772 - 2782, Lines are commented out, check if they should be uncommented or delete
+- [Y] **QA Checks**: Add if statement to check data is removed of NA's, and correct length etc
+- [Y] **Unnit Tests**: Create Unit tests for thge function
+- [Y] **Update QA report**

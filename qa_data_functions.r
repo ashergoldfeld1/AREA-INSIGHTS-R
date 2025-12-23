@@ -2722,21 +2722,21 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
     #' Returns:
     #'   A data.frame with the area codes number of pupils and 
     #'   percentages for each phase. 
-    exclsus_data |>
+    exclsus_data_filtered <- exclsus_data |>
     slice_max(time_period) |>
     filter(
         education_phase != "Total",
         characteristic %in% c("Total", "FSM - Eligible", "SEN support", "EHC plan")
     ) |>
     mutate(
-      characteristic = ifelse(characteristic == "SEN support", "SEN provision - combined", characteristic),
-      characteristic = ifelse(characteristic == "EHC plan", "SEN provision - combined", characteristic),
+      characteristic = ifelse(characteristic %in% c("SEN support","EHC plan"), 
+            "SEN provision - combined", characteristic),
       code_urn = case_when(
         geographic_level == "Local authority" ~ new_la_code,
-        region_code %in% c("E12000001", "E12000003") ~ "E12000099",
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
       ),
+      code_urn = combine_yorkshire_NE_regions(code_urn)
     ) |>
     group_by(code_urn, education_phase, characteristic) |>
     summarise(
@@ -2760,17 +2760,6 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
             labels = c("total", "fsm", "sen", "ehcp")
         )
     ) |>
-    # select(
-    #   code_urn,
-    #   education_phase,
-    #   characteristic,
-    #   perm_excl,
-    #   suspension,
-    #   one_plus_susp,
-    #   perm_excl_rate,
-    #   susp_rate,
-    #   one_plus_susp_rate
-    # ) |>
     pivot_wider(
         names_from = c("education_phase", "characteristic"),
         values_from = c("perm_excl", "perm_excl_rate","suspension", "susp_rate", "one_plus_susp", "one_plus_susp_rate"),
@@ -2787,6 +2776,11 @@ filter_exclusions_suspensions_data <- function(exclsus_data) {
             }
         )
     )
+
+    if(nrow(exclsus_data_filtered) != N_COUNT) stop("Wrong number of URNs")
+    if(any(is.na(exclsus_data_filtered))) stop("NAs present in the data")
+
+    return(exclsus_data_filtered)
  }
 
 
