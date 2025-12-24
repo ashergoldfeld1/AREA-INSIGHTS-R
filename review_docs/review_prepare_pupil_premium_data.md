@@ -59,6 +59,7 @@ Any new code includes all the following forms of documentation:
 ```
 
 - [ ] **Trailing line**: Line 1491 (last one), too long - break up
+- [ ] **Unit tests**: needed
 
 
 ### `qa_database_report.Rmd`
