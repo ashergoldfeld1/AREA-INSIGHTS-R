@@ -32,7 +32,7 @@
 #' * arrange_phonics_data
 #' * arrange_key_stage_4_data
 #' * prep_cross_border_movement_data
-#' * filter_exclusions_suspensions_data
+#' * prep_exclusions_suspensions_data 
 #' * web_scrap_new_page
 #' * web_scrap_download_url
 #' * web_scrape_check_successful_download
@@ -2711,7 +2711,7 @@ prep_cross_border_movement_data <- function(cbm_data) {
 }
 
 
-filter_exclusions_suspensions_data <- function(exclsus_data) {
+prep_exclusions_suspensions_data <- function(exclsus_data) {
     #' Loads and filters the exclusions and suspensions data. Also
     #' combines NE and YH regions into one value. Returns the percentage for
     #' each phase for each cohort.
