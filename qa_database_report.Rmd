@@ -997,7 +997,7 @@ You don't need to extract the files from the ZIP file.
 ehcp_db_data <- tbl(
     daisy_area_insights_staging,
     I("dbo._ehcp_agegroup_percent")
-) |>
+    ) |>
     collect()
 
 
@@ -1019,6 +1019,7 @@ ehcp_agegroup_blank_result <- check_no_nulls(ehcp_db_data, "~all")
 
 ehcp_agegroup_data_match <- check_data_tables_match(ehcp_db_data, ehcp_download_data, "code_urn")
 
+ehcp_agegroup_area_match <- check_missing_area_codes(ehcp_db_data, "code_urn", "la_region_national")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1046,6 +1047,15 @@ display_check_no_nulls_result(ehcp_agegroup_blank_result)
 #| include: TRUE
 
 display_table_mismatches(ehcp_agegroup_data_match)
+```
+
+4. Are there any missing or extra areas? 
+
+```{r class.output=chunk_pass(ehcp_agegroup_area_match)}
+#| label: ehcp_agegroup_area_match_row_result
+#| include: TRUE
+
+display_missing_area_codes(ehcp_agegroup_area_match)
 ```
 
 

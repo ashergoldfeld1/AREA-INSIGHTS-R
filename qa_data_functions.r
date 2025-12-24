@@ -1632,20 +1632,7 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
         arrange(code_urn, match(sen_status, c("sen_support", "ehcp", "total")))
 
     # get populations data from staging database
-    daisy_area_insights_staging <- dbConnect(
-        odbc::odbc(),
-        "daisy",
-        database = "area_insights_staging",
-        driver = "ODBC Driver 17 for SQL Server"
-    )
-
-    ey_populations_data <-
-        tbl(
-            daisy_area_insights_staging,
-            in_schema(sql("dbo"), "_area_populations")
-        ) |>
-            collect()    
-        
+    ey_populations_data <- get_population_data()
 
     # joined with the population estimates
     sen_agegroup_joined <- left_join(
@@ -1719,6 +1706,11 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
     select(-number_of_pupils)
 
     sen_age_wider[is.na(sen_age_wider)] <- -999
+
+    # quick check correct number of rows and no NAs
+    if (nrow(sen_age_wider) != N_COUNT) stop("Number of rows is incorrect.")
+    if(any(is.na(sen_age_wider))) stop("NA Present in data, check data")
+
     return(sen_age_wider)
 }
 
@@ -1745,8 +1737,8 @@ prep_ehcp_agegroup_area_download <- function(ehcp_agegroup_dfe) {
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
       ),
+      code_urn = combine_yorkshire_NE_regions(code_urn),
       code_urn = case_when(
-        code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
         code_urn %in% c("E10000023") ~ "E06000065", # north yorkshire
         code_urn %in% c("E10000027") ~ "E06000066", # somerset
         code_urn %in% c("E10000002") ~ "E06000060", # buckinghamshire
@@ -1763,29 +1755,17 @@ prep_ehcp_agegroup_area_download <- function(ehcp_agegroup_dfe) {
     ) 
         
     #need to manually add the isles of scilly
-    isles_scilly <- data.frame(code_urn = "E06000053", breakdown = "under 3", ehcplans = NA)
-    isles_scilly_3 <- data.frame(code_urn = "E06000053", breakdown = "age 3", ehcplans = NA)
-    isles_scilly_4 <- data.frame(code_urn = "E06000053", breakdown = "age 4", ehcplans = NA)
-    isles_scilly_5 <- data.frame(code_urn = "E06000053", breakdown = "age 5", ehcplans = NA)
-
-    ehcp_agegroup_dfe <- rbind(ehcp_agegroup_dfe, isles_scilly, isles_scilly_3, isles_scilly_4, isles_scilly_5)
-    
-    # get populations data from staging database
-    daisy_area_insights_staging <- dbConnect(
-        odbc::odbc(),
-        "daisy",
-        database = "area_insights_staging",
-        driver = "ODBC Driver 17 for SQL Server"
+    isles_scilly <- data.frame(
+        code_urn = "E06000053", 
+        breakdown = c("under 3", "age 3", "age 4", "age 5"), 
+        ehcplans = NA
     )
 
-    ey_populations_data <-
-        tbl(
-            daisy_area_insights_staging,
-            in_schema(sql("dbo"), "_area_populations")
-        ) |>
-            collect()    
+    ehcp_agegroup_dfe <- rbind(ehcp_agegroup_dfe, isles_scilly)
+    
+    # get populations data from staging database
+    ey_populations_data <- get_population_data()
         
-
     # joined with the population estimates
     ehcp_joined <- left_join(
         ehcp_agegroup_dfe,
@@ -1830,6 +1810,10 @@ prep_ehcp_agegroup_area_download <- function(ehcp_agegroup_dfe) {
     select(code_urn, starts_with("number_"), starts_with("pupil_percent_"))
 
     ehcp_wider[is.na(ehcp_wider)] <- -999
+
+    # quick check correct number of rows and no NAs
+    if(any(is.na(ehcp_wider))) stop("NA Present in data, check data")
+
     return(ehcp_wider)
 }
 
