@@ -2540,7 +2540,7 @@ arrange_multiplication_tables_data <- function(dfe_data) {
                 geographic_level == "National" ~ country_code,
             ),
             code_urn = combine_yorkshire_NE_regions(code_urn),
-            eligible_pupil_count     = as.numeric(eligible_pupil_count),
+            eligible_pupil_count = as.numeric(eligible_pupil_count),
             mtc_score_25_pupil_count = as.numeric(mtc_score_25_pupil_count),
             breakdown = make_breakdown(fsm_status, first_language, sen_provision) 
         ) |>
@@ -2565,9 +2565,9 @@ arrange_multiplication_tables_data <- function(dfe_data) {
             .groups = "drop"
         ) |>
         pivot_wider (
-            names_from  = breakdown,
+            names_from = breakdown,
             values_from = c(pupils_mtc_scored_25, percent_mtc_scored_25),
-            names_glue  = "{breakdown}_{.value}"
+            names_glue = "{breakdown}_{.value}"
         ) |>
         mutate(
             across(

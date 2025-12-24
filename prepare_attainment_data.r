@@ -1,3 +1,16 @@
+# Attainment data
+# =============================================================================
+# This script downloads, cleans, and combines multiple datasets related to
+# pupil attainment in England, including:
+#   - Phonics Screening Check
+#   - Multiplication Tables Check
+#   - Key Stage 2 Attainment
+#   - Key Stage 4 Performance
+#
+# Publication dates should be updated each year when new data is released.
+# The 'constants.R' file contains database connection details and numeric constants.
+# The 'qa_data_functions.r' file contains helper functions to arrange the data.
+
 # Load packages
 library(readr)
 
@@ -11,6 +24,7 @@ publication_date_str_ks4 <- '16 October 2025'
 
 # import functions
 source("qa_data_functions.r")
+source("constants.R")
 
 # Phonics
 # Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2024-25
@@ -74,9 +88,7 @@ joined_table <-
 write_csv(joined_table, file = "output/attainment.csv")
 
 # Write the table directly to the database
-ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
-dbWriteTable(ai_staging_db, "_attainment", joined_table, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_attainment", joined_table, overwrite = TRUE)
 
 
 # Adding Phonics
