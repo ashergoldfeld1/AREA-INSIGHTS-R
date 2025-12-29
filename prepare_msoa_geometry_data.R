@@ -1,6 +1,11 @@
-# Preparing outline boundaries for SQL Server database
+#' Preparing outline boundaries for each MSOA and uploads SQL Server database
+#' 
+#' This script helps in creating a CSV file that can be uploaded to SQL Server.
+#' 
+#' Data for downlaod can be found here:
+#' "https://geoportal.statistics.gov.uk/datasets/ons::middle-layer-super-output-areas-december-2021-boundaries-ew-bsc-v3-2/about"
 
-# This script helps in creating a CSV file that can be uploaded to SQL Server.
+
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
@@ -15,12 +20,12 @@ base::source("./qa_data_functions.r")
 
 # 1. Read the data into sf format
 bound_file <- "./data/Middle_layer_Super_Output_Areas_December_2021_Boundaries_EW_BSC_V3_-787172806895721193.geojson" # INSERT PATH TO FILE HERE
-dat <- read_sf(bound_file)
+boundary_data <- read_sf(bound_file)
 lookup_msoa <- read_csv("./data/Middle_Layer_Super_Output_Area_(2021)_to_Upper_Tier_Local_Authorities_(2023)_Lookup_in_England_and_Wales.csv")
 lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
 
 # 2. Remove unneeded metadata
-filtered_dat <- dat |>
+filtered_boundary_data <- boundary_data |>
     filter(if_any(ends_with("CD"), ~ grepl("^E", .))) |>
     left_join(select(lookup_msoa, -3, -6, -7)) |>
     left_join(lookup_la, by = c("UTLA23CD" = "CTYUA23CD")) |>
@@ -39,13 +44,13 @@ filtered_dat <- dat |>
 
 # 3. Write the file to GeoJSON with reduced precision
 # You will need to delete any existing files called "outfile.geojson"
-filtered_dat |>
+filtered_boundary_data |>
     select(MSOA21CD, MSOA21NM) |>
     write_sf("outfile.geojson", delete_dsn = TRUE)
 
 # 4. Reduce data table
 csv_table <-
-    filtered_dat |>
+    filtered_boundary_data |>
     select(
         MSOA21CD, MSOA21NM,
         centre_lat = LAT,
