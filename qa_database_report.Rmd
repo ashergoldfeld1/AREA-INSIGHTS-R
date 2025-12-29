@@ -1141,16 +1141,18 @@ lookedafter_data <- tbl(
 ) |>
     collect()
 
+data_path <- "./data/children-looked-after-in-england-including-adoptions_2025.zip"
+
 
 area_lookedafter <-
-    read_csv(
-        unz("./data/children-looked-after-in-england-including-adoptions_2024.zip", "data/cla_number_and_rate_per_10k_children.csv"),
-        col_types = list(
-            number = col_integer(),
-            population_estimate = col_integer()
-        )
-    ) |>
-    prep_lookedafter_area_download()
+    read_csv(unz(
+        data_path,
+        "data/cla_number_and_rate_per_10k_children.csv"
+    )) |>
+    prep_lookedafter_area_download(
+        population_type_name = "Children looked after on 31 March each year"
+    )
+
 ```
 
 
@@ -1163,6 +1165,8 @@ lookedafter_percent_row_result <- check_row_numbers(lookedafter_data, number_loo
 lookedafter_percent_blank_result <- check_no_nulls(lookedafter_data, "~all")
 
 lookedafter_percent_data_match <- check_data_tables_match(lookedafter_data, area_lookedafter, "code_urn")
+
+lookedafter_percent_area_match <- check_missing_area_codes(lookedafter_data, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1193,6 +1197,17 @@ display_table_mismatches(lookedafter_percent_data_match)
 ```
 
 
+4. Are all URNs present?
+
+```{r class.output=chunk_pass(lookedafter_percent_area_match)}
+#| label: print_lookedafter_percent_area_match
+#| include: TRUE
+
+display_missing_area_codes(lookedafter_percent_area_match)
+```
+
+
+
 # Table `[_lookedafter_agegroup_percent]`
 
 Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/children-looked-after-in-england-including-adoptions/2024> and put into the `data` directory.
@@ -1204,19 +1219,18 @@ You don't need to extract the files from the ZIP file.
 lookedafter_ag_data <- tbl(
     daisy_area_insights_staging,
     in_schema(sql("dbo"), "_lookedafter_agegroup_percent")
-) |>
+    ) |>
     collect()
 
+data_path <- "./data/children-looked-after-in-england-including-adoptions_2025.zip"
 
 lookedafter_ag_download <-
-    read_csv(
-        unz("./data/children-looked-after-in-england-including-adoptions_2024.zip", "data/la_cla_on_31_march_by_characteristics.csv"),
-        col_types = list(
-            number = col_integer(),
-            population_estimate = col_integer()
-        )
-    ) |>
-    prep_lookedafter_agegroup_download()
+  read_csv(unz(
+    data_path,
+    "data/la_cla_on_31_march_by_characteristics.csv"
+  )) |>
+  prep_lookedafter_agegroup_download()
+  
 ```
 
 
@@ -1229,6 +1243,8 @@ lookedafter_ag_percent_row_result <- check_row_numbers(lookedafter_ag_data, numb
 lookedafter_ag_percent_blank_result <- check_no_nulls(lookedafter_ag_data, "~all")
 
 lookedafter_ag_percent_data_match <- check_data_tables_match(lookedafter_ag_data, lookedafter_ag_download, "code_urn")
+
+lookedafter_ag_percent_area_match <- check_missing_area_codes(lookedafter_ag_data, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1258,6 +1274,15 @@ display_check_no_nulls_result(lookedafter_ag_percent_blank_result)
 display_table_mismatches(lookedafter_ag_percent_data_match)
 ```
 
+
+4. Are all URNs present?
+
+```{r class.output=chunk_pass(lookedafter_ag_percent_area_match)}
+#| label: print_lookedafter_ag_percent_area_match
+#| include: TRUE
+
+display_missing_area_codes(lookedafter_ag_percent_area_match)
+```
 
 # Table `[_idaci_score]`
 
@@ -2459,8 +2484,6 @@ display_table_mismatches(ehe_data_data_match)
 
 Download the most recent data from the DfE Explore education statistics [Suspensions and permanent exclusions](https://explore-education-statistics.service.gov.uk/find-statistics/suspensions-and-permanent-exclusions-in-england/). Place the ZIP file into the `data/` directory. You don't need to extract the ZIP file.
 
-Run `prepare_exclusions_suspension.r` to produce the output file.
-
 ```{r}
 #| load: load_exc_sus_data
 
@@ -2470,7 +2493,11 @@ exc_sus_ai <- tbl(
 ) |>
   collect()
 
-exc_sus_download <- read_csv("output/exc_sus_total.csv")
+exc_sus_download <- read_csv(unz(
+    "data/suspensions-and-permanent-exclusions-in-england_2024-25-autumn-term.zip",
+    "data/exc_characteristics.csv"
+  )) |>
+  prep_exclusions_suspensions_data()
 ```
 
 ```{r}
@@ -2482,6 +2509,8 @@ exc_sus_row_result  <- check_row_numbers(exc_sus_ai, number_exc_sus)
 exc_sus_blank_result <- check_no_nulls(exc_sus_ai, "~all")
 
 exc_sus_data_match <- check_data_tables_match(exc_sus_ai, exc_sus_download, "code_urn")
+
+exc_sus_missing_areas <- check_missing_area_codes(exc_sus_ai, "code_urn", "la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -2511,6 +2540,14 @@ display_check_no_nulls_result(exc_sus_blank_result)
 display_table_mismatches(exc_sus_data_match)
 ```
 
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(exc_sus_missing_areas)}
+#| label: print_exc_sus_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(exc_sus_missing_areas)
+```
 
 # Table `[_common_la_names_ons_codes]`
 
