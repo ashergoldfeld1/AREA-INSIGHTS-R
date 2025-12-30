@@ -2441,15 +2441,21 @@ attainment_filter_columns <- function(dfe_data) {
 }
 
 arrange_key_stage_2_data <- function(dfe_data) {
-    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
-    #' Removes inner and outer london regions
+    #' Processes and aggregates the DfE data for key stage 2 Reading, Writing, and Maths attainment.
+    #' Filters the data to include only relevant characteristics, calculates expected and higher standard 
+    #' pupil counts, and pivots the data into a wider format for further analysis.
     #'
     #' Args:
-    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'   dfe_data: (data.frame) The DfE data containing information on pupils, their characteristics, 
+    #'             and attainment levels in Reading, Writing, and Maths.
     #'
     #' Returns:
-    #'   A wide data.frame with key stage 2 attainment numbers and percentages
-    #'   for RWM expected and higher standards, for each characteristic.
+    #'   A wide data.frame with the following columns:
+    #'   - Code URN: Local authority, regional, or national code
+    #'   - Breakdown of characteristics (e.g., FSM, EAL, SEN, etc.)
+    #'   - Pupil counts for expected and higher standards in RWM
+    #'   - Percentages of pupils meeting expected and higher standards in RWM
+    #'   Missing values are replaced by -999 for easier identification in the final table.
     dfe_data <- dfe_data |> 
         slice_max(time_period) |>
         filter(sex == 'Total',
@@ -2472,10 +2478,11 @@ arrange_key_stage_2_data <- function(dfe_data) {
             ),
             code_urn = case_when(
                 geographic_level == "Local authority" ~ new_la_code,
-                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
                 geographic_level == "Regional" ~ region_code,
                 geographic_level == "National" ~ country_code,
-            )) |>
+            ),
+            code_urn = combine_yorkshire_NE_regions(code_urn)
+            ) |>
         group_by(code_urn, breakdown) |>
         summarise(
             pupils_rwm_met_expected_standard = sum(expected_standard_pupil_count),
@@ -2516,15 +2523,22 @@ arrange_key_stage_2_data <- function(dfe_data) {
 
 
 arrange_multiplication_tables_data <- function(dfe_data) {
-    #' Groups North East and Yorkshire & The Humber regions and pivots the
-    #' multiplication tables check data wider by SEN and FSM status.
+    #' Groups and reshapes the multiplication tables check data by breakdown categories such as FSM, EAL, SEN, 
+    #' and calculates the number and percentage of pupils who scored 25 (full) marks in the test.
     #'
     #' Args:
-    #'   dfe_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'   dfe_data: (data.frame) A dataframe containing multiplication tables check data from the DfE.
     #'
     #' Returns:
-    #'   A wide data.frame with multiplication attainment numbers and
-    #'   percentages for scoring 25 (full) marks, by SEN and FSM status.
+    #'   A wide data.frame with multiplication attainment numbers and percentages for scoring 25 (full) marks,
+    #'   segmented by FSM, EAL, SEN, EHCP, and all SEN categories.
+    #'
+    #' Details:
+    #'   - Filters the data to include only the latest time period and for total categories (e.g., sex, ethnicity, disadvantage).
+    #'   - Calculates the number of pupils who scored 25 marks and the percentage of pupils who met this criterion.
+    #'   - Breakdowns are based on FSM status, first language, and SEN provision (SEN support, EHCP, etc.).
+    #'   - Reshapes the data to a wide format with separate columns for each breakdown category and metric.
+    #'   - Replaces missing values with -999 for numeric columns.
     dfe_data |>
         # Latest time period only
         slice_max(time_period) |>
@@ -2594,14 +2608,22 @@ arrange_multiplication_tables_data <- function(dfe_data) {
 
 
 arrange_phonics_data <- function(dfe_data) {
-    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+    #' Filters, groups, and reshapes the phonics data for Year 1 pupils, calculating the number 
+    #' of pupils who met the expected standard and their corresponding percentages, segmented 
+    #' by different characteristics such as FSM, EAL, SEN, and others.
     #'
     #' Args:
-    #'   filtered_data: (data.frame) the characteristic data downloaded from the DfE.
+    #'   dfe_data: (data.frame) A dataframe containing pupil-level phonics data from the DfE.
     #'
     #' Returns:
-    #'   A wide data.frame with multiplication attainment numbers and
-    #'   percentages for meeting the phonics standard, for each characteristic.
+    #'   A wide data.frame with the number of pupils who met the expected phonics standard
+    #'   and the corresponding percentages for each characteristic breakdown (e.g., FSM, EAL, SEN).
+    #'
+    #' Details:
+    #'   - Filters the data for Year 1 pupils and specific categories (e.g., sex, disadvantage status).
+    #'   - Aggregates pupil counts for each characteristic breakdown, including FSM eligible, EAL, SEN, and others.
+    #'   - Calculates the percentage of pupils who met the expected standard in phonics for each breakdown.
+    #'   - Reshapes the data to wide format, with columns for each characteristic and the associated metrics.
     dfe_data |> 
         slice_max(time_period) |>
         filter(sex == 'Total',
@@ -2624,10 +2646,11 @@ arrange_phonics_data <- function(dfe_data) {
             ),
             code_urn = case_when(
                 geographic_level == "Local authority" ~ new_la_code,
-                region_code %in% c("E12000001", "E12000003") ~ "E12000099",
                 geographic_level == "Regional" ~ region_code,
                 geographic_level == "National" ~ country_code,
-            )) |>
+            ),
+            code_urn = combine_yorkshire_NE_regions(code_urn)
+            ) |>
         group_by(code_urn, breakdown) |>
         summarise(
             pupils_phonics_y1_met_expected_standard = sum(expected_standard_pupil_count),
@@ -2658,14 +2681,22 @@ arrange_phonics_data <- function(dfe_data) {
 
 
 arrange_key_stage_4_data <- function(dfe_data) {
-    #' Groups North East and Yorkshire & The Humber regions and pivots the characteristic data wider.
+#' Groups and reshapes Key Stage 4 data for Attainment 8 scores by breakdown categories such as FSM and SEN provision.
     #'
     #' Args:
-    #'   dfe_data: (data.frame) the Key Stage 4 characteristic data downloaded from the DfE.
+    #'   dfe_data: (data.frame) The Key Stage 4 characteristic data downloaded from the DfE, which includes
+    #'             pupil counts and Attainment 8 scores, segmented by various categories like FSM, SEN, and others.
     #'
     #' Returns:
-    #'   A wide data.frame with key stage 4 attainment for Attainment 8, for each characteristic.
-
+    #'   A wide data.frame with the total number of pupils and average Attainment 8 scores for each breakdown category
+    #'   (e.g., total, FSM, EHC plan, School SEN support, All SEN provision).
+    #'
+    #' Details:
+    #'   - Filters the data to include only the most recent time period and specific categories such as FSM, SEN provision,
+    #'     and total categories (e.g., sex, ethnicity, disadvantage).
+    #'   - Calculates the total number of pupils and the average Attainment 8 score for each breakdown category.
+    #'   - Reshapes the data to a wide format with columns for each breakdown category and corresponding statistics (e.g., pupil count and average Attainment 8).
+    #'   - Missing values for Attainment 8 scores are replaced with `-999` to indicate missing data.
     dfe_data |>
         slice_max(time_period) |>
         filter(
@@ -2680,10 +2711,10 @@ arrange_key_stage_4_data <- function(dfe_data) {
         mutate(
             code_urn = case_when(
                 geographic_level == "Local authority" ~ new_la_code,
-                region_code %in% c("E12000001", "E12000003") ~ "E12000099", # Combine NE + Y&H
                 geographic_level == "Regional" ~ region_code,
                 geographic_level == "National" ~ country_code
             ),
+            code_urn = combine_yorkshire_NE_regions(code_urn),
             breakdown_topic = case_when(
                 breakdown_topic %in% c("FSM status", "Total") ~ breakdown_topic,
                 sen_provision == "Education, health and care plan" ~ "EHC plan",
