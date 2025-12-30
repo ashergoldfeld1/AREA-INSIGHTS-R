@@ -535,7 +535,9 @@ prep_eal_download <- function(eal_data_dfe) {
         eal_data_dfe |>
         filter(
             time_period == 202425,
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "State-funded nursery"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", 
+                                        "State-funded secondary", "State-funded special school", 
+                                        "Non-maintained special school", "State-funded nursery"),
             ethnicity_minor == "Total",
             language %in% c("Known or believed to be other than English", "Total")
         ) |>
@@ -567,7 +569,8 @@ prep_eal_download <- function(eal_data_dfe) {
             eal_number = `headcount_Known or believed to be other than English`,
             eal_percent = `percent_of_pupils_Known or believed to be other than English`
         )
-    if (length(unique(eal_la$code_urn)) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
+    if (length(unique(eal_la$code_urn)) != 153) stop("Number of local authorities is 
+                                                      incorrect: check the data and filters.")
     if (any(is.na(eal_la$eal_percent))) stop("Some LA(s) are missing FSM values: check the data.")
 
     eal_nat <-
@@ -598,15 +601,13 @@ prep_eal_download <- function(eal_data_dfe) {
             values_from = "headcount"
         ) |>
         mutate(
-            code_urn = case_when(
-                code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-                TRUE ~ code_urn
-            )
+        code_urn = combine_yorkshire_NE_regions(code_urn)
         ) |>
         group_by(code_urn, phase_type_grouping) |>
         summarise(
             eal_number = sum(`Known or believed to be other than English`),
-            eal_percent = round_half_up(sum(`Known or believed to be other than English`) / sum(`Total`) * 100, 5)
+            eal_percent = round_half_up(sum(`Known or believed to be other than English`) /
+                                          sum(`Total`) * 100, 5)
         )
     if (length(unique(eal_reg$code_urn)) != 8) stop("Number of regions is incorrect: check the data and filters.")
     if (any(is.na(eal_reg$eal_number))) stop("Some region(s) are missing FSM values: check the data.")
@@ -647,23 +648,23 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the area codes and fsm percentages.
-    require(dplyr)
-    require(readr)
-    require(tidyr)
-    require(janitor)
+    
     # 1. Load and filter data
     fsm_data <-
         fsm_data_dfe |>
         filter(
             time_period == 202425,
             # At writing, this is all phases, but limiting now in case this changes
-            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", "State-funded secondary", "State-funded special school", "Non-maintained special school", "Independent school"),
+            phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", 
+                                       "State-funded secondary", "State-funded special school", 
+                                       "Non-maintained special school", "Independent school"),
             fsm %in% c(
                 "known to be eligible for free school meals (used for FSM in Performance Tables)",
                 "number of pupils (used for FSM in Performance Tables)"
             )
         ) |>
-        select(geographic_level, country_code, country_name, region_code, region_name, new_la_code, phase_type_grouping, fsm, headcount, percent_of_pupils)
+        select(geographic_level, country_code, country_name, region_code, region_name, new_la_code, 
+        phase_type_grouping, fsm, headcount, percent_of_pupils)
 
     # 2. Grab LA-level data
     la_fsm <- fsm_data |>
@@ -678,13 +679,14 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
             fsm_percent = percent_of_pupils,
         ) 
 
-
     # Count the unique LA codes as not all have every type of provision
-    if (length(unique(la_fsm$code_urn)) != 153) stop("Number of local authorities is incorrect: check the data and filters.")
+    if (length(unique(la_fsm$code_urn)) != 153) stop("Number of local authorities is 
+                                                      incorrect: check the data and filters.")
     if (any(is.na(la_fsm$fsm_number_pupils))) stop("Some LA(s) are missing FSM values: check the data.")
     if (any(is.na(la_fsm$fsm_percent))) stop("Some LA(s) are missing FSM values: check the data.")
 
-    # 3. Get the regional-level data. Replace the codes for the North East and Yorkshire and The Humber regions to 'E12000099'. Then combine these values to get the percentage FSM for the Ofsted region.
+    # 3. Get the regional-level data. Replace the codes for the North East and Yorkshire and The Humber regions to 'E12000099'. 
+    # Then combine these values to get the percentage FSM for the Ofsted region.
     region_fsm <- fsm_data |>
         filter(
             geographic_level == "Regional"
@@ -694,14 +696,14 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
             names_from = "fsm",
             values_from = "headcount"
         ) |>
-        mutate(code_urn = case_when(
-            code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-            TRUE ~ code_urn
-        )) |>
+        mutate(
+        code_urn = combine_yorkshire_NE_regions(code_urn)
+        ) |>
         group_by(code_urn, phase_type_grouping) |>
         summarise(
             fsm_number_pupils = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`),
-            fsm_percent = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / sum(`number of pupils (used for FSM in Performance Tables)`) * 100
+            fsm_percent = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / 
+                              sum(`number of pupils (used for FSM in Performance Tables)`) * 100
         )
     if (length(unique(region_fsm$code_urn)) != 8) stop("Number of regions is incorrect: check the data and filters.")
     if (any(is.na(region_fsm$fsm_number_pupils))) stop("Some region(s) are missing FSM values: check the data.")
@@ -1251,7 +1253,6 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the school codes and fsm percentages.
-    require(dplyr)
     fsm_data_school_dfe |>
         dplyr::filter(
             time_period == 202425,

@@ -23,9 +23,9 @@ options("scipen" = 10)
 ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
 
-
 #### 1. EAL data #####
 # Read in the data.
+# Download data from https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25
 eal_data <-
   read_csv(unz(
     "./data/school-pupils-and-their-characteristics_2024-25.zip",
@@ -52,7 +52,8 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Numbers and percentages of pupils whose first language is not English. Total values categorised by school phase."
 geographies = "National, regional, Local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, 
+  publication_date, update_date, description_of_publication, geographies)
 
 
 #### 2. FSM data #####
@@ -70,7 +71,6 @@ school_fsm <-
     "supporting-files/spc_school_level_underlying_data_2025.csv"
   ))  |>
   prep_fsm_school_download()
-
 
 # 5. Append the two tables.
 fsm_table <- dplyr::bind_rows(
@@ -101,4 +101,5 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication = "Numbers and percentages of pupils eligible for free school meals. Total values categorised by school phase."
 geographies = "National, regional, Local authority"
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, 
+  publication_date, update_date, description_of_publication, geographies)
