@@ -3388,13 +3388,16 @@ make_breakdown <- function(fsm_status, first_language, sen_provision) {
   )
 }
 
-prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la) {
+
+prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la, 
+    geoJSON_path = "./output/outfile.geojson") {
     #' Prepares msoa geometry data for upload to the database.
     #' 
     #' Args:
     #'  - boundary_data: sf object of MSOA boundary data for England
     #'  - lookup_msoa: df containing each MSOA and respective LA
     #'  - lookup_la; df containg each LA and respective ofsted region 
+    #'  - geoJSON_path: string of path to save file to
     #' 
     #' Return:
     #'  - boundary df for upload to database
@@ -3417,13 +3420,13 @@ prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la) {
     st_set_precision(1e4) |>
     st_make_valid()
 
-    # 3. Write the file to GeoJSON with reduced precision
+    # Write the file to GeoJSON with reduced precision
     # You will need to delete any existing files called "outfile.geojson"
     filtered_boundary_data |>
         select(MSOA21CD, MSOA21NM) |>
-        write_sf("outfile.geojson", delete_dsn = TRUE)
+        write_sf(geoJSON_path, delete_dsn = TRUE)
 
-    # 4. Reduce data table
+    # Reduce data table
     csv_table <-
         filtered_boundary_data |>
         select(
@@ -3445,13 +3448,16 @@ prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la) {
         ) |>
         st_drop_geometry()
 
-    # 5. Read in GeoJSON lines and join to table
-    myjson <- readLines("outfile.geojson")
+    # Read in GeoJSON lines and join to table
+    myjson <- readLines(geoJSON_path)
 
     # The range in the GeoJSON starts at the first 'feature' and continues until the last 'feature'.
     json_range <- nrow(csv_table) + 5
     csv_table$geometry <- gsub(",$", "", myjson[6:json_range])
-
+    
+    if(nrow(csv_table) != MSOA_COUNT) stop("some MSOA's missing")
+    if(any(is.na(csv_table))) stop("NAs present in data")
     return(csv_table)
-
 }
+
+
