@@ -39,12 +39,12 @@ web_scrap_new_page <- function(page, base_url, file_name) {
 #' If it doesnt find a data source it will try the second page
 #' Not sure if this would work for anything other than a DfE site
 #' 
-#' Inputs:
-#'     The publication page parsed using read_html()
-#'     The base url for the web site
-#'     The file name for the data file (can be found through the data catalogue)
+#' Args:
+#'  - page: The publication page parsed using read_html()
+#'  - base_url: The base url for the web site
+#'  - file_name: The file name for the data file (can be found through the data catalogue)
 #' 
-#' Outputs:
+#' Returns:
 #'     The new parsed page
 #' 
 
@@ -91,10 +91,10 @@ web_scrap_download_url <- function(page) {
 #' Scrapes the DfE explore statistics page to get the download url for the specific publication
 #' Unlikely to work for anything other than a DfE site
 #' 
-#' Inputs:
-#'     The publication page parsed using read_html()
+#' Args:
+#'  - page: The publication page parsed using read_html()
 #' 
-#' Outputs:
+#' Returns:
 #'     The download url
 #' 
   download_url <- page |>
@@ -104,17 +104,19 @@ web_scrap_download_url <- function(page) {
 
 
 
-web_scrape_check_successful_download <- function(download_url, data_name, data_log) {
+web_scrape_check_successful_download <- function(download_url, data_name, data_log,
+    current_time) {
 # Checks to see if the url exists - 
 # if it doesn't logs a message
 # if it does downloads data
 #' 
-#' Inputs:
-#'     The download_url
-#'     The name of the data for the log (str)
-#'     The data_log data frame
-#' 
-#' Outputs:
+#' Args:
+#'  - download_url: The download_url
+#'  - data_name: The name of the data for the log (str)
+#'  - data_log: The data_log data frame
+#'  - current_time: current time when web scrape was undertook
+#'     
+#' Returns:
 #'     The updated data_log data frame
 #'      A successfull/failure indicator
 #'    
@@ -128,6 +130,7 @@ web_scrape_check_successful_download <- function(download_url, data_name, data_l
       data_log <- rbind(data_log, new_row)
       outcome <- 'S'
   } else {
+    data <- NULL
       new_row <- data.frame (
           data_name = c(data_name),
           date = current_time,
@@ -142,10 +145,10 @@ web_scrape_publication_date <- function(page) {
 #' Scrapes the DfE explore statistics page to get the pubication date for the specific publication
 #' Unlikely to work for anything other than a DfE site
 #' 
-#' Inputs:
-#'     The publication page parsed using read_html()
+#' Args:
+#'  - page: The publication page parsed using read_html()
 #' 
-#' Outputs:
+#' Returns:
 #'     The published date
 #'    
     published_date <- page |>
