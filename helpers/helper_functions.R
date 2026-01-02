@@ -1,4 +1,22 @@
-library(odbc)
+#' Script of functions used t interact with databases and websites
+#' 
+#' TOC:
+#' * get_population_data
+#' * web_scrap_new_page
+#' * web_scrap_download_url
+#' * web_scrape_check_successful_download
+#' * web_scrape_publication_date
+#' * send_webhook
+
+# packages
+library(dplyr)
+library(readr)
+library(tidyr)
+library(stringr)
+library(janitor)
+library(DBI)
+library(dbplyr)
+
 
 source("./helpers/constants.R")
 
@@ -14,4 +32,147 @@ get_population_data <- function() {
     collect()
 
     return(pop)
+}
+
+web_scrap_new_page <- function(page, base_url, file_name) {
+#' Scrapes the DfE explore statistics page to get the new pages
+#' If it doesnt find a data source it will try the second page
+#' Not sure if this would work for anything other than a DfE site
+#' 
+#' Inputs:
+#'     The publication page parsed using read_html()
+#'     The base url for the web site
+#'     The file name for the data file (can be found through the data catalogue)
+#' 
+#' Outputs:
+#'     The new parsed page
+#' 
+
+  # if the file is data catalogue it searches link text otherwise the span text
+  if (file_name == 'Data catalogue') {
+    page_url <- page |>
+        html_nodes("a") |>
+        html_elements(xpath = glue('//a[text()="{file_name}"]')) |>
+        html_attr("href")
+  } else {
+    page_url <- page |>
+        html_elements(xpath = glue('//a[span[text()="{file_name}"]]')) |>
+        html_attr("href")
+  }
+
+# try the second page of results if it isn't found on the first
+  if (length(page_url) == 0) {
+    print('Trying second page')
+    second_page_url <- page |>
+        html_nodes("a") |>
+        html_elements(xpath = '//a[@aria-label="Page 2"]') |>
+        html_attr("href")
+        
+    # Convert to full URL
+    second_page_url <- paste0(base_url, second_page_url)
+    # read the new page
+    second_page <- read_html(second_page_url)
+
+    # try searching the second page
+    page_url <- second_page |>
+        html_elements(xpath = glue('//a[span[text()="{file_name}"]]')) |>
+        html_attr("href")
+
+  }
+
+  # Convert to full URL
+  new_page_url <- paste0(base_url, page_url)
+  # read the new page
+  new_page <- read_html(new_page_url)
+}
+
+
+web_scrap_download_url <- function(page) {
+#' Scrapes the DfE explore statistics page to get the download url for the specific publication
+#' Unlikely to work for anything other than a DfE site
+#' 
+#' Inputs:
+#'     The publication page parsed using read_html()
+#' 
+#' Outputs:
+#'     The download url
+#' 
+  download_url <- page |>
+    html_node('input[data-testid="copy-download-url"]') |>
+    html_attr("value")
+}
+
+
+
+web_scrape_check_successful_download <- function(download_url, data_name, data_log) {
+# Checks to see if the url exists - 
+# if it doesn't logs a message
+# if it does downloads data
+#' 
+#' Inputs:
+#'     The download_url
+#'     The name of the data for the log (str)
+#'     The data_log data frame
+#' 
+#' Outputs:
+#'     The updated data_log data frame
+#'      A successfull/failure indicator
+#'    
+
+  if (!is.null(download_url) && length(download_url) > 0 && !is.na(download_url))  {
+      data <- read_csv(download_url)
+      new_row <- data.frame (
+          data_name = c(data_name),
+          date = current_time,
+          outcome = "Successful")
+      data_log <- rbind(data_log, new_row)
+      outcome <- 'S'
+  } else {
+      new_row <- data.frame (
+          data_name = c(data_name),
+          date = current_time,
+          outcome = "Failed")
+      data_log <- rbind(data_log, new_row)
+      outcome <- 'F'
+  }
+    return(list(data = data, data_log = data_log, outcome = outcome))
+}
+
+web_scrape_publication_date <- function(page) {
+#' Scrapes the DfE explore statistics page to get the pubication date for the specific publication
+#' Unlikely to work for anything other than a DfE site
+#' 
+#' Inputs:
+#'     The publication page parsed using read_html()
+#' 
+#' Outputs:
+#'     The published date
+#'    
+    published_date <- page |>
+        html_node('dd.govuk-summary-list__value[data-testid="Published-value"] time') |>
+        html_text(trim = TRUE) |>
+        lubridate::dmy()
+}
+
+
+send_webhook <- function(teams_webhook_url, error_message) {
+    # Send an error message to Area Insights team channel
+    message <- list(
+      text = "Test",
+      attachments = list(
+        list(
+        contentType = "application/vnd.microsoft.card.adaptive",
+        content = list(
+          `$schema` = "http://adaptivecards.io/schemas/adaptive-card.json",
+          type = "AdaptiveCard",
+          version = "1.0",
+          body = list(
+            list(type = "TextBlock", text = error_message))
+          ))))
+
+    # Send the POST request
+    response <-  httr2::request(teams_webhook_url) |>
+        httr2::req_body_json(message) |>
+        httr2::req_headers("Content-Type" = "application/json") |>
+        httr2::req_perform()
 }
