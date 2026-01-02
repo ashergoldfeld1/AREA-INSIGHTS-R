@@ -53,7 +53,7 @@ weekly_download_url <- web_scrap_download_url(data_weekly_page)
 # if it doesn't logs a message
 # if it does Read and prep the weekly data.
 weekly_result <- web_scrape_check_successful_download(weekly_download_url, 
-    "weekly_data", data_log)
+    "weekly_data", data_log, current_time)
 
 weekly_data <- weekly_result$data
 data_log <- weekly_result$data_log
