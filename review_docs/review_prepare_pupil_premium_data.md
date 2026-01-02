@@ -1,7 +1,7 @@
 # Review of `prepare_pupil_premium_data.R`
 
 **Reviewed by**: Carmel Howe, 24/12/25
-**Actioned by**: INSERT NAME, INSERT DATE 
+**Actioned by**: Asher Goldfeld, 02/01/2026
 
 ## Documentation
 
@@ -25,24 +25,24 @@ Any new code includes all the following forms of documentation:
 
 ### `prepare_pupil_premium_data.R`
 
-- [ ] **Documentation**: Add more intro to the top of the file
-- [ ] **constants.R**: scipen options are in constants.R so can be removed. Include import of constants.R
-- [ ] **constants.R**: the call to set up the connection to the db is in constants.R so line 27 can be removed. Change instances of `ai_db` to `daisy_area_insights_staging`
-- [ ] **Trailing line**: Line 75 (last one), too long - break up
+- [Y] **Documentation**: Add more intro to the top of the file
+- [Y] **constants.R**: scipen options are in constants.R so can be removed. Include import of constants.R
+- [Y] **constants.R**: the call to set up the connection to the db is in constants.R so line 27 can be removed. Change instances of `ai_db` to `daisy_area_insights_staging`
+- [Y] **Trailing line**: Line 75 (last one), too long - break up
 
 
 ### `qa_data_functions.R`
 
-- [ ] prep_pp_area_download is in the contents twice
+- [Y] prep_pp_area_download is in the contents twice
 
 
 ### `prep_pp_area_download`
 
-- [ ] **Documentation**: Check docstring
-- [ ] line 1406 feels like an unnecessary rename. Could just make part of the select statement 
-- [ ] **constants.R**: the call to set up the connection to the db is in constants.R so line 1439 can be removed. Change instances of `ai_db` to `daisy_area_insights_staging`
-- [ ] **Modularisation**: could make the la codes lookup a function
-- [ ] **NA change** : could do a mutate across rather than each of these individual lines e.g.
+- [Y] **Documentation**: Check docstring
+- [Y] line 1406 feels like an unnecessary rename. Could just make part of the select statement. 
+- [Y] **constants.R**: the call to set up the connection to the db is in constants.R so line 1439 can be removed. Change instances of `ai_db` to `daisy_area_insights_staging`
+- [Y] **Modularisation**: could make the la codes lookup a function
+- [Y] **NA change** : could do a mutate across rather than each of these individual lines e.g.
 
 ```R
     mutate(
@@ -58,10 +58,10 @@ Any new code includes all the following forms of documentation:
     )
 ```
 
-- [ ] **Trailing line**: Line 1491 (last one), too long - break up
-- [ ] **Unit tests**: needed
+- [Y] **Trailing line**: Line 1491 (last one), too long - break up
+- [Y] **Unit tests**: needed
 
 
 ### `qa_database_report.Rmd`
 
-- [ ] Include the area check
+- [Y] Include the area check

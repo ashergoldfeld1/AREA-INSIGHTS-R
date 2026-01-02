@@ -196,3 +196,22 @@ send_webhook <- function(teams_webhook_url, error_message) {
         httr2::req_headers("Content-Type" = "application/json") |>
         httr2::req_perform()
 }
+
+get_la_codes <- function() {
+    #' Retrieve LA codes from the database.
+    #' 
+    #' Args:
+    #' 
+    #' Returns:
+    #'  A data frame of LA codes
+
+    la_code <- tbl(
+            daisy_area_insights_staging,
+            I("dbo._local_authority_codes_lookup")
+        ) |>
+        collect() |>
+        mutate(
+            dfe_code = as.character(dfe_code)
+        )
+    return(la_code)
+}
