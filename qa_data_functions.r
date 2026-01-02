@@ -1602,7 +1602,7 @@ prep_sen_area_download <- function(sen_data) {
 
     # pivot the table wider
     sen_data_area_dfe <- pivot_wider(sen_data_area_dfe, names_from = "phase_type_grouping", 
-        values_from = c(starts_with("age_"), ends_with("_percent")),
+        values_from = c(ends_with("_number"), ends_with("_percent")),
         names_glue = "{phase_type_grouping}_{.value}")
 
     # rename the columns
