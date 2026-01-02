@@ -1536,7 +1536,7 @@ prep_pp_area_download <- function(pp_data_dfe) {
         )
 }
 
-prep_sen_area_download <- function(sen_data_area_dfe) {
+prep_sen_area_download <- function(sen_data) {
     #' Filters the DfE SEN data from the
     #' special-educational-needs-in-england data. It also combines
     #' NE and Y&H regions into one.
@@ -1546,27 +1546,23 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the area codes, phase groupings, and SEN percentages.
-    sen_data_area_dfe <- sen_data_area_dfe |>
+    sen_data_area_dfe <- sen_data |>
+    slice_max(time_period) |>
     filter(
-        time_period == max(time_period),
         type_of_establishment == "Total",
         hospital_school == "Total"
     ) |>
     mutate(
-        code_urn = case_when(
+        code_urn = combine_yorkshire_NE_regions(case_when(
         geographic_level == "Local authority" ~ new_la_code,
-        region_code %in% c("E12000003", "E12000001") ~ "E12000099",
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
-        ),
+        )),
         across(
         c("total_pupils", "sen_support", "ehc_plan", "sen_support_percent", "ehc_plan_percent"),
-        \(x) {
-            as.integer(case_when(
-            x %in% c("x", "z") ~ NA,
-            TRUE ~ x
-            ))
-        }
+            \(x) {
+                NA_conversion(x)
+            }
         )
     ) |>
     group_by(code_urn, phase_type_grouping) |>
@@ -1589,7 +1585,7 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
         sen_all_number,
         sen_all_percent
     ) |>
-    filter(!code_urn %in% c("E12000003", "E12000001")) %>%
+    filter(!code_urn %in% c("E12000003", "E12000001")) |>
     mutate(
         phase_type_grouping = case_when(
             phase_type_grouping == "Independent school" ~ "indy",
@@ -1606,9 +1602,8 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
 
     # pivot the table wider
     sen_data_area_dfe <- pivot_wider(sen_data_area_dfe, names_from = "phase_type_grouping", 
-                    values_from = c("sen_support_number", "sen_support_percent", "ehc_plan_number", "ehc_plan_percent",
-                    "sen_all_number", "sen_all_percent"),
-                    names_glue = "{phase_type_grouping}_{.value}")
+        values_from = c(starts_with("age_"), ends_with("_percent")),
+        names_glue = "{phase_type_grouping}_{.value}")
 
     # rename the columns
     sen_data_area_dfe <- rename(sen_data_area_dfe,
@@ -1622,6 +1617,9 @@ prep_sen_area_download <- function(sen_data_area_dfe) {
 
     sen_data_area_dfe <- replace(sen_data_area_dfe, is.na(sen_data_area_dfe), -999)
 
+    if (nrow(sen_data_area_dfe) != N_COUNT) stop("Number of rows is incorrect.")
+
+    return(sen_data_area_dfe)
 }
 
 prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
@@ -1635,8 +1633,8 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
     #' Returns:
     #'   A data.frame with the area codes and SEN percentages.
     sen_ey_age_data_area_dfe <- sen_ey_age_data_area_dfe |>
+    slice_max(time_period) |>
     filter(
-        time_period == max(time_period),
         phase_type_grouping == "Total",
         sen_status %in% c("Education, Health and Care plans","SEN support / SEN without an EHC plan"),
         sen_primary_need == "Total",
@@ -1646,15 +1644,11 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
             sen_status == "Education, Health and Care plans" ~ "ehcp", 
             sen_status == "SEN support / SEN without an EHC plan" ~ "sen_support", 
         ),
-      code_urn = case_when(
+      code_urn = combine_yorkshire_NE_regions(case_when(
         geographic_level == "Local authority" ~ new_la_code,
         geographic_level == "Regional" ~ region_code,
         geographic_level == "National" ~ country_code,
-      ),
-      code_urn = case_when(
-        code_urn %in% c("E12000003", "E12000001") ~ "E12000099", 
-        TRUE ~ code_urn
-      ),
+      )),
       age_5_and_under = rowSums(across(c("age_2_and_under", "age_3", "age_4", "age_5"), ~ as.integer(.))), # summing under 2 to 5
     ) |>
     select(
@@ -1721,8 +1715,9 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
         age_5_percent = round_half_up(age_5_percent, 5),
         age_5_and_under_percent = round_half_up(age_5_and_under_percent, 5),
         ) |>
-        select(code_urn, sen_status, number_of_pupils, age_2_and_under, age_3, age_4, age_5, age_5_and_under,
-                    age_2_and_under_percent, age_3_percent, age_4_percent, age_5_percent, age_5_and_under_percent)         
+        select(code_urn, sen_status, number_of_pupils, age_2_and_under, age_3, age_4, 
+            age_5, age_5_and_under, age_2_and_under_percent, age_3_percent, age_4_percent,
+            age_5_percent, age_5_and_under_percent)         
 
     # pivot wider    
     sen_age_wider <- sen_agegroup_percent |>
@@ -1733,7 +1728,8 @@ prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
     ) |>
     group_by(code_urn) |>
     summarise(
-        across(c("number_of_pupils", starts_with("age_"), ends_with("_percent")), \(x) sum(x, na.rm = TRUE))
+        across(c("number_of_pupils", starts_with("age_"), ends_with("_percent")),
+            \(x) sum(x, na.rm = TRUE))
     ) |> 
     rename(
         age_2_and_under = age_2_and_under_total,
