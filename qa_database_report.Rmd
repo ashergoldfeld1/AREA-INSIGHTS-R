@@ -2721,10 +2721,10 @@ display_table_mismatches(fes_neet_data_data_match)
 display_missing_area_codes(fes_neet_missing_areas)
 ```
 
-# Table `[_localauthority]`
+# Table `[_local_authority_geometry]`
 
 ```{r}
-#| label: load_fes_neet_data
+#| label: load_local_authority_geometry_data
 la_geometry_db <- tbl(
   daisy_area_insights_staging,
   I("dbo._localauthority")
@@ -2740,7 +2740,7 @@ la_geometry_download <- prep_la_geometry_download(boundaries_sf, lookup_la)
 ```
 
 ```{r}
-#| label: fes_neet_data
+#| label: local_authority_geometry
 
 nrow_la_geography_download <- nrow(la_geometry_download)
 la_geography_row_result <- check_row_numbers(la_geometry_db, nrow_la_geography_download)

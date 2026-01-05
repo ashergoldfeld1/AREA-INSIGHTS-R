@@ -15,6 +15,7 @@ publication_date_str <- '9 February 2024'
 
 source("./qa_data_functions.r")
 source("./helpers/constants.R")
+source("./helpers/helper_functions.R")
 
 # Read the data into sf format
 boundaries_path <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson" # INSERT PATH TO FILE HERE
@@ -24,11 +25,10 @@ lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
 csv_table <- prep_la_geometry_download(boundaries_sf, lookup_la)
 
 # Write CSV
-write_excel_csv(csv_table, "boundaries.csv")
+write_excel_csv(csv_table, "output/boundaries.csv")
 
 # Write to database  
-daisy <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-dbWriteTable(daisy, "_localauthority", csv_table, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_localauthority", csv_table, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier="geographical-boundaries-and-codes-la"
