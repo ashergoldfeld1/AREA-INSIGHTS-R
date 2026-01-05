@@ -199,22 +199,17 @@ cat(region_row_result$message)
 cat(region_blank_result$message)
 ```
 
+
 # Table `[_msoa]`
 
 ```{r}
 #| label: msoas-data
 
-msoa_data <- tbl(
+msoa_data<- tbl(
     daisy_area_insights_staging,
     in_schema(sql("dbo"), "_msoa")
     ) |>
     collect()
-
-msoa_colnames <- tbl(
-    daisy_area_insights_staging,
-    in_schema(sql("dbo"), "_msoa")
-    ) |>
-    colnames()
 
 # Read the data into sf format
 bound_file <- "./data/Middle_layer_Super_Output_Areas_December_2021_Boundaries_EW_BSC_V3_-787172806895721193.geojson" # INSERT PATH TO FILE HERE
@@ -255,7 +250,6 @@ cat(msoa_row_result$message)
 display_check_no_nulls_result(msoa_null_result)
 ```
 
-
 3. Do the tables match?
 
 ```{r class.output=chunk_pass(msoa_data_match)}
@@ -265,14 +259,15 @@ display_check_no_nulls_result(msoa_null_result)
 display_table_mismatches(msoa_data_match)
 ```
 
-4. Are all MSOAs present?
+4. Are there any missing or extra MSOAs?
 
 ```{r class.output=chunk_pass(msoa_missing_areas)}
 #| label: msoa_tables_match
 #| include: true
 
-display_missing_area_codes(msoa_data_match)
+display_missing_area_codes(msoa_missing_areas)
 ```
+
 
 # Table `[_msoa_agg]`
 

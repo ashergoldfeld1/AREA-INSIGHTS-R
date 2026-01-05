@@ -1,8 +1,6 @@
-#' Preparing outline boundaries for each MSOA and uploads SQL Server database
+#' This script prepares the MSOA boundary data for each MSOA and uploads SQL Server database
 #' 
-#' This script helps in creating a CSV file that can be uploaded to SQL Server.
-#' 
-#' Data for downlaod can be found here:
+#' Data for download can be found here:
 #' "https://geoportal.statistics.gov.uk/datasets/ons::middle-layer-super-output-areas-december-2021-boundaries-ew-bsc-v3-2/about"
 
 
@@ -24,7 +22,7 @@ lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
 msoa_geometry <- prep_msoa_geometry(boundary_data, lookup_msoa, lookup_la)
 
 # write csv
-write_csv(msoa_geometry, "msoa_boundaries.csv")
+write_csv(msoa_geometry, file = "output/msoa_boundaries.csv")
 
 # Upload to db
 dbWriteTable(daisy_area_insights_staging, "_msoa", msoa_geometry, overwrite = TRUE)
