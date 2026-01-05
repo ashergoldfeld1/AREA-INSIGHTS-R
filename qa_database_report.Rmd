@@ -1931,11 +1931,11 @@ attendance_ai <-
 
 attendance_download <-
     read_csv(unz(
-        "./data/pupil-attendance-in-schools_2025-week-37.zip",
+        "./data/pupil-attendance-in-schools_2025-week-49.zip",
         "data/EES_weekly_data.csv"
     )) |>
     # Change the week number as needed
-    prep_attendance_weekly(37)
+    prep_attendance_weekly(49)
 ```
 
 ```{r}
