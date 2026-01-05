@@ -5,7 +5,7 @@
 #' The data can be found here:
 #' https://www.data.gov.uk/dataset/85228aec-fe0e-49bf-9455-df000d61e731/counties-and-unitary-authorities-may-2023-boundaries-uk-bgc
 #' Navigate to the 'Data links' section and there will be a 'Show more' button.
-#' Click the link to the GeoJSON file which will comkmence download.
+#' Click the link to the GeoJSON file which will commence download.
 #' 
 #' The CTYUA ofsted region lookup csv is a handmade table. Not availiable online.
 #' 
@@ -13,12 +13,8 @@
 #' needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str <- '9 February 2024'
 
-library(dplyr)
-library(readr)
-library(odbc)
-library(dbplyr)
-
-base::source("./qa_data_functions.r")
+source("./qa_data_functions.r")
+source("./helpers/constants.R")
 
 # Read the data into sf format
 boundaries_path <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson" # INSERT PATH TO FILE HERE
