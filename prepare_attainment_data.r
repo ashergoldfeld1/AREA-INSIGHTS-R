@@ -25,6 +25,7 @@ publication_date_str_ks4 <- '16 October 2025'
 source("qa_data_functions.r")
 source("helpers/constants.R")
 
+
 # Phonics
 # Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/phonics-screening-check-attainment/2024-25
 phonics_data <-
@@ -56,7 +57,7 @@ key_stage_2 <-
 
 
 #Key stage 4
-#Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance/2024-25
+#Download ZIP from https://explore-education-statistics.service.gov.uk/find-statistics/key-stage-4-performance
 key_stage_4 <-
     read_csv(unz(
     "data/key-stage-4-performance_2024-25.zip",
@@ -100,7 +101,8 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication='Attainment of pupils in the 2025 phonics screening check taken at the end of year 1 attending schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.' 
 geographies="National, regional, local authority" 
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher,
+    publication_url, publication_date, update_date, description_of_publication, geographies)
 
 # Adding multiplication attainment
 publication_identifier="multiplication-attainment" 
@@ -113,7 +115,8 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication='Multiplication tables check results of pupils at the end of year 4 attending schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.' 
 geographies="National, regional, local authority" 
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher,
+    publication_url, publication_date, update_date, description_of_publication, geographies)
 
 # Adding KS2
 publication_identifier="key-stage-2" 
@@ -126,7 +129,8 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication='Revised attainment in assessments taken by pupils in state-funded schools in England at the end of Year 6, when most are age 11. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
 geographies="National, regional, local authority" 
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher,
+    publication_url, publication_date, update_date, description_of_publication, geographies)
 
 # Adding KS4
 publication_identifier="key-stage-4" 
@@ -139,4 +143,5 @@ update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
 description_of_publication='The GCSE and vocational and technical qualification (VTQ) results of pupils at the end of key stage 4 attending state-funded schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.' 
 geographies="National, regional, local authority" 
 
-data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+data_sources_update(publication_identifier, card_title, publication_name, publisher,
+    publication_url, publication_date, update_date, description_of_publication, geographies)
