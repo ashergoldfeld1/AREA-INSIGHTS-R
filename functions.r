@@ -190,6 +190,7 @@ check_missing_area_codes <- function(data, id_col, mode) {
         msoa_codes <- msoa_region_codes |>
             pull(region_code) |> unique()
         expected_codes <- c(expected_codes, msoa_codes)
+        filter_case <- "msoa"
     }
 
     if(length(filter_case) == 0) {

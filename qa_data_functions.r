@@ -43,6 +43,7 @@
 #' * prep_jtai_data
 #' * prep_fes_neet_download
 #' * prep_fes_destinations_download
+#' * prep_msoa_geometry
 
 # packages
 library(dplyr)
@@ -52,6 +53,7 @@ library(stringr)
 library(janitor)
 library(DBI)
 library(dbplyr)
+library(sf)
 
 source("./helpers/helper_functions.R")
 source("./helpers/constants.R")
@@ -3385,3 +3387,77 @@ make_breakdown <- function(fsm_status, first_language, sen_provision) {
     TRUE ~ NA_character_
   )
 }
+
+
+prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la, 
+    geoJSON_path = "./output/outfile.geojson") {
+    #' Prepares msoa geometry data for upload to the database.
+    #' 
+    #' Args:
+    #'  - boundary_data: sf object of MSOA boundary data for England
+    #'  - lookup_msoa: df containing each MSOA and respective LA
+    #'  - lookup_la; df containg each LA and respective ofsted region 
+    #'  - geoJSON_path: string of path to save file to
+    #' 
+    #' Return:
+    #'  - boundary df for upload to database
+    #' 
+    
+    filtered_boundary_data <- boundary_data |>
+    filter(if_any(ends_with("CD"), ~ grepl("^E", .))) |>
+    left_join(select(lookup_msoa, -3, -6, -7)) |>
+    left_join(lookup_la, by = c("UTLA23CD" = "CTYUA23CD")) |>
+    select(
+        MSOA21CD, MSOA21NM,
+        LAT, LONG,
+        CTYUA23CD = UTLA23CD,
+        region, region_code
+    ) |>
+    # st_set_precision sets the 'rounding' of the coordinates and reduces the
+    # amount of numbers (data) sent.
+    # '1e4' rounds to 4 decimal places, which equates to about 10 m precision in
+    # EPSG 4326.
+    st_set_precision(1e4) |>
+    st_make_valid()
+
+    # Write the file to GeoJSON with reduced precision
+    # You will need to delete any existing files called "outfile.geojson"
+    filtered_boundary_data |>
+        select(MSOA21CD, MSOA21NM) |>
+        write_sf(geoJSON_path, delete_dsn = TRUE)
+
+    # Reduce data table
+    csv_table <-
+        filtered_boundary_data |>
+        select(
+            MSOA21CD, MSOA21NM,
+            centre_lat = LAT,
+            centre_lon = LONG,
+            within_region = region,
+            within_region_code = region_code,
+            within_la_code = CTYUA23CD
+        ) |>
+        rename_with(
+            \(x) {
+                case_when(
+                    grepl("CD$", x) ~ "region_code",
+                    grepl("NM$", x) ~ "name",
+                    TRUE ~ x
+                )
+            }
+        ) |>
+        st_drop_geometry()
+
+    # Read in GeoJSON lines and join to table
+    myjson <- readLines(geoJSON_path)
+
+    # The range in the GeoJSON starts at the first 'feature' and continues until the last 'feature'.
+    json_range <- nrow(csv_table) + 5
+    csv_table$geometry <- gsub(",$", "", myjson[6:json_range])
+    
+    if(nrow(csv_table) != MSOA_COUNT) stop("some MSOA's missing")
+    if(any(is.na(csv_table))) stop("NAs present in data")
+    return(csv_table)
+}
+
+

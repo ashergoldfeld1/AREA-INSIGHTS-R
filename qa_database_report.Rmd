@@ -200,6 +200,74 @@ cat(region_blank_result$message)
 ```
 
 
+# Table `[_msoa]`
+
+```{r}
+#| label: msoas-data
+
+msoa_data<- tbl(
+    daisy_area_insights_staging,
+    in_schema(sql("dbo"), "_msoa")
+    ) |>
+    collect()
+
+# Read the data into sf format
+bound_file <- "./data/Middle_layer_Super_Output_Areas_December_2021_Boundaries_EW_BSC_V3_-787172806895721193.geojson" # INSERT PATH TO FILE HERE
+boundary_data <- read_sf(bound_file)
+lookup_msoa <- read_csv("./data/Middle_Layer_Super_Output_Area_(2021)_to_Upper_Tier_Local_Authorities_(2023)_Lookup_in_England_and_Wales.csv")
+lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
+
+msoa_download <- prep_msoa_geometry(boundary_data, lookup_msoa, lookup_la)
+
+```
+
+```{r}
+#| label: check_msoas
+
+msoa_row_result <- check_row_numbers(msoa_data, number_of_areas$msoas)
+msoa_null_result <- check_no_nulls(msoa_data, "~all")
+msoa_data_match <- check_data_tables_match(msoa_data, msoa_download, "region_code")
+msoa_missing_areas <- check_missing_area_codes(msoa_data, "region_code", "msoa")
+```
+
+1. Does the number of records match the expected number of MSOAs?
+
+    This assumes there are `r number_of_areas$msoas` MSOAs (neighbourhoods).
+
+```{r class.output=chunk_pass(msoa_row_result)}
+#| label: msoa_row_results
+#| include: true
+
+cat(msoa_row_result$message)
+```
+
+2. Are there are unexpected Null values in the table?
+
+```{r class.output=chunk_pass(msoa_null_result)}
+#| label: msoa_null_results
+#| include: true
+
+display_check_no_nulls_result(msoa_null_result)
+```
+
+3. Do the tables match?
+
+```{r class.output=chunk_pass(msoa_data_match)}
+#| label: msoa_tables_match
+#| include: true
+
+display_table_mismatches(msoa_data_match)
+```
+
+4. Are there any missing or extra MSOAs?
+
+```{r class.output=chunk_pass(msoa_missing_areas)}
+#| label: msoa_tables_match
+#| include: true
+
+display_missing_area_codes(msoa_missing_areas)
+```
+
 
 # Table `[_msoa_agg]`
 
@@ -2673,3 +2741,5 @@ display_table_mismatches(fes_neet_data_data_match)
 
 display_missing_area_codes(fes_neet_missing_areas)
 ```
+
+
