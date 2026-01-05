@@ -42,7 +42,7 @@ dbWriteTable(daisy_area_insights_staging, "_sen_percent", sen_data, overwrite = 
 sen_ey_data <-
     read_csv(unz(
         "./data/special-educational-needs-in-england_2024-25.zip",
-        "data/sen_age_sex_new_.csv"
+        "data/sen_age_sex_.csv"
     )) |>
    prep_sen_ey_age_area_download()
 

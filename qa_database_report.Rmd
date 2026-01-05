@@ -955,6 +955,8 @@ sen_percent_row_result <- check_row_numbers(sen_data, number_sen_percent)
 sen_percent_blank_result <- check_no_nulls(sen_data, "~all")
 
 sen_percent_data_match <- check_data_tables_match(sen_data, area_sen, c("code_urn"))
+
+sen_percent_missing_areas <- check_missing_area_codes(sen_data, "code_urn", "national_region_la")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -984,6 +986,14 @@ display_check_no_nulls_result(sen_percent_blank_result)
 display_table_mismatches(sen_percent_data_match)
 ```
 
+4. Are there missing area codes?
+
+```{r class.output=chunk_pass(sen_percent_missing_areas)}
+#| label: print_sen_percent_missing_areas
+#| include: TRUE
+
+display_missing_area_codes(sen_percent_missing_areas)
+```
 
 # Table `[_sen_age_ey_percent]`
 
@@ -1002,7 +1012,8 @@ sen_data <- tbl(
 
 area_sen_ey_age <-
     read_csv(
-        unz("./data/special-educational-needs-in-england_2024-25.zip", "data/sen_age_sex_new_.csv")
+        unz("./data/special-educational-needs-in-england_2024-25.zip",
+            "data/sen_age_sex_.csv")
     ) |>
     prep_sen_ey_age_area_download()
 ```
@@ -1010,13 +1021,13 @@ area_sen_ey_age <-
 ```{r}
 #| label: sen_age_ey_percent_checks
 
-number_sen_ey_age_percent <- nrow(area_sen_ey_age)
-sen_ey_age_percent_row_result <- check_row_numbers(sen_data, number_sen_ey_age_percent)
+sen_ey_age_percent_row_result <- check_row_numbers(sen_data, nrow(area_sen_ey_age))
 
 sen_ey_age_percent_blank_result <- check_no_nulls(sen_data, "~all")
 
 sen_ey_age_percent_data_match <- check_data_tables_match(sen_data, area_sen_ey_age, "code_urn")
 
+sen_ey_age_percent_missing_areas <- check_missing_area_codes(sen_data, "code_urn", "national_region_la")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1047,6 +1058,14 @@ display_check_no_nulls_result(sen_ey_age_percent_blank_result)
 display_table_mismatches(sen_ey_age_percent_data_match)
 ```
 
+4. Are there missing area codes?
+
+```{r class.output=chunk_pass(sen_ey_age_percent_missing_areas)}
+#| label: print_sen_ey_age_percent_missing_areas
+#| include: TRUE
+
+display_missing_area_codes(sen_ey_age_percent_missing_areas)
+```
 
 # Table `[_ehcp_agegroup_percent]`
 

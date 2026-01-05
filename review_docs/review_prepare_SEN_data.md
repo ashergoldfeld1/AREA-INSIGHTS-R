@@ -30,7 +30,7 @@ Any new code includes all the following forms of documentation:
 - [Y] **NA replacement**: have suggested changing this mutate across (line 1518) to a function elsewhere. Do it here if you action this first. Include other characters e.g. 'k' or 'c'
 - [Y] **dplyr pipe**: 1548 -> change to base R pipe
 - [Y] **Simplifying code**: in we could use ends_with(number) or percent in the pivot_wider values_from argument.
-- [ ] **Unit tests**: needed
+- [Y] **Unit tests**: needed
 
 
 ### `prep_sen_ey_age_area_download`
@@ -40,9 +40,9 @@ Any new code includes all the following forms of documentation:
 - [Y] **Modularisation**: use the get_population_data function from helpers/helper_functions.R instead of lines 1635-1642
 - [N] **Simplifying code**: can we include the round half up with the calculations? Also there is a lot of rpeated code here so there is more efficient way of doing this in an across maybe? **AG** Don't think simplifcation is warranted due to differing denominators. 
 - [Y] **Trailing line**: Line 1693 select too long - break up
-- [ ] **Unit tests**: needed
+- [Y] **Unit tests**: needed
 
 
 ### `qa_database_report.Rmd`
 
-- [ ] For both area and age group include the area check
+- [Y] For both area and age group include the area check
