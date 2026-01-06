@@ -1845,13 +1845,13 @@ prep_lookedafter_area_download <- function(lookedafter_data_area_dfe, population
                 geographic_level == "National" ~ country_code,
             )),
             population_estimate = NA_conversion(population_estimate),
-            children_count = NA_conversion(children_count)
+            number = NA_conversion(children_count)
         ) |>
         group_by(code_urn) |>
         summarise(
-            cla_number = sum(children_count),
+            cla_number = sum(number),
             rate_per_10000 = ifelse(cla_number >= 0, 
-                round_half_up(sum(children_count) / sum(population_estimate) * 10000, 0),
+                round_half_up(sum(number) / sum(population_estimate) * 10000, 0),
                 -999)
         ) |>
     filter(!code_urn %in% c("E13000001", "E13000002", "E10000006", "E10000021"))
@@ -1882,7 +1882,7 @@ prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
         breakdown %in% c("Under 1 year", "1 to 4 years", "5 to 9 years", "10 to 15 years", "16 years and over"),
         !(geographic_level == "Regional" & region_name %in% c("Inner London", "Outer London"))
     ) |>
-    mutate(children_count = NA_conversion(children_count),
+    mutate(number = NA_conversion(children_count),
         code_urn = combine_yorkshire_NE_regions(case_when(
             geographic_level == "Local authority" ~ new_la_code,
             geographic_level == "Regional" ~ region_code,
@@ -1890,11 +1890,11 @@ prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
         ))
     ) |>
     group_by(code_urn, breakdown) |>
-    summarise(across(c(children_count),sum),
+    summarise(across(c(number),sum),
                 .groups = 'drop'
     ) |>
     filter(!code_urn %in% c("E12000003", "E12000001", "E10000006", "E10000021")) |>
-    select(code_urn, breakdown, children_count)
+    select(code_urn, breakdown, number)
     
     if(nrow(lookedafter_data_ag_dfe) != 5*N_COUNT) stop("Incorrect number of LAs")
     if(any(is.na(lookedafter_data_ag_dfe))) stop("NAs present in the data")
@@ -1911,22 +1911,22 @@ prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
     lookedafter_ag_data_joined <- lookedafter_ag_data_joined |>
     mutate(
         pupil_percent = case_when(
-            children_count == -999 ~ -999,
-            breakdown == "Under 1 year" ~ (children_count / age_0_population) * 100,
-            breakdown %in% c("1 to 4 years") ~ (children_count / (age_1_population + age_2_population + age_3_population + age_4_population)) * 100,
-            breakdown %in% c("5 to 9 years") ~ (children_count / (age_5_population + age_6_population + age_7_population + age_8_population + age_9_population)) * 100,
-            breakdown %in% c("10 to 15 years") ~ (children_count / (age_10_population + age_11_population + age_12_population + age_13_population + age_14_population + age_15_population)) * 100,
-            breakdown %in% c("16 years and over") ~ (children_count / (age_16_population + age_17_population + age_18_population)) * 100,
+            number == -999 ~ -999,
+            breakdown == "Under 1 year" ~ (number / age_0_population) * 100,
+            breakdown == c("1 to 4 years") ~ (number / (age_1_population + age_2_population + age_3_population + age_4_population)) * 100,
+            breakdown == c("5 to 9 years") ~ (number / (age_5_population + age_6_population + age_7_population + age_8_population + age_9_population)) * 100,
+            breakdown == c("10 to 15 years") ~ (number / (age_10_population + age_11_population + age_12_population + age_13_population + age_14_population + age_15_population)) * 100,
+            breakdown == c("16 years and over") ~ (number / (age_16_population + age_17_population + age_18_population)) * 100,
             TRUE ~ NA_real_
         ),
         pupil_percent = round_half_up(pupil_percent, 5),
         breakdown = str_replace_all(str_to_lower(breakdown), "[:space:]", "_")
     ) |>
     rename(age_group = breakdown) |>
-    select(code_urn, age_group, children_count, pupil_percent) |>
+    select(code_urn, age_group, number, pupil_percent) |>
     pivot_wider(
         names_from = "age_group",
-        values_from = c("children_count", pupil_percent)
+        values_from = c("number", pupil_percent)
     )
 
     if(nrow(lookedafter_ag_data_joined) != N_COUNT) stop("Incorrect number of LAs")
