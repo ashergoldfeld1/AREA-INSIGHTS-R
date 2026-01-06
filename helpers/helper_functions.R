@@ -104,8 +104,7 @@ web_scrap_download_url <- function(page) {
 
 
 
-web_scrape_check_successful_download <- function(download_url, data_name, data_log,
-    current_time) {
+web_scrape_check_successful_download <- function(download_url, data_name, data_log, current_time) {
 # Checks to see if the url exists - 
 # if it doesn't logs a message
 # if it does downloads data
