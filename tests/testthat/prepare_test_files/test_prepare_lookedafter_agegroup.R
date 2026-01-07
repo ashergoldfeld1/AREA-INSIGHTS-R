@@ -53,7 +53,7 @@ test_that("Function aggregates children_count correctly", {
   for (i in seq_len(nrow(expected))) {
     row <- expected[i, ]
     ag <- str_replace_all(tolower(row$breakdown), "[:space:]", "_")
-    colname <- paste0("children_count_", ag)
+    colname <- paste0("number_", ag)
 
     expect_equal(
       result[[colname]][result$code_urn == row$code_urn],
