@@ -5,7 +5,7 @@
 #' Then also updates the data sources table on AI staging with the publication date
 #' and update date (whenever it was ran)
 #' 
-#' Data is avaliable here: 
+#' Data is available here: 
 #' https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25
 
 # 1. Load the required libraries.
@@ -33,7 +33,7 @@ cross_border_movement_data <-
 write_csv(cross_border_movement_data, file = "output/spc_cross_border_movement.csv")
 
 # 6. Write the table directly to the database
-dbWriteTable(ai_staging_db, "_pupil_cross_border_movement", cross_border_movement_data, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_pupil_cross_border_movement", cross_border_movement_data, overwrite = TRUE)
 
 # 7. Update data sources table
 publication_identifier = "cross-border-movement"
