@@ -58,6 +58,10 @@ write_csv(lookedafter_ag_data, file = "output/looked_after_agegroup.csv")
 dbWriteTable(daisy_area_insights_staging, "_lookedafter_agegroup_percent",
     lookedafter_ag_data, overwrite = TRUE)
 
+
+######################
+#### Data sources ####
+######################
 # Update data sources table
 publication_identifier="children-looked-after"
 card_title = "Children looked after"
