@@ -5,27 +5,22 @@
 #' Then also updates the data sources table on AI staging with the publication date
 #' and update date (whenever it was ran)
 #' 
-#' Data is avaliable here: https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25
+#' Data is avaliable here: 
+#' https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25
 
 # 1. Load the required libraries.
 library(readr)
 
-
+# 2. Set up the publication date
 # Update this when theres a new publication
 # needs to be in DD month in words then YYYY
 publication_date_str_cbm <- '25 September 2025'
 
-# import functions 
-base::source("./qa_data_functions.r")
+# 3. Import functions 
+source("./qa_data_functions.r")
+source("helpers/constants.R")
 
-# set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
-options("scipen" = 10)
-
-# Must set up and ODBC connection to 'daisy' server.
-ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
-
-
+# 4. Read in the data, prepare it for upload to the database
 #### Cross border movement data #####
 cross_border_movement_data <-
   read_csv(unz(
@@ -34,15 +29,13 @@ cross_border_movement_data <-
   )) |>
     prep_cross_border_movement_data()
 
-
-# 3. Write the data to a CSV file. This can be uploaded to the database into [dbo].[_population], or checked for QA
+# 5. Write the data to a CSV file. This can be uploaded to the database into [dbo].[_population], or checked for QA
 write_csv(cross_border_movement_data, file = "output/spc_cross_border_movement.csv")
 
 # 6. Write the table directly to the database
 dbWriteTable(ai_staging_db, "_pupil_cross_border_movement", cross_border_movement_data, overwrite = TRUE)
 
-
-# Update data sources table
+# 7. Update data sources table
 publication_identifier = "cross-border-movement"
 card_title = "Cross-border movement"
 publication_name = "Schools, pupils and their characteristics"
