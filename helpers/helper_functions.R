@@ -2,6 +2,7 @@
 #' 
 #' TOC:
 #' * get_population_data
+#' * NA_conversion
 #' * web_scrap_new_page
 #' * web_scrap_download_url
 #' * web_scrape_check_successful_download
@@ -33,6 +34,25 @@ get_population_data <- function() {
 
     return(pop)
 }
+
+
+NA_conversion <- function(variable) {
+    #' Converts supressed or missing data from DfE using standard notation and 
+    #' returns a vector with NAs (signified by -999)
+    #' 
+    #' args:
+    #'      - variable: (chr) A vector of characters containing data, in chr format
+    #' 
+    #' returns:
+    #'      The vector including NAs and formated as numeric
+    #' 
+
+    case_when(
+        variable %in% c("z", "x", "c", "k") ~ -999,
+        TRUE ~ suppressWarnings(as.numeric(variable))
+            )
+}
+
 
 web_scrap_new_page <- function(page, base_url, file_name) {
 #' Scrapes the DfE explore statistics page to get the new pages

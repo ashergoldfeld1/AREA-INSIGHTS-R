@@ -33,10 +33,6 @@
 #' * arrange_key_stage_4_data
 #' * prep_cross_border_movement_data
 #' * prep_exclusions_suspensions_data 
-#' * web_scrap_new_page
-#' * web_scrap_download_url
-#' * web_scrape_publication_date
-#' * send_webhook
 #' * data_sources_update
 #' * prep_jtai_data
 #' * prep_fes_neet_download
@@ -2782,6 +2778,7 @@ prep_exclusions_suspensions_data <- function(exclsus_data) {
     return(exclsus_data_filtered)
  }
 
+
 data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_time, description_of_publication, geographies) {
     #' Updates data sources table
     #' If the record already exists then update the update date and publication date
@@ -2847,6 +2844,7 @@ data_sources_update <- function(publication_identifier, card_title, publication_
     # write to data sources table
     dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
 }
+
 
 prep_jtai_data <- function(jtai_datamart_db) {
     #' Gets data from social care datamart
@@ -3364,22 +3362,4 @@ prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la,
     if(nrow(csv_table) != MSOA_COUNT) stop("some MSOA's missing")
     if(any(is.na(csv_table))) stop("NAs present in data")
     return(csv_table)
-}
-
-
-NA_conversion <- function(variable) {
-    #' Converts supressed or missing data from DfE using standard notation and 
-    #' returns a vector with NAs (signified by -999)
-    #' 
-    #' args:
-    #'      - variable: (chr) A vector of characters containing data, in chr format
-    #' 
-    #' returns:
-    #'      The vector including NAs and formated as numeric
-    #' 
-
-    case_when(
-        variable %in% c("z", "x", "c", "k") ~ -999,
-        TRUE ~ suppressWarnings(as.numeric(variable))
-            )
 }
