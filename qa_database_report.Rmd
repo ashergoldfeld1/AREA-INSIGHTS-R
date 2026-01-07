@@ -2721,7 +2721,8 @@ display_table_mismatches(fes_neet_data_data_match)
 display_missing_area_codes(fes_neet_missing_areas)
 ```
 
-# Table `[_local_authority_geometry]`
+
+# Table `[_localauthority]`
 
 ```{r}
 #| label: load_local_authority_geometry_data
@@ -2732,7 +2733,7 @@ la_geometry_db <- tbl(
   collect()
 
 # Read the data into sf format
-boundaries_path <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson" # INSERT PATH TO FILE HERE
+boundaries_path <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson"
 boundaries_sf <- read_sf(boundaries_path)
 lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
 
@@ -2779,7 +2780,7 @@ display_check_no_nulls_result(la_geography_blank_result)
 display_table_mismatches(la_geography_data_match)
 ```
 
-4. Are all URNs present?
+4. Are there any missing or extra areas?
 
 ```{r class.output=chunk_pass(la_geography_URN_check)}
 #| label: la_geography_URN_check

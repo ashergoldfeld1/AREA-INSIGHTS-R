@@ -3152,7 +3152,7 @@ prep_la_geometry_download <- function(dat, lookup_la) {
     if (any(is.na(csv_table$within_region))) stop("Some regions aren't matched: check the join.")
 
     # 5. Read in GeoJSON lines and join to table
-    myjson <- readLines("outfile.geojson")
+    myjson <- readLines("data/outfile.geojson")
 
     # The range in the GeoJSON starts at the first 'feature' and continues until the last 'feature'.
     json_range <- nrow(csv_table) + 5

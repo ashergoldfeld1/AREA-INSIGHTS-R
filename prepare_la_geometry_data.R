@@ -7,7 +7,7 @@
 #' Navigate to the 'Data links' section and there will be a 'Show more' button.
 #' Click the link to the GeoJSON file which will commence download.
 #' 
-#' The CTYUA ofsted region lookup csv is a handmade table. Not availiable online.
+#' The CTYUA Ofsted region lookup csv is a handmade table. Not available online.
 #' 
 #' Update this when theres a new publication
 #' needs to be in the format %d %B %Y aka DD month in words then YYYY
@@ -18,14 +18,14 @@ source("./helpers/constants.R")
 source("./helpers/helper_functions.R")
 
 # Read the data into sf format
-boundaries_path <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson" # INSERT PATH TO FILE HERE
+boundaries_path <- "./data/Counties_and_Unitary_Authorities_December_2023_Boundaries_UK_BSC_4952317392296043005.geojson"
 boundaries_sf <- read_sf(boundaries_path)
 lookup_la <- read_csv("./data/CTYUA_to_ofsted_region_lookup_2024.csv")
 
 csv_table <- prep_la_geometry_download(boundaries_sf, lookup_la)
 
 # Write CSV
-write_excel_csv(csv_table, "output/boundaries.csv")
+write_csv(csv_table, "output/boundaries.csv")
 
 # Write to database  
 dbWriteTable(daisy_area_insights_staging, "_localauthority", csv_table, overwrite = TRUE)
