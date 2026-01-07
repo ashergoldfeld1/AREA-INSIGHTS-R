@@ -1,7 +1,7 @@
 #' This code prepares a data file of exclusions and suspensions data for upload to the 
 #' Area Insights database. Data comes from the DfE publication
 #' 
-#' Data can be fouind here: 
+#' Data can be found here: 
 #' https://explore-education-statistics.service.gov.uk/find-statistics/suspensions-and-permanent-exclusions-in-england/2024-25-autumn-term
 #' 
 
@@ -9,14 +9,15 @@
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str <- '20 November 2025'
 
-# Load packages
+
+# Load packages and functions
 library(readr)
 
 source("qa_data_functions.r")
 source("helpers/constants.R")
 
-# Read Data
 
+# Read Data
 exclsus_data <-
   read_csv(unz(
     "data/suspensions-and-permanent-exclusions-in-england_2024-25-autumn-term.zip",
@@ -26,8 +27,8 @@ exclsus_data <-
 
 write_csv(exclsus_data, file = "output/exc_sus_total.csv")
 
-# Write the table to the database.
 
+# Write the table to the database.
 dbWriteTable(daisy_area_insights_staging, "_exclusions_suspensions", exclsus_data, overwrite = TRUE)
 
 

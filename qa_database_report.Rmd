@@ -2419,9 +2419,11 @@ display_table_mismatches(ehe_data_data_match)
 ```
 
 
-# Table `[exc_sus_total]`
+# Table `[_exclusions_suspensions]`
 
 Download the most recent data from the DfE Explore education statistics [Suspensions and permanent exclusions](https://explore-education-statistics.service.gov.uk/find-statistics/suspensions-and-permanent-exclusions-in-england/). Place the ZIP file into the `data/` directory. You don't need to extract the ZIP file.
+
+Run `prepare_exclusions_suspensions.R` to produce the output file.
 
 ```{r}
 #| load: load_exc_sus_data
@@ -2487,6 +2489,7 @@ display_table_mismatches(exc_sus_data_match)
 
 display_missing_area_codes(exc_sus_missing_areas)
 ```
+
 
 # Table `[_common_la_names_ons_codes]`
 
