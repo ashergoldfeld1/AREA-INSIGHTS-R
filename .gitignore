@@ -82,5 +82,9 @@ rsconnect/
 /*_files/
 
 # End of https://www.toptal.com/developers/gitignore/api/r
-
 .radian_profile
+
+#API keys
+python/KPI_data_download/__pycache__/
+API_keys.py
+keyfile.json
