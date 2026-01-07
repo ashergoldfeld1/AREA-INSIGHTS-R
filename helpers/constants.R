@@ -12,3 +12,7 @@ base::options("scipen" = 10)
 
 # Set up an ODBC connection to 'daisy' server.
 daisy_area_insights_staging <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
+
+# set proxies
+Sys.setenv(http_proxy = "http://proxy:8080") 
+Sys.setenv(https_proxy = "http://proxy:8080")

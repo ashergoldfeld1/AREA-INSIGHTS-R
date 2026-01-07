@@ -7,18 +7,14 @@
 
 
 library(rvest)
-library(odbc)
 library(glue)
 library(httr2)
 library(jsonlite)
 
-# set proxies
-Sys.setenv(http_proxy = "http://proxy:8080") 
-Sys.setenv(https_proxy = "http://proxy:8080")
-
 source("qa_data_functions.R")
-source("env_variables.R")
 source("functions.R")
+source("./helpers/constants.R")
+source("./helpers/helper_functions.R")
 
 
 # url for the publication
@@ -26,11 +22,6 @@ base_url <- "https://explore-education-statistics.service.gov.uk/"
 publication_link <- "find-statistics/pupil-attendance-in-schools/"
 
 weekly_file_name <- "Pupil attendance since week commencing 08 September 2025 - weekly"
-
-
-# Write the table directly to the database
-ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
 
 # read the publication page
 page <- read_html(paste0(base_url, publication_link))
@@ -61,7 +52,8 @@ weekly_download_url <- web_scrap_download_url(data_weekly_page)
 # Checks to see if the url exists - 
 # if it doesn't logs a message
 # if it does Read and prep the weekly data.
-weekly_result <- web_scrape_check_successful_download(weekly_download_url, "weekly_data", data_log)
+weekly_result <- web_scrape_check_successful_download(weekly_download_url, 
+    "weekly_data", data_log, current_time)
 
 weekly_data <- weekly_result$data
 data_log <- weekly_result$data_log
@@ -77,10 +69,12 @@ if (weekly_outcome == "S") {
 
   # If there is any missing data the upload will stop and send a message to the AI teams channel
   if (output$pass) {
-    # Write the data to a CSV file. These can be uploaded to the database into staging table, or checked for QA
+    # Write the data to a CSV file. These can be uploaded to the database into 
+    # staging table, or checked for QA
     write_csv(pupil_attendance, file = "output/pupil_attendance.csv")
 
-    dbWriteTable(ai_staging_db, "_pupil_attendance", pupil_attendance, overwrite = TRUE)
+    dbWriteTable(daisy_area_insights_staging, "_pupil_attendance", 
+        pupil_attendance, overwrite = TRUE)
 
     publication_identifier = "pupil-attendance" 
     card_title = "Pupil attendance (weekly)"
@@ -92,7 +86,8 @@ if (weekly_outcome == "S") {
     description_of_publication = 'Attendance rates of 5- to 15-year-old (compulsory school age) pupils in state-funded primary, secondary and special schools in England. <br>To understand how we calculated the values shown please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
     geographies = "National, regional, local authority"
 
-    data_sources_update(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_date, description_of_publication, geographies)
+    data_sources_update(publication_identifier, card_title, publication_name, publisher, 
+        publication_url, publication_date, update_date, description_of_publication, geographies)
   } else {
     # Send an error message to Area Insights team channel
     send_webhook(teams_webhook_url, glue("Weekly attendance didn't contain all areas ({current_time})"))
@@ -103,4 +98,4 @@ if (weekly_outcome == "S") {
 }
 
 # Copy to SQL
-dbWriteTable(ai_staging_db, "_attendance_logs", data_log, append = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_attendance_logs", data_log, append = TRUE)

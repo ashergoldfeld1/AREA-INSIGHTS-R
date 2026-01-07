@@ -33,11 +33,6 @@
 #' * arrange_key_stage_4_data
 #' * prep_cross_border_movement_data
 #' * prep_exclusions_suspensions_data 
-#' * web_scrap_new_page
-#' * web_scrap_download_url
-#' * web_scrape_check_successful_download
-#' * web_scrape_publication_date
-#' * send_webhook
 #' * data_sources_update
 #' * prep_jtai_data
 #' * prep_fes_neet_download
@@ -2784,150 +2779,6 @@ prep_exclusions_suspensions_data <- function(exclsus_data) {
  }
 
 
-web_scrap_new_page <- function(page, base_url, file_name) {
-#' Scrapes the DfE explore statistics page to get the new pages
-#' If it doesnt find a data source it will try the second page
-#' Not sure if this would work for anything other than a DfE site
-#' 
-#' Inputs:
-#'     The publication page parsed using read_html()
-#'     The base url for the web site
-#'     The file name for the data file (can be found through the data catalogue)
-#' 
-#' Outputs:
-#'     The new parsed page
-#' 
-
-  # if the file is data catalogue it searches link text otherwise the span text
-  if (file_name == 'Data catalogue') {
-    page_url <- page |>
-        html_nodes("a") |>
-        html_elements(xpath = glue('//a[text()="{file_name}"]')) |>
-        html_attr("href")
-  } else {
-    page_url <- page |>
-        html_elements(xpath = glue('//a[span[text()="{file_name}"]]')) |>
-        html_attr("href")
-  }
-
-# try the second page of results if it isn't found on the first
-  if (length(page_url) == 0) {
-    print('Trying second page')
-    second_page_url <- page |>
-        html_nodes("a") |>
-        html_elements(xpath = '//a[@aria-label="Page 2"]') |>
-        html_attr("href")
-        
-    # Convert to full URL
-    second_page_url <- paste0(base_url, second_page_url)
-    # read the new page
-    second_page <- read_html(second_page_url)
-
-    # try searching the second page
-    page_url <- second_page |>
-        html_elements(xpath = glue('//a[span[text()="{file_name}"]]')) |>
-        html_attr("href")
-
-  }
-
-  # Convert to full URL
-  new_page_url <- paste0(base_url, page_url)
-  # read the new page
-  new_page <- read_html(new_page_url)
-}
-
-
-web_scrap_download_url <- function(page) {
-#' Scrapes the DfE explore statistics page to get the download url for the specific publication
-#' Unlikely to work for anything other than a DfE site
-#' 
-#' Inputs:
-#'     The publication page parsed using read_html()
-#' 
-#' Outputs:
-#'     The download url
-#' 
-  download_url <- page |>
-    html_node('input[data-testid="copy-download-url"]') |>
-    html_attr("value")
-}
-
-
-
-web_scrape_check_successful_download <- function(download_url, data_name, data_log) {
-# Checks to see if the url exists - 
-# if it doesn't logs a message
-# if it does downloads data
-#' 
-#' Inputs:
-#'     The download_url
-#'     The name of the data for the log (str)
-#'     The data_log data frame
-#' 
-#' Outputs:
-#'     The updated data_log data frame
-#'      A successfull/failure indicator
-#'    
-
-  if (!is.null(download_url) && length(download_url) > 0 && !is.na(download_url))  {
-      data <- read_csv(download_url)
-      new_row <- data.frame (
-          data_name = c(data_name),
-          date = current_time,
-          outcome = "Successful")
-      data_log <- rbind(data_log, new_row)
-      outcome <- 'S'
-  } else {
-      new_row <- data.frame (
-          data_name = c(data_name),
-          date = current_time,
-          outcome = "Failed")
-      data_log <- rbind(data_log, new_row)
-      outcome <- 'F'
-  }
-    return(list(data = data, data_log = data_log, outcome = outcome))
-}
-
-web_scrape_publication_date <- function(page) {
-#' Scrapes the DfE explore statistics page to get the pubication date for the specific publication
-#' Unlikely to work for anything other than a DfE site
-#' 
-#' Inputs:
-#'     The publication page parsed using read_html()
-#' 
-#' Outputs:
-#'     The published date
-#'    
-    published_date <- page |>
-        html_node('dd.govuk-summary-list__value[data-testid="Published-value"] time') |>
-        html_text(trim = TRUE) |>
-        lubridate::dmy()
-}
-
-
-send_webhook <- function(teams_webhook_url, error_message) {
-    # Send an error message to Area Insights team channel
-    message <- list(
-      text = "Test",
-      attachments = list(
-        list(
-        contentType = "application/vnd.microsoft.card.adaptive",
-        content = list(
-          `$schema` = "http://adaptivecards.io/schemas/adaptive-card.json",
-          type = "AdaptiveCard",
-          version = "1.0",
-          body = list(
-            list(type = "TextBlock", text = error_message))
-          ))))
-
-    # Send the POST request
-    response <-  httr2::request(teams_webhook_url) |>
-        httr2::req_body_json(message) |>
-        httr2::req_headers("Content-Type" = "application/json") |>
-        httr2::req_perform()
-}
-
-
 data_sources_update <- function(publication_identifier, card_title, publication_name, publisher, publication_url, publication_date, update_time, description_of_publication, geographies) {
     #' Updates data sources table
     #' If the record already exists then update the update date and publication date
@@ -2993,6 +2844,7 @@ data_sources_update <- function(publication_identifier, card_title, publication_
     # write to data sources table
     dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
 }
+
 
 prep_jtai_data <- function(jtai_datamart_db) {
     #' Gets data from social care datamart
@@ -3222,6 +3074,166 @@ prep_fes_destinations_download <- function(fes_destinations){
 }
 
 
+prep_ehe_data_download <- function(ehe_data) {
+    #' This function prepares Electively Home Educated children (ehe)
+    #' to be uploaded to the area insights data base. 
+    #' 
+    #' This function removes inner and outer London URNs. Recodes NAs
+    #' as -999
+    #' 
+    #' Args:
+    #'   - ehe_data: A data frame consisting of data downloaded from DfE. 
+    #' 
+    #' Return: 
+    #'   - A data frame of prepared data for upload to data base. Colomns
+    #'     will inlcude area code, total and seperated across primary and secondary
+    #'     schools. 
+    #' 
+    #' Example:
+    #'   - prepped_ehe_data <- prep_ehe_data_download(ehe_data_download)
+
+    ehe_data_filtered <- ehe_data |>
+        slice_max(time_period) |>
+        mutate(
+            code_urn = case_when(
+            geographic_level == "Local authority" ~ new_la_code,
+            geographic_level == "Regional" ~ region_code,
+            geographic_level == "National" ~ country_code
+            ),
+            code_urn = combine_yorkshire_NE_regions(code_urn),
+            number = case_when(
+                number == "low" ~ 0,
+                grepl("^[0-9.]+$", number) ~ as.numeric(number),
+                TRUE ~ NA_real_
+            ),
+            rate = round_half_up(
+                case_when(
+                    rate == "low" ~ 0,
+                    grepl("^[0-9.]+$", rate) ~ as.numeric(rate),
+                    TRUE ~ NA_real_
+                ), 2)
+        ) |>
+        filter(
+            !(code_urn %in% c("E13000001","E13000002"))
+        )
+
+    ehe_data_total <- ehe_data_filtered |>
+        filter(
+            filter_group == "Total"
+        ) |>
+        select(
+            time_period,
+            time_identifier,
+            code_urn,
+            total_ehe_number = number,
+            rate
+        ) |>
+        group_by(time_period, time_identifier, code_urn) |>
+        summarise(
+            total_ehe_number = sum(total_ehe_number, na.rm = FALSE),
+            rate = mean(rate, na.rm = FALSE)
+        )
+    
+    ehe_data_year_group <- ehe_data_filtered |>
+        filter(
+            filter_group == "Year group"
+        ) |>
+        mutate(
+            phase = case_when(
+            str_starts(filter, "(?:Reception|Year (?:[1-6]))\\b")  ~ "primary",
+            str_starts(filter, "Year (?:7|8|9|10|11)\\b")  ~ "secondary",
+            TRUE ~ NA_character_,
+            )
+        ) |>
+        select(
+            time_period,
+            time_identifier,
+            code_urn,
+            filter, 
+            number,
+            phase
+        ) |>
+        filter(
+            str_starts(filter, "Reception|Year")
+        ) |>
+        group_by(time_period, time_identifier, code_urn, phase) |>
+        summarise(
+            total_ehe_number = sum(number)
+        )
+
+    # Bring in ONS Population Data for percentage calculations
+    ehe_data_year_group <- get_population_data() |>
+        select(
+            code_urn = area_code,
+            primary = primary_population,
+            secondary = secondary_population
+        ) |>
+        pivot_longer(
+            cols = c("primary", "secondary"),
+            names_to = c("phase"),
+            values_to = "number"
+        ) |>
+        inner_join(
+            ehe_data_year_group, population, by=c('phase','code_urn')
+        ) |>
+        mutate(
+            rate = round_half_up((total_ehe_number / number) * 100,2)
+        ) |>
+        select(
+            time_period,
+            time_identifier,
+            code_urn,
+            phase,
+            total_ehe_number,
+            rate
+        )
+
+    ehe_data_final <- rbind(ehe_data_total, ehe_data_year_group) |>
+        mutate(
+            phase = ifelse(is.na(phase), "total", phase)
+        ) |>
+        group_by(code_urn) |>
+        select(
+            code_urn,
+            phase,
+            ehe = total_ehe_number,
+            rate
+        ) |>
+        pivot_wider(
+            names_from = "phase",
+            values_from = c("ehe", "rate")
+        ) |>
+        mutate(
+            across(c(starts_with("ehe"), starts_with("rate")),
+                \(x) as.numeric(ifelse(!grepl("^[0-9.]+$", x,), -999, x)))
+        )
+
+    # Manually add missing London rows
+    missing_areas <- tibble(
+        code_urn = "E12000007"
+        )
+
+    # Add the columns needed and set to -999
+    missing_areas <- missing_areas |>
+        mutate(
+            ehe_total = -999,
+            ehe_primary = -999,
+            ehe_secondary = -999,
+            rate_total = -999,
+            rate_primary = -999,
+            rate_secondary = -999
+        )
+    
+    # Combine new rows
+    ehe_data_final <- bind_rows(ehe_data_final, missing_areas)
+
+    if(nrow(ehe_data_final) != (N_COUNT)) stop("Number of URNs wrong, check data")
+    if(any(is.na(ehe_data_final))) stop("NA Present in data, check data")
+
+    return(ehe_data_final)
+}
+
+
 combine_yorkshire_NE_regions <- function(code_urn) {
     #' Takes a vector of URN's and converts the URN for Yorkshire and the Humber (E12000003)
     #' and the North East (E12000001) to equivalent codes (E12000099) to keep in line with 
@@ -3244,6 +3256,7 @@ combine_yorkshire_NE_regions <- function(code_urn) {
         TRUE ~ code_urn
     )
 }
+
 
 make_breakdown <- function(fsm_status, first_language, sen_provision) {
 #' Takes FSM status, first language, and SEN provision vectors and assigns a
@@ -3349,21 +3362,4 @@ prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la,
     if(nrow(csv_table) != MSOA_COUNT) stop("some MSOA's missing")
     if(any(is.na(csv_table))) stop("NAs present in data")
     return(csv_table)
-}
-
-NA_conversion <- function(variable) {
-    #' Converts supressed or missing data from DfE using standard notation and 
-    #' returns a vector with NAs (signified by -999)
-    #' 
-    #' args:
-    #'      - variable: (chr) A vector of characters containing data, in chr format
-    #' 
-    #' returns:
-    #'      The vector including NAs and formated as numeric
-    #' 
-
-    case_when(
-        variable %in% c("z", "x", "c", "k") ~ -999,
-        TRUE ~ suppressWarnings(as.numeric(variable))
-            )
 }
