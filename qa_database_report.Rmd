@@ -2525,12 +2525,11 @@ la_codes <- prep_la_codes_download(la_codes_download, other_codes)
 number_la_lookup_data <- nrow(la_codes)
 la_lookup_data_row_result <- check_row_numbers(la_lookup_data, number_la_lookup_data)
 
-# everything except 'previous_ons_code', ons_name, la_fostering_urn, la_adoption_urn and rsa_name can be expected to be non-null
-la_lookup_data_blank_result <- check_no_nulls(la_lookup_data, c("la_name", "dfe_code", "ons_code", "ofsted_region",
-        "gor", "cygnum_id", "cygnum_name", "authority_type", "lais_code", "constabulary", 
-        "ofsted_url", "school_improvement_code"))
+la_lookup_data_blank_result <- check_no_nulls(la_lookup_data, "~all")
 
-la_lookup_data_data_match <- check_data_tables_match(la_lookup_data, la_codes, c("la_name","ons_code"))
+la_lookup_data_data_match <- check_data_tables_match(la_lookup_data, la_codes, c("la_name", "ons_code"))
+
+la_lookup_missing_areas <- check_missing_area_codes(la_lookup_data, "ons_code", "la")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -2558,6 +2557,15 @@ display_check_no_nulls_result(la_lookup_data_blank_result)
 #| include: TRUE
 
 display_table_mismatches(la_lookup_data_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(la_lookup_missing_areas)}
+#| label: print_la_lookup_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(la_lookup_missing_areas)
 ```
 
 
@@ -2661,6 +2669,7 @@ display_check_no_nulls_result(jtai_inspection_blank_result)
 display_table_mismatches(jtai_inspection_data_match)
 ```
 
+
 # Table `[_fes_destinations]`
 
 ```{r}
@@ -2724,6 +2733,7 @@ display_table_mismatches(fes_destinations_data_data_match)
 
 display_missing_area_codes(fes_destinations_missing_areas)
 ```
+
 
 # Table `[_fes_neet]`
 
