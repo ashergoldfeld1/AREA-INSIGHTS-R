@@ -1493,15 +1493,21 @@ prep_pp_area_download <- function(pp_data_dfe) {
                     }
             )
         ) |>
-        group_by(ons_code, la_name.x) |>
+        rename(
+            la_name = la_name.x
+        ) |>
+        group_by(ons_code, la_name) |>
         summarise(
-            n_pupils = sum(n_pupils),
-            pp_eligible_total = sum(pp_eligible_total),
-            deprivation_pp_eligible_primary = sum(deprivation_pp_eligible_primary),
-            deprivation_pp_eligible_secondary = sum(deprivation_pp_eligible_secondary),
+            n_pupils = sum(n_pupils, na.rm = TRUE),
+            pp_eligible_total = sum(pp_eligible_total, na.rm = TRUE),
+            n_primary_pupils = sum(n_primary_pupils, na.rm = TRUE), 
+            n_secondary_pupils = sum(n_secondary_pupils, na.rm = TRUE),
+            deprivation_pp_eligible_primary = sum(deprivation_pp_eligible_primary, na.rm = TRUE),
+            deprivation_pp_eligible_secondary = sum(deprivation_pp_eligible_secondary, na.rm = TRUE),
             dep_pp_percent_primary = janitor::round_half_up(deprivation_pp_eligible_primary / n_primary_pupils * 100, 5),
             dep_pp_percent_secondary = janitor::round_half_up(deprivation_pp_eligible_secondary / n_secondary_pupils * 100, 5),
             pp_percent_total = janitor::round_half_up(pp_eligible_total / n_pupils * 100, 5),
+            groups = "drop"
         )
 
         if(nrow(pp_data_join) != LA_COUNT + NAT_COUNT) stop("URNs missing")
