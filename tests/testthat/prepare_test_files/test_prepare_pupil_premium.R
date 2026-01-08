@@ -11,8 +11,8 @@ test_that("prep_pp_area_download returns expected structure", {
     expect_s3_class(result, "data.frame")
 
     expected_cols <- c(
-        "ons_code",
-        "la_name.x",
+        "code_urn",
+        "la_name",
         "n_pupils",
         "pp_eligible_total",
         "deprivation_pp_eligible_primary",
@@ -30,7 +30,7 @@ test_that("prep_pp_area_download computes correct percentages", {
     result <- prep_pp_area_download(pp_data)
 
     # Pick a known LA from your test data
-    row <- result[result$la_name.x == "Some LA Name", ]
+    row <- result[result$la_name == "Some LA Name", ]
 
     # Manually compute expected values
     expected_primary <- janitor::round_half_up(
