@@ -995,6 +995,7 @@ display_table_mismatches(sen_percent_data_match)
 display_missing_area_codes(sen_percent_missing_areas)
 ```
 
+
 # Table `[_sen_age_ey_percent]`
 
 Download all the data in a ZIP file from <https://explore-education-statistics.service.gov.uk/find-statistics/special-educational-needs-in-england/> and put into the `data` directory.
@@ -1066,6 +1067,7 @@ display_table_mismatches(sen_ey_age_percent_data_match)
 
 display_missing_area_codes(sen_ey_age_percent_missing_areas)
 ```
+
 
 # Table `[_ehcp_agegroup_percent]`
 

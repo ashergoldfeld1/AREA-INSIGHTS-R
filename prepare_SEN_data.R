@@ -39,7 +39,7 @@ dbWriteTable(daisy_area_insights_staging, "_sen_percent", sen_data, overwrite = 
 ### SEN by age ###
 ##################
 
-sen_ey_data <-
+sen_agegroup_data <-
     read_csv(unz(
         "./data/special-educational-needs-in-england_2024-25.zip",
         "data/sen_age_sex_.csv"
@@ -47,10 +47,10 @@ sen_ey_data <-
    prep_sen_ey_age_area_download()
 
 # Write the data to a CSV file
-write_csv(sen_ey_data, file = "output/sen_agegroup_percent.csv")
+write_csv(sen_agegroup_data, file = "output/sen_agegroup_percent.csv")
 
 # Write the table directly to the database
-dbWriteTable(daisy_area_insights_staging, "_sen_agegroup_percent", sen_ey_data, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_sen_agegroup_percent", sen_agegroup_data, overwrite = TRUE)
 
 
 

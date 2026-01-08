@@ -1542,7 +1542,7 @@ prep_sen_area_download <- function(sen_data) {
     #' NE and Y&H regions into one.
     #'
     #' Args:
-    #'   sen_data_area_dfe: (data.frame) the data from  `sen_phase_type_new.csv`` file.
+    #'   sen_data: (data.frame) the data from  `sen_phase_type_new.csv` file.
     #'
     #' Returns:
     #'   A data.frame with the area codes, phase groupings, and SEN percentages.
@@ -1599,7 +1599,6 @@ prep_sen_area_download <- function(sen_data) {
             )
         )
 
-
     # pivot the table wider
     sen_data_area_dfe <- pivot_wider(sen_data_area_dfe, names_from = "phase_type_grouping", 
         values_from = c(ends_with("_number"), ends_with("_percent")),
@@ -1622,13 +1621,14 @@ prep_sen_area_download <- function(sen_data) {
     return(sen_data_area_dfe)
 }
 
+
 prep_sen_ey_age_area_download <- function(sen_ey_age_data_area_dfe) {
     #' Filters the DfE SEN data from the
     #' special-educational-needs-in-england data. It also combines
     #' NE and Y&H regions into one.
     #'
     #' Args:
-    #'   sen_ey_age_data_area_dfe: (data.frame) the data from  `sen_age_sex_tidy.csv`` file.
+    #'   sen_ey_age_data_area_dfe: (data.frame) the data from  `sen_age_sex_tidy.csv` file.
     #'
     #' Returns:
     #'   A data.frame with the area codes and SEN percentages.
