@@ -531,10 +531,9 @@ prep_eal_download <- function(eal_data_dfe) {
     #'
     #' Returns:
     #'   A data.frame with the area codes and EAL percentages.
-    eal_download <-
-        eal_data_dfe |>
+    eal_download <- eal_data_dfe |>
+        slice_max(time_period) |>
         filter(
-            time_period == 202425,
             phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", 
                                         "State-funded secondary", "State-funded special school", 
                                         "Non-maintained special school", "State-funded nursery"),
@@ -569,7 +568,7 @@ prep_eal_download <- function(eal_data_dfe) {
             eal_number = `headcount_Known or believed to be other than English`,
             eal_percent = `percent_of_pupils_Known or believed to be other than English`
         )
-    if (length(unique(eal_la$code_urn)) != 153) stop("Number of local authorities is 
+    if (length(unique(eal_la$code_urn)) != LA_COUNT) stop("Number of local authorities is 
                                                       incorrect: check the data and filters.")
     if (any(is.na(eal_la$eal_percent))) stop("Some LA(s) are missing FSM values: check the data.")
 
@@ -609,7 +608,7 @@ prep_eal_download <- function(eal_data_dfe) {
             eal_percent = round_half_up(sum(`Known or believed to be other than English`) /
                                           sum(`Total`) * 100, 5)
         )
-    if (length(unique(eal_reg$code_urn)) != 8) stop("Number of regions is incorrect: check the data and filters.")
+    if (length(unique(eal_reg$code_urn)) != REGION_COUNT) stop("Number of regions is incorrect: check the data and filters.")
     if (any(is.na(eal_reg$eal_number))) stop("Some region(s) are missing FSM values: check the data.")
     if (any(is.na(eal_reg$eal_percent))) stop("Some region(s) are missing FSM values: check the data.")
 
@@ -650,10 +649,9 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
     #'   A data.frame with the area codes and fsm percentages.
     
     # 1. Load and filter data
-    fsm_data <-
-        fsm_data_dfe |>
+    fsm_data <- fsm_data_dfe |>
+        slice_max(time_period) |>
         filter(
-            time_period == 202425,
             # At writing, this is all phases, but limiting now in case this changes
             phase_type_grouping %in% c("Total", "State-funded AP school", "State-funded primary", 
                                        "State-funded secondary", "State-funded special school", 
@@ -680,7 +678,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
         ) 
 
     # Count the unique LA codes as not all have every type of provision
-    if (length(unique(la_fsm$code_urn)) != 153) stop("Number of local authorities is 
+    if (length(unique(la_fsm$code_urn)) != LA_COUNT) stop("Number of local authorities is 
                                                       incorrect: check the data and filters.")
     if (any(is.na(la_fsm$fsm_number_pupils))) stop("Some LA(s) are missing FSM values: check the data.")
     if (any(is.na(la_fsm$fsm_percent))) stop("Some LA(s) are missing FSM values: check the data.")
@@ -705,7 +703,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
             fsm_percent = sum(`known to be eligible for free school meals (used for FSM in Performance Tables)`) / 
                               sum(`number of pupils (used for FSM in Performance Tables)`) * 100
         )
-    if (length(unique(region_fsm$code_urn)) != 8) stop("Number of regions is incorrect: check the data and filters.")
+    if (length(unique(region_fsm$code_urn)) != REGION_COUNT) stop("Number of regions is incorrect: check the data and filters.")
     if (any(is.na(region_fsm$fsm_number_pupils))) stop("Some region(s) are missing FSM values: check the data.")
     if (any(is.na(region_fsm$fsm_percent))) stop("Some region(s) are missing FSM values: check the data.")
 

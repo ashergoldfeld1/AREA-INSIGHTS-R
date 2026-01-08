@@ -5,23 +5,13 @@
 #' Then also updates the data sources table on AI staging with the publication date (line 14)
 #' and update date (whenever it was ran)
 
-# 1. Load the required libraries.
-library(readr)
-
-
 # Update this when theres a new publication
 # needs to be in DD month in words then YYYY
 publication_date_str <- '05 June 2025'
 
 # import functions 
-base::source("./qa_data_functions.r")
-
-# set this option to prevent scientific notation, e.g. 100000 converts to 1e+05
-options("scipen" = 10)
-
-# Must set up and ODBC connection to 'daisy' server.
-ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
+source("./qa_data_functions.r")
+source("./helpers/constants.R")
 
 #### 1. EAL data #####
 # Read in the data.
@@ -34,11 +24,11 @@ eal_data <-
   # read_csv(eal_data_link) |>
   prep_eal_download()
 
-write_excel_csv(eal_data, file = "output/eal_table.csv")
+write_csv(eal_data, file = "output/eal_table.csv")
 
 
 # Write the table to the database.
-dbWriteTable(ai_staging_db, "_eal_percent", eal_data, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_eal_percent", eal_data, overwrite = TRUE)
 
 
 # Update data sources table
@@ -84,10 +74,10 @@ fsm_table <- dplyr::bind_rows(
 
 
 # 6. Write the table to a CSV.
-readr::write_excel_csv(fsm_table, file = "fsm_table.csv")
+readr::write_csv(fsm_table, file = "fsm_table.csv")
 
 # 7. Write the table to the database.
-dbWriteTable(ai_staging_db, "_fsm_percent", fsm_table, overwrite = TRUE)
+dbWriteTable(daisy_area_insights_staging, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 
 # Update data sources table
