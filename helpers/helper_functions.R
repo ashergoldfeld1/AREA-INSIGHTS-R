@@ -35,7 +35,6 @@ get_population_data <- function() {
     return(pop)
 }
 
-
 NA_conversion <- function(variable) {
     #' Converts supressed or missing data from DfE using standard notation and 
     #' returns a vector with NAs (signified by -999)
