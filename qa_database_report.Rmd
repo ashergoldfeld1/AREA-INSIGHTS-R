@@ -1722,6 +1722,8 @@ ey_oral_data_match <- check_data_tables_match(ey_oral, ey_oral_download, "code_u
 
 ey_oral_null_results <- check_no_nulls(ey_oral, "~all")
 
+ey_oral_missing_areas <- check_missing_area_codes(ey_oral, "code_urn", "region, la, national")
+
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1733,7 +1735,6 @@ ey_oral_null_results <- check_no_nulls(ey_oral, "~all")
 cat(ey_oral_row_result$message)
 ```
 
-
 2. Does the data match between the tables?
 
 ```{r class.output=chunk_pass(ey_oral_data_match)}
@@ -1742,7 +1743,6 @@ cat(ey_oral_row_result$message)
 
 display_table_mismatches(ey_oral_data_match)
 ```
-
 
 3. Are there unexpected Null values in the table?
 
@@ -1753,6 +1753,14 @@ display_table_mismatches(ey_oral_data_match)
 display_check_no_nulls_result(ey_oral_null_results)
 ```
 
+4. Are all URNs present
+
+```{r class.output = chunk_pass(ey_oral_missing_areas)}
+#| label: print_ey_oral_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(ey_oral_missing_areas)
+```
 
 # Table `[_early_years_pupil_premium]`
 
