@@ -131,6 +131,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     #' Returns:
     #'   A data.frame with the area codes, ages (0 to 18), and age groups 
     #' 
+    # 1. Filter and rename MSOA data 
     msoa_population <- msoa_population |>
         filter(str_detect(mnemonic, "^E")) |>
         mutate(
@@ -144,16 +145,17 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     # Check NA
     if (any(is.na(msoa_population))) warning("Some records have NA values.") 
 
-   la_population <- la_population |>
+    # 2.Filter and rename LA data
+    la_population <- la_population |>
         filter(str_detect(mnemonic, "^E"))
     
     # Check NA
     if (any(is.na(la_population))) warning("Some records have NA values.")
 
-    # Combine the two data frames by rows
+    # 3. Combine the two data frames by rows
     population <- rbind(la_population, msoa_population) 
 
-    # 3. Calculate population of ages 18 and under
+    # 4. Calculate population of ages 18 and under
     young_population <-
     population |>
     mutate(
@@ -228,8 +230,7 @@ prep_area_populations_download <- function(msoa_population, la_population) {
     )
     if (any(is.na(young_population))) warnings("Some records have NA values.")
 
-
-    # 4. Calculate percentages of population for each area
+    # 5. Calculate percentages of population for each area
     young_population <-
     young_population |>
     mutate(
@@ -241,6 +242,18 @@ prep_area_populations_download <- function(msoa_population, la_population) {
         .names = "{.col}_percent"
         )
     )
+
+    # 6. Quick data checks using constants from Constants.R
+    count_msoa <- nrow(filter(young_population, area_level == "MSOA"))
+    count_la <- nrow(filter(young_population, area_level == "UTLA"))
+    count_rgn <- nrow(filter(young_population, area_level == "RGN"))
+    count_ctry <- nrow(filter(young_population, area_level == "CTRY"))
+
+    if (count_msoa != MSOA_COUNT) stop("Number of MSOAs is incorrect.")
+    if (count_la != LA_COUNT) stop("Number of LAs is incorrect.")
+    if (count_rgn != REGION_COUNT) stop("Number of regions is incorrect.")
+    if (count_ctry != NAT_COUNT) stop("Number of countries is incorrect.")
+
     return(young_population)
 }
 

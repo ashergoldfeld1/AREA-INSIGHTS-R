@@ -7,27 +7,17 @@
 #' https://www.nomisweb.co.uk/datasets/pestsyoala and
 #' https://www.nomisweb.co.uk/datasets/pestoa2021
 #' 
-#' Follow documentation found in AREA-INIGHTS for further
-#' infomation on which catagories to select.
-
-# 1. Load the required libraries.
-library(readr)
-library(dplyr)
-library(stringr)
-library(odbc)
-library(dbplyr)
+#' Follow documentation found in AREA-INSIGHTS for further
+#' information on which categories to select.
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str_msoa <- '25 November 2024'
 publication_date_str_la <- '30 July 2025'
 
-base::source("./qa_data_functions.r")
-
-n_msoa <- 6856
-n_la <- 153
-n_region <- 8
-
+# 1. Import functions
+source("qa_data_functions.r")
+source("helpers/constants.R")
 
 # 2. Read all the data.
 
@@ -47,24 +37,12 @@ la_population <-
 
 young_population <- prep_area_populations_download(msoa_population, la_population)
 
-# 5. Quick data checks
-count_msoa <- nrow(filter(young_population, area_level == "MSOA"))
-count_la <- nrow(filter(young_population, area_level == "UTLA"))
-count_rgn <- nrow(filter(young_population, area_level == "RGN"))
-count_ctry <- nrow(filter(young_population, area_level == "CTRY"))
-if (count_msoa != n_msoa) stop("Number of MSOAs is incorrect.")
-if (count_la != n_la) stop("Number of LAs is incorrect.")
-if (count_rgn != n_region) stop("Number of regions is incorrect.")
-if (count_ctry != 1) stop("Number of countries is incorrect.")
-
-# 6. Write the data to a CSV file. These can be uploaded to the database 
+# 3. Write the data to a CSV file. These can be uploaded to the database 
 # into staging table, or checked for QA, or go to step 5.
 write_csv(young_population, file = "output/young_population.csv")
 
-# 7. Write the tables directly to the database
-ai_staging_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
-
-dbWriteTable(ai_staging_db, "_area_populations", young_population, overwrite = TRUE)
+# 4. Write the tables directly to the database
+dbWriteTable(daisy_area_insights_staging, "_area_populations", young_population, overwrite = TRUE)
 
 # Update data sources table
 publication_identifier = "area-populations-msoa"
