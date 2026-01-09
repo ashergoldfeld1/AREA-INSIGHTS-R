@@ -1,10 +1,11 @@
 library(testthat)
 
+msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
+la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
+
 test_that(
     "Function Reads and Processes Data Correctly",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         
         expect_s3_class(young_population, "data.frame")
@@ -16,8 +17,6 @@ test_that(
 test_that(
     "Output Contains Expected Columns",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         expected_cols <- c("area_level", "area_code", "total_population", 
                           "ey_population", "primary_population", 
@@ -29,8 +28,6 @@ test_that(
 test_that(
     "Output Has Correct Area Levels",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         area_levels <- unique(young_population$area_level)
         expected_levels <- c("MSOA", "UTLA", "RGN", "CTRY")
@@ -41,8 +38,6 @@ test_that(
 test_that(
     "All Population Values Are Non-Negative",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         numeric_cols <- names(young_population)[sapply(young_population, is.numeric)]
         for (col in numeric_cols) {
@@ -57,8 +52,6 @@ test_that(
 test_that(
     "Area Codes Are Present and Valid",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         expect_false(any(is.na(young_population$area_code)))
         expect_true(all(nchar(young_population$area_code) > 0))
@@ -68,8 +61,6 @@ test_that(
 test_that(
     "Young Population Sum Is Valid",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # Young population should be less than or equal to total population for each area
         valid_comparison <- young_population$young_population <= young_population$total_population
@@ -80,8 +71,6 @@ test_that(
 test_that(
     "Function Returns Consistent Results",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population_1 <- prep_area_populations_download(msoa_population, la_population)
         young_population_2 <- prep_area_populations_download(msoa_population, la_population)
         
@@ -94,8 +83,6 @@ test_that(
 test_that(
     "Population Aggregations Are Correct",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # For each row, check that age-specific populations make sense
         # young_population should be >= ey_population
@@ -108,8 +95,6 @@ test_that(
 test_that(
     "No NA Values In Output",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         expect_false(any(is.na(young_population)))
     }
@@ -118,8 +103,6 @@ test_that(
 test_that(
     "All Percentage Columns Are Present",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         percentage_cols <- c("ey_population_percent", "primary_population_percent",
                             "secondary_population_percent", "young_population_percent",
@@ -131,8 +114,6 @@ test_that(
 test_that(
     "Percentage Values Are Between 0 and 100",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         percentage_cols <- names(young_population)[grepl("_percent$", names(young_population))]
         for (col in percentage_cols) {
@@ -145,8 +126,6 @@ test_that(
 test_that(
     "Age-Specific Population Columns Are Present",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         age_cols <- c("age_0_population", "age_5_population", "age_10_population", 
                      "age_16_population", "age_18_population", "age_24_population")
@@ -157,8 +136,6 @@ test_that(
 test_that(
     "Age Range Population Aggregates Are Present",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         agg_cols <- c("age_16_17_population", "age_16_18_population", 
                      "age_19_21_population", "age_22_24_population")
@@ -169,8 +146,6 @@ test_that(
 test_that(
     "EY Population Is Sum of Ages 0-5",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # Check that ey_population is reasonable (should be approximately sum of ages 0-5)
         # We test that it's less than or equal to young_population
@@ -182,8 +157,6 @@ test_that(
 test_that(
     "Primary Population Is Subset of Young Population",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # Primary (ages 5-11) should be less than or equal to young (ages 0-18)
         expect_true(all(young_population$primary_population <= young_population$young_population, na.rm = TRUE))
@@ -193,8 +166,6 @@ test_that(
 test_that(
     "Secondary Population Is Subset of Young Population",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # Secondary (ages 12-16) should be less than or equal to young (ages 0-18)
         expect_true(all(young_population$secondary_population <= young_population$young_population, na.rm = TRUE))
@@ -204,8 +175,6 @@ test_that(
 test_that(
     "Age Range Populations Make Logical Sense",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # age_16_17 should be less than age_16_18 (adds age 18)
         expect_true(all(young_population$age_16_17_population <= young_population$age_16_18_population, na.rm = TRUE))
@@ -215,8 +184,6 @@ test_that(
 test_that(
     "Correct Number of Geographic Areas",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # Check that we have the expected counts for each area level
         msoa_count <- nrow(filter(young_population, area_level == "MSOA"))
@@ -234,8 +201,6 @@ test_that(
 test_that(
     "Total Population Equals Sum of All Age Groups",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # For at least some records, total_population should be greater than young_population
         # (since young is only 0-18)
@@ -247,8 +212,6 @@ test_that(
 test_that(
     "Output Is Grouped And Summarised Correctly",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         # Check that each area_code appears only once per area_level
         duplicates <- young_population |>
@@ -262,8 +225,6 @@ test_that(
 test_that(
     "Over 25 Population Is Present",
     {
-        msoa_population <- readRDS(testthat::test_path("../test_data/prep_area_population_msoa.RDS"))
-        la_population <- readRDS(testthat::test_path("../test_data/prep_area_population_LA.RDS"))
         young_population <- prep_area_populations_download(msoa_population, la_population)
         expect_true("over_25_population" %in% names(young_population))
         expect_true(all(young_population$over_25_population > 0, na.rm = TRUE),
