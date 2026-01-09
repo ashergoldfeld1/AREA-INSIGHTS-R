@@ -363,13 +363,7 @@ fsm_table <-
         I("dbo._fsm_percent") 
     ) 
 
-la_code_table <- 
-    tbl(
-        daisy_area_insights_staging,
-        I("dbo._common_la_names_ons_codes") 
-    ) 
-
-schools_context <- prep_schools_context(schools_datamart_table, ey_datamart_table, postcode_db_table, fsm_table, la_code_table)
+schools_context <- prep_schools_context(schools_datamart_table, ey_datamart_table, postcode_db_table, fsm_table)
 
 ```
 
@@ -2491,6 +2485,90 @@ display_missing_area_codes(exc_sus_missing_areas)
 ```
 
 
+# Table `[_local_authority_codes_lookup]`
+
+Download the data in its ZIP file from:
+
+* <https://get-information-schools.service.gov.uk/Guidance/LaNameCodes> 
+
+Then get the big spreadsheet of all Ofsted etc codes from the AI Sharepoint:
+* https://ofsted365.sharepoint.com/:x:/r/sites/TM-AreaInsights/Shared%20Documents/General/Development%20(coding,%20data,%20Figma)/Data/LA%20name%20and%20code%20lookups/LA%20Lookup%20all%20codes.csv?d=wc522096f1b304d728ba16185a9efff5b&csf=1&web=1&e=P4kgne>
+* aka Documents > General >  Development (coding, data, Figma) > Data > LA name and code lookups
+
+and place into the `data` directory.
+
+You don't need to extract the files from the ZIP file.
+
+```{r}
+#| label: load_la_lookup_data
+la_lookup_data <- tbl(
+  daisy_area_insights_staging,
+  in_schema(sql("dbo"), "_local_authority_codes_lookup")
+) |>
+  collect()
+
+la_codes_download <-
+    read_csv(
+        unz("./data/Results.zip", "EnglishLaNameCodes.csv")
+    ) 
+
+# Download table we got from social care which includes other Ofsted codes and url
+other_codes <-
+    read_csv("./data/LA name and code lookups.csv")
+
+la_codes <- prep_la_codes_download(la_codes_download, other_codes)
+```
+
+```{r}
+#| label: la_names_data
+
+number_la_lookup_data <- nrow(la_codes)
+la_lookup_data_row_result <- check_row_numbers(la_lookup_data, number_la_lookup_data)
+
+la_lookup_data_blank_result <- check_no_nulls(la_lookup_data, "~all")
+
+la_lookup_data_data_match <- check_data_tables_match(la_lookup_data, la_codes, c("la_name", "ons_code"))
+
+la_lookup_missing_areas <- check_missing_area_codes(la_lookup_data, "ons_code", "la")
+```
+
+1. Does the number of records match the expected number of records?
+
+```{r class.output=chunk_pass(la_lookup_data_row_result)}
+#| label: print_la_lookup_data_row_result
+#| include: TRUE
+
+cat(la_lookup_data_row_result$message)
+```
+
+2. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(la_lookup_data_blank_result)}
+#| label: print_la_lookup_data_blank_result
+#| include: TRUE
+
+display_check_no_nulls_result(la_lookup_data_blank_result)
+```
+
+3. Does the data match between the tables?
+
+```{r class.output=chunk_pass(la_lookup_data_data_match)}
+#| label: print_la_names_lookup_data_match
+#| include: TRUE
+
+display_table_mismatches(la_lookup_data_data_match)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output=chunk_pass(la_lookup_missing_areas)}
+#| label: print_la_lookup_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(la_lookup_missing_areas)
+```
+
+
 # Table `[_common_la_names_ons_codes]`
 
 ```{r}
@@ -2542,6 +2620,7 @@ display_check_no_nulls_result(la_names_data_blank_result)
 display_table_mismatches(la_names_data_data_match)
 ```
 
+
 # Table `[_jtai]`
 
 ```{r}
@@ -2589,6 +2668,7 @@ display_check_no_nulls_result(jtai_inspection_blank_result)
 #| include: TRUE
 display_table_mismatches(jtai_inspection_data_match)
 ```
+
 
 # Table `[_fes_destinations]`
 
@@ -2653,6 +2733,7 @@ display_table_mismatches(fes_destinations_data_data_match)
 
 display_missing_area_codes(fes_destinations_missing_areas)
 ```
+
 
 # Table `[_fes_neet]`
 

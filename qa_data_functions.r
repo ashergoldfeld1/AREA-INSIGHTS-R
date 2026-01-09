@@ -52,6 +52,67 @@ library(sf)
 source("./helpers/helper_functions.R")
 source("./helpers/constants.R")
 
+get_la_name_ons_codes <- function() {
+    #' Connects to the staging database and retrieves the LA name and ONS code lookup table.
+    #' 
+    #' Returns:
+    #'  A data.frame with the LA names and ONS codes.
+    #' 
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+
+    lookup_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_common_la_names_ons_codes")
+        ) |>
+            collect()
+
+    return(lookup_data)
+}
+
+
+prep_la_codes_download <- function(la_codes_data, other_codes_data) {
+    #' Extracts and filters the LA codes data from the DfE file
+    #' It selects relevant columns and renames them.
+    #' Then it joins with other codes data to get additional Ofsted codes.
+    #'
+    #' Args:
+    #'   la_codes_data: (data.frame) the data from ons file.
+    #'   other_codes_data: (data.frame) the data from other codes file.
+    #'
+    #' Returns:
+    #'   A data.frame with the area codes, names, and other Ofsted codes.
+    #' 
+    la_codes_data <- la_codes_data |>
+        rename(
+        "la_name" = "English local authority (LA) name",
+        "dfe_code" = "Get Information about Schools (GIAS) local authority (LA) code",
+        "ons_code" = "Office for National Statistics (ONS) local authority (LA) code (also known as Government Statistical Service (GSS) local authority (LA) code on GIAS)"
+    )
+
+    la_codes <- left_join(la_codes_data, other_codes_data, by = join_by(dfe_code, ons_code)) |>
+        select(-correct_name) |>
+        filter(ofsted_region %in% c("East Midlands",
+            "East of England",
+            "London",
+            "North East, Yorkshire and The Humber",
+            "North West",
+            "South East",
+            "South West",
+            "West Midlands")) |>
+        mutate_all(~replace(., is.na(.), -999))
+        
+    if(nrow(la_codes) != LA_COUNT) stop("Not all LAs present, check data")
+        
+    return(la_codes)
+}
+
+
 prep_area_populations_download <- function(msoa_population, la_population) {
     #' Extracts and filters the ONS population data
     #' It sums 0-5 for ey_population
@@ -236,20 +297,7 @@ prep_area_send_download <- function(area_send_data) {
         )
         
     # get la name lookup data from staging database
-    daisy_area_insights_staging <- dbConnect(
-        odbc::odbc(),
-        "daisy",
-        database = "area_insights_staging",
-        driver = "ODBC Driver 17 for SQL Server"
-    )
-
-    lookup_data <-
-        tbl(
-            daisy_area_insights_staging,
-            in_schema(sql("dbo"), "_common_la_names_ons_codes")
-        ) |>
-            collect()
-
+    lookup_data <- get_la_name_ons_codes()
 
     # joined with la name lookup table
     area_send_data_joined <- left_join(
@@ -710,7 +758,7 @@ prep_fsm_area_download <- function(fsm_data_dfe) {
 }
 
 
-prep_schools_context <- function(schools_context_data, ey_context_data, postcode_db_table, fsm_table, la_code_table) {
+prep_schools_context <- function(schools_context_data, ey_context_data, postcode_db_table, fsm_table) {
     #' Recreates the stored procedure creating the schools context table
     #'
     #' Args:
@@ -911,7 +959,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
         )
     )
 
-    la_code_table <- la_code_table |> collect()
+    la_code_table <- get_la_name_ons_codes()
 
     final_table <- source_tables_joined |>
         left_join(la_code_table, by = c("local_authority" = "la_name")) |>
@@ -2038,19 +2086,7 @@ prep_ilacs_outcomes <- function(ilacs_data) {
         filter(rn == 1) |>
         select(-rn)
 
-    daisy_area_insights_staging <- dbConnect(
-        odbc::odbc(),
-        "daisy",
-        database = "area_insights_staging",
-        driver = "ODBC Driver 17 for SQL Server"
-    )
-
-    lookup_data <-
-        tbl(
-            daisy_area_insights_staging,
-            in_schema(sql("dbo"), "_common_la_names_ons_codes")
-        ) |>
-            collect()
+    lookup_data <- get_la_name_ons_codes()
     
     # joined with la name lookup table
     ilacs_data_joined <- left_join(
@@ -2885,11 +2921,7 @@ prep_jtai_data <- function(jtai_datamart_db) {
     )
 
   # Load LA name to ONS code lookup table
-  lookup_data <- tbl(
-    daisy_area_insights_staging,
-    I("dbo._common_la_names_ons_codes")
-  ) |>
-    collect()
+  lookup_data <- get_la_name_ons_codes()
 
   # Join with lookup and select final columns
   jtai_data_joined <- filtered_jtai |>
