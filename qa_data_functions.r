@@ -14,7 +14,6 @@
 #' * prep_ey_pp_area_download
 #' * prep_ey_funded_takeup_download
 #' * prep_pp_area_download
-#' * prep_pp_area_download
 #' * prep_sen_area_download
 #' * prep_sen_ey_age_area_download
 #' * prep_ehcp_agegroup_area_download
@@ -1437,23 +1436,17 @@ prep_ey_funded_takeup_download <- function(ey_funded_takeup_data_dfe) {
 
 
 prep_pp_area_download <- function(pp_data_dfe) {
-    #' Filters the DfE pupil premium data from allocations and the conditions of grant for pupil premium publication. It also combines
-    #' NE and Y&H regions into one.
+    #' Filters the DfE pupil premium data from allocations and the conditions of grant. 
+    #' It also combines NE and Y&H regions into one.
     #'
     #' Args:
     #'   pp_data_dfe: (data.frame) the data from  `Pupil_Premium_2025_to_2026_indicative_allocations__June_2025_.ods` or equivalent file.
     #'
     #' Returns:
     #'   A data.frame with the area codes, phases and pupil premium percent.
+
     pp_data <-
         pp_data_dfe |>
-        rename(
-            "Primary pupils deprivation allocation (£)" = "Pupil Premium Allocation (£)...7",
-            "Secondary pupils deprivation allocation (£)" = "Pupil Premium Allocation (£)...11",
-            "Service child allocation (£)" = "Pupil Premium Allocation (£)...13",
-            "Post-LAC allocation (£)" = "Pupil Premium Allocation (£)...15",
-            "PP plus for Looked after children allocation (£)" = "Pupil Premium Allocation (£)...17"
-        ) |>
         select(
             code_urn = `Local Authority Code`,
             la_name = `Local Authority Name`,
@@ -1463,13 +1456,9 @@ prep_pp_area_download <- function(pp_data_dfe) {
             pp_eligible_total = `Total pupils eligible for the Pupil Premium`,
             deprivation_pp_eligible_primary = `Number of Primary pupils eligible for the Deprivation Pupil Premium`,
             deprivation_pp_eligible_secondary = `Number of Secondary pupils eligible for the Deprivation Pupil Premium`
-
         ) |>
         mutate(
-            across(n_pupils:pp_eligible_total, as.numeric),
-            pp_percent_total = janitor::round_half_up(pp_eligible_total / n_pupils * 100, 5),
-            dep_pp_percent_primary = janitor::round_half_up(deprivation_pp_eligible_primary / n_primary_pupils * 100, 5),
-            dep_pp_percent_secondary = janitor::round_half_up(deprivation_pp_eligible_secondary / n_secondary_pupils * 100, 5),
+            suppressWarnings(across(n_pupils:pp_eligible_total, as.numeric)),
             code_urn = case_when(
                 la_name == "ENGLAND" ~ "E92000001",
                 TRUE ~ as.character(code_urn)
@@ -1480,17 +1469,8 @@ prep_pp_area_download <- function(pp_data_dfe) {
             code_urn != "N/A"
         )
 
-    ai_db <- dbConnect(odbc::odbc(), "daisy", database = "area_insights_staging")
 
-    la_codes <-
-        tbl(
-            ai_db,
-            I("dbo._local_authority_codes_lookup")
-        ) |>
-        collect() |>
-        mutate(
-            dfe_code = as.character(dfe_code)
-        )
+    la_codes <- get_la_codes()
 
     pp_data_join <-
         left_join(
@@ -1499,41 +1479,44 @@ prep_pp_area_download <- function(pp_data_dfe) {
             by = c("code_urn" = "dfe_code")
         ) |>
         mutate(
-            ons_code = case_when(
+            ons_code = combine_yorkshire_NE_regions(case_when(
                 is.na(ons_code) ~ code_urn,
                 TRUE ~ ons_code
-            ),
-            # use -999 to indicate suppression due to small numbers
-            pp_eligible_total = case_when(
-                is.na(pp_eligible_total) ~ -999,
-                TRUE ~ pp_eligible_total
-            ),
-            pp_percent_total = case_when(
-                is.na(pp_percent_total) ~ -999,
-                TRUE ~ pp_percent_total
-            ),
-            deprivation_pp_eligible_primary = case_when(
-                is.na(deprivation_pp_eligible_primary) ~ -999,
-                TRUE ~ deprivation_pp_eligible_primary
-            ),
-            dep_pp_percent_primary = case_when(
-                is.na(dep_pp_percent_primary) ~ -999,
-                TRUE ~ dep_pp_percent_primary
-            ),
-            deprivation_pp_eligible_secondary = case_when(
-                is.na(deprivation_pp_eligible_secondary) ~ -999,
-                TRUE ~ deprivation_pp_eligible_secondary
-            ),
-            dep_pp_percent_secondary = case_when(
-                is.na(dep_pp_percent_secondary) ~ -999,
-                TRUE ~ dep_pp_percent_secondary
-            ),
+            ))
         ) |>
         select(
-            code_urn = ons_code,
+            -code_urn
+        ) |>
+        rename(
             la_name = la_name.x,
-            n_pupils, pp_eligible_total, pp_percent_total, deprivation_pp_eligible_primary, dep_pp_percent_primary, deprivation_pp_eligible_secondary, dep_pp_percent_secondary
+            code_urn = ons_code
+        ) |>
+        group_by(code_urn, la_name) |>
+        summarise(
+            n_pupils = sum(n_pupils),
+            pp_eligible_total = sum(pp_eligible_total),
+            deprivation_pp_eligible_primary = sum(deprivation_pp_eligible_primary),
+            deprivation_pp_eligible_secondary = sum(deprivation_pp_eligible_secondary),
+            dep_pp_percent_primary = janitor::round_half_up(deprivation_pp_eligible_primary / n_primary_pupils * 100, 5),
+            dep_pp_percent_secondary = janitor::round_half_up(deprivation_pp_eligible_secondary / n_secondary_pupils * 100, 5),
+            pp_percent_total = janitor::round_half_up(pp_eligible_total / n_pupils * 100, 5),
+            .groups = "drop"
+        ) |>
+        mutate(
+            across(
+                c(ends_with("total"), ends_with("primary"), ends_with("secondary")),
+                    \(x) {
+                        case_when(
+                            is.na(x) ~ -999,
+                            TRUE ~ x
+                        )
+                    }
+            )
         )
+
+        if(nrow(pp_data_join) != LA_COUNT + NAT_COUNT) stop("URNs missing")
+        
+        return(pp_data_join)
 }
 
 prep_sen_area_download <- function(sen_data) {
