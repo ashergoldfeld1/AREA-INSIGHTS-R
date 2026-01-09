@@ -33,10 +33,13 @@
 #' * arrange_key_stage_4_data
 #' * prep_cross_border_movement_data
 #' * prep_exclusions_suspensions_data 
-#' * data_sources_update
+#' * data_sources_update - needs to move to helper functions
 #' * prep_jtai_data
 #' * prep_fes_neet_download
 #' * prep_fes_destinations_download
+#' * prep_la_geometry_download
+#' * prep_ehe_data_download
+#' * combine_yorkshire_NE_regions - needs to move to helper functions
 #' * prep_msoa_geometry
 
 # packages
@@ -3106,6 +3109,7 @@ prep_fes_destinations_download <- function(fes_destinations){
   return(fes_destinations_download)
 }
 
+
 prep_la_geometry_download <- function(dat, lookup_la) {
     #' Prepare Local Authority GeoJSON and CSV Table
     #'
@@ -3195,7 +3199,6 @@ prep_la_geometry_download <- function(dat, lookup_la) {
 }
 
 
-
 prep_ehe_data_download <- function(ehe_data) {
     #' This function prepares Electively Home Educated children (ehe)
     #' to be uploaded to the area insights data base. 
@@ -3239,6 +3242,7 @@ prep_ehe_data_download <- function(ehe_data) {
             !(code_urn %in% c("E13000001","E13000002"))
         )
 
+    # Summarise total data
     ehe_data_total <- ehe_data_filtered |>
         filter(
             filter_group == "Total"
@@ -3256,6 +3260,7 @@ prep_ehe_data_download <- function(ehe_data) {
             rate = mean(rate, na.rm = FALSE)
         )
     
+    # Summarise year group data
     ehe_data_year_group <- ehe_data_filtered |>
         filter(
             filter_group == "Year group"
