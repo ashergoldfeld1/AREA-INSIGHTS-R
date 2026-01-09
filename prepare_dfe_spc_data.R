@@ -4,6 +4,8 @@
 #' 2. FSM
 #' Then also updates the data sources table on AI staging with the publication date (line 14)
 #' and update date (whenever it was ran)
+#' Download data from https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25
+
 
 # Update this when theres a new publication
 # needs to be in DD month in words then YYYY
@@ -12,20 +14,18 @@ publication_date_str <- '05 June 2025'
 # import functions 
 source("./qa_data_functions.r")
 source("./helpers/constants.R")
+source("./helpers/helper_functions.R")
 
 #### 1. EAL data #####
 # Read in the data.
-# Download data from https://explore-education-statistics.service.gov.uk/find-statistics/school-pupils-and-their-characteristics/2024-25
 eal_data <-
   read_csv(unz(
     "./data/school-pupils-and-their-characteristics_2024-25.zip",
     "data/spc_pupils_ethnicity_and_language.csv"
   )) |>
-  # read_csv(eal_data_link) |>
   prep_eal_download()
 
 write_csv(eal_data, file = "output/eal_table.csv")
-
 
 # Write the table to the database.
 dbWriteTable(daisy_area_insights_staging, "_eal_percent", eal_data, overwrite = TRUE)
@@ -49,34 +49,45 @@ data_sources_update(publication_identifier, card_title, publication_name, publis
 #### 2. FSM data #####
 # Read in the data.
 area_fsm <-
-  readr::read_csv(base::unz(
+  read_csv(unz(
     "./data/school-pupils-and-their-characteristics_2024-25.zip",
     "data/spc_pupils_fsm.csv"
   )) |>
   prep_fsm_area_download()
 
 school_fsm <-
-  readr::read_csv(base::unz(
+  read_csv(unz(
     "./data/school-pupils-and-their-characteristics_2024-25.zip",
     "supporting-files/spc_school_level_underlying_data_2025.csv"
-  ))  |>
+  )) |>
   prep_fsm_school_download()
 
-# 5. Append the two tables.
-fsm_table <- dplyr::bind_rows(
+# Append the two tables.
+fsm_table <- bind_rows(
   area_fsm,
   school_fsm
-) |>
+  ) |>
   # do rounding here for consistency and to apply to all areas
-  dplyr::mutate(
+  mutate(
     fsm_percent = janitor::round_half_up(fsm_percent, 5)
+  ) |>
+    mutate(
+        across(
+            ends_with(c("_pupils", "_percent")),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
   )
 
 
-# 6. Write the table to a CSV.
-readr::write_csv(fsm_table, file = "fsm_table.csv")
+# Write the table to a CSV.
+write_csv(fsm_table, file = "output/fsm_table.csv")
 
-# 7. Write the table to the database.
+# Write the table to the database.
 dbWriteTable(daisy_area_insights_staging, "_fsm_percent", fsm_table, overwrite = TRUE)
 
 
