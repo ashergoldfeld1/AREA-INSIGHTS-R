@@ -1257,11 +1257,11 @@ prep_fsm_school_download <- function(fsm_data_school_dfe) {
             code_urn = as.character(urn),
             # Some schools have values suppressed or not present. These are included as -999.
             fsm_number_pupils = as.numeric(case_when(
-                `number of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ -999,
+                `number of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
                 TRUE ~ `number of pupils known to be eligible for free school meals (Performance Tables)`
             )),
             fsm_percent = as.numeric(case_when(
-                `% of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ -999,
+                `% of pupils known to be eligible for free school meals (Performance Tables)` == "z" ~ NA,
                 TRUE ~ `% of pupils known to be eligible for free school meals (Performance Tables)`
 		    ))
         )
