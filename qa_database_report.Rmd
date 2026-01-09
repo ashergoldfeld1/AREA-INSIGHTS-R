@@ -1756,7 +1756,7 @@ display_table_mismatches(ey_oral_data_match)
 display_check_no_nulls_result(ey_oral_null_results)
 ```
 
-4. Are all URNs present
+4. Are there any missing or extra areas?
 
 ```{r class.output = chunk_pass(ey_oral_missing_areas)}
 #| label: print_ey_oral_missing_areas_row_result
