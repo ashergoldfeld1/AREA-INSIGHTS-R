@@ -50,6 +50,7 @@ library(janitor)
 library(DBI)
 library(dbplyr)
 library(sf)
+library(readODS)
 
 source("./helpers/helper_functions.R")
 source("./helpers/constants.R")
@@ -2099,55 +2100,65 @@ prep_ey_oral_download <- function(oral_data) {
 
 
     # sort out regional data
-    oral_data_regional <- oral_data_regional %>% 
+    oral_data_regional <- oral_data_regional |> 
         rename(
             code_urn = `Region code`,
             examined = `Examined`,
-            pupil_percent = `Percentage d3mft>0`
-            ) %>%
+            pupil_percent = `Percentage d3mft>0`,
+            population = `5 year old population estimate (mid 2022)`
+            ) |>
         mutate(
-        code_urn = case_when(
-            code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
-            TRUE ~ code_urn
-        ),
-        percent_examined = round((examined / `5 year old population estimate (mid 2022)`) *100, 2)
-        ) %>%
-        group_by(code_urn) %>%
+        code_urn = combine_yorkshire_NE_regions(code_urn),
+        examined = suppressWarnings(as.numeric(gsub("c", "-999", as.character(examined)))),
+        pupil_percent = suppressWarnings(as.numeric(gsub("c", "-999", as.character(pupil_percent)))),
+        population = suppressWarnings(as.numeric(as.character(population))),
+        percent_examined = ifelse(
+            is.na(population) | population == 0,
+            -999,
+            round((examined / population) * 100, 2)
+        )
+        ) |>
+        group_by(code_urn) |>
         summarise(
             pupil_percent = mean(pupil_percent, na.rm = TRUE),
             examined = sum(examined, na.rm = TRUE),
             percent_examined = mean(percent_examined, na.rm = TRUE),
             .groups = 'drop'
-        ) %>%
+        ) |>
         select(
         code_urn, examined, percent_examined, pupil_percent
         ) 
 
     # sort out la data
-    oral_data_la <- oral_data_la %>% 
+    oral_data_la <- oral_data_la |> 
         rename(
             code_urn = `Upper tier LA code`,
             examined = `Examined`,
-            pupil_percent = `Percentage d3mft>0`
-            ) %>% 
-        mutate(across(everything(), ~ {
-        x <- as.character(.)
-        x[x == "c"] <- -999
-        type.convert(x, as.is = TRUE)  # Convert back to numeric
-        }),
-        percent_examined = ifelse(
-        examined == -999,
-        -999,  # if data is suppressed dont calc the percentage leave as -999 flag
-        round((examined / `5 year old population estimate (mid 2022)`) * 100, 2)
-        )) %>%
+            pupil_percent = `Percentage d3mft>0`,
+            population = `5 year old population estimate (mid 2022)`
+            ) |> 
+        mutate(
+            examined = suppressWarnings(as.numeric(gsub("c", "-999", as.character(examined)))),
+            pupil_percent = suppressWarnings(as.numeric(gsub("c", "-999", as.character(pupil_percent)))),
+            population = suppressWarnings(as.numeric(as.character(population))),
+            percent_examined = ifelse(
+                examined == -999 | is.na(population) | population == 0,
+                -999,  # if data is suppressed dont calc the percentage leave as -999 flag
+                round((examined / population) * 100, 2)
+            )
+        ) |>
         select(
         code_urn, examined, percent_examined, pupil_percent
         )
 
     # join tables together
-    oral_data <- rbind(oral_data_regional,oral_data_la)
+    oral_data <- rbind(oral_data_regional, oral_data_la)
+    
+    # Replace any remaining NAs with -999
+    oral_data[is.na(oral_data)] <- -999
+    
+    return(oral_data)
 }
-
 
 prep_attendance_weekly <- function(dfe_weekly_attendance_data, time_id) {
     #' Filters the DfE data on pupil attendance. 

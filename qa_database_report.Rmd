@@ -1720,6 +1720,8 @@ ey_oral_row_result <- check_row_numbers(ey_oral, number_ey_oral)
 
 ey_oral_data_match <- check_data_tables_match(ey_oral, ey_oral_download, "code_urn")
 
+ey_oral_null_results <- check_no_nulls(ey_oral, "~all")
+
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1739,6 +1741,16 @@ cat(ey_oral_row_result$message)
 #| include: TRUE
 
 display_table_mismatches(ey_oral_data_match)
+```
+
+
+3. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(ey_oral_null_results)}
+#| label: print_ey_oral_null_results
+#| include: TRUE
+
+display_check_no_nulls_result(ey_oral_null_results)
 ```
 
 
