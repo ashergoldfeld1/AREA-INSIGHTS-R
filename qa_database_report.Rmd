@@ -786,6 +786,17 @@ area_fsm <-
     bind_rows(
         prep_fsm_area_download(fsm_area_download),
         prep_fsm_school_download(fsm_school_download)
+    ) |>
+    mutate(
+        across(
+            ends_with(c("_pupils", "_percent")),
+            \(x) {
+                case_when(
+                    is.na(x) ~ -999,
+                    TRUE ~ x
+                )
+            }
+        )
     )
 ```
 
@@ -840,6 +851,8 @@ display_table_mismatches(fsm_percent_data_match)
 
 4. Are there any missing or extra areas?
 
+The extra codes here are school urns.
+
 ```{r class.output=chunk_pass(fsm_percent_missing_areas)}
 #| label: print_fsm_percent_missing_areas_row_result
 #| include: TRUE
@@ -867,7 +880,6 @@ eal_download <- read_csv(unz(
         "./data/school-pupils-and-their-characteristics_2024-25.zip",
         "data/spc_pupils_ethnicity_and_language.csv"
     )) |>
-    # read_csv(eal_data_link) |>
     prep_eal_download()
 ```
 
@@ -883,7 +895,6 @@ eal_percent_blank_result <- check_no_nulls(eal_data, "~all")
 eal_percent_data_match <- check_data_tables_match(eal_data, eal_download, "code_urn")
 
 eal_percent_missing_areas <- check_missing_area_codes(eal_data, "code_urn", "la_national_region")
-
 ```
 
 1. Does the number of records match the expected number of records?

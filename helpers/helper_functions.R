@@ -43,13 +43,13 @@ NA_conversion <- function(variable) {
     #'      - variable: (chr) A vector of characters containing data, in chr format
     #' 
     #' returns:
-    #'      The vector including NAs and formated as numeric
+    #'      The vector including NAs and formatted as numeric
     #' 
 
     case_when(
         variable %in% c("z", "x", "c", "k") ~ -999,
         TRUE ~ suppressWarnings(as.numeric(variable))
-            )
+        )
 }
 
 
@@ -120,7 +120,6 @@ web_scrap_download_url <- function(page) {
     html_node('input[data-testid="copy-download-url"]') |>
     html_attr("value")
 }
-
 
 
 web_scrape_check_successful_download <- function(download_url, data_name, data_log, current_time) {
