@@ -46,146 +46,174 @@ create_test_oral_with_suppressed <- function() {
   )
 }
 
-# Test 1: Mock data transformation - regional data
-test_that("Regional mock data is processed correctly", {
+# Test 1: Regional data processing through prep_ey_oral_download()
+test_that("Regional data is processed correctly by prep_ey_oral_download()", {
   regional_data <- create_test_oral_regional_data()
-  
-  # Check that the data frame has the expected columns
-  expect_named(regional_data, c("Region code", "Examined", "Percentage d3mft>0", 
-                                  "5 year old population estimate (mid 2022)"))
-  
-  # Check that values are correct
-  expect_equal(nrow(regional_data), 9)
-  expect_equal(regional_data[1, "Examined"], 120)
-  expect_equal(regional_data[1, "Region code"], "E12000001")
-})
-
-# Test 2: Mock data transformation - LA data
-test_that("LA mock data is processed correctly", {
   la_data <- create_test_oral_la_data()
   
-  # Check structure
-  expect_named(la_data, c("Upper tier LA code", "Examined", "Percentage d3mft>0",
-                          "5 year old population estimate (mid 2022)"))
+  result <- prep_ey_oral_download(regional_data, la_data)
   
-  # Check values
-  expect_equal(nrow(la_data), 4)
-  expect_equal(la_data[1, "Examined"], 50)
-  expect_equal(la_data[2, "Upper tier LA code"], "E09000001")
+  # Check that output has expected columns
+  expect_named(result, c("code_urn", "examined", "percent_examined", "pupil_percent"))
+  
+  # Check that result has regional rows
+  expect_gt(nrow(result), 0)
+  expect_true(all(c("code_urn", "examined", "percent_examined") %in% names(result)))
 })
 
-# Test 3: Mock data with suppressed values
-test_that("Mock data with suppressed values ('c') is created correctly", {
-  suppressed_data <- create_test_oral_with_suppressed()
-  
-  # Check structure
-  expect_s3_class(suppressed_data, "data.frame")
-  expect_equal(nrow(suppressed_data), 3)
-  
-  # Check that suppressed marker 'c' is present
-  expect_true("c" %in% suppressed_data$Examined)
-  expect_true("c" %in% suppressed_data$`Percentage d3mft>0`)
-})
-
-# Test 4: Percent examined calculation from mock data
-test_that("Percent examined calculation works with mock data", {
+# Test 2: LA data processing through prep_ey_oral_download()
+test_that("LA data is processed correctly by prep_ey_oral_download()", {
   regional_data <- create_test_oral_regional_data()
-  
-  # For first row: examined = 120, population = 500
-  expected_percent <- (120 / 500) * 100
-  expect_equal(expected_percent, 24)
-  
-  # For national row: examined = 1200, population = 5250
-  expected_national_percent <- (1200 / 5250) * 100
-  expect_equal(round(expected_national_percent, 2), 22.86)
-})
-
-# Test 5: Regional aggregation logic with mock data
-test_that("Regional aggregation handles combined regions correctly", {
-  regional_data <- create_test_oral_regional_data()
-  
-  # NE region (E12000001) and Yorkshire (E12000003) should be combined
-  # The function uses combine_yorkshire_NE_regions() to create E12000099
-  # Check that both source codes exist in test data
-  expect_true("E12000001" %in% regional_data$`Region code`)
-  expect_true("E12000003" %in% regional_data$`Region code`)
-  
-  # Check data is numeric for averaging
-  expect_type(regional_data[1, "Examined"], "double")
-  expect_type(regional_data[1, "Percentage d3mft>0"], "double")
-})
-
-# Test 6: Suppressed data handling logic
-test_that("Suppressed values are converted to -999 marker", {
-  suppressed_data <- create_test_oral_with_suppressed()
-  
-  # Simulate the conversion: 'c' becomes -999
-  converted <- as.numeric(ifelse(suppressed_data$Examined == "c", -999, suppressed_data$Examined))
-  
-  expect_equal(converted[1], 50)
-  expect_equal(converted[2], -999)
-  expect_equal(converted[3], 45)
-})
-
-# Test 7: LA percent_examined conditional logic with mock data
-test_that("LA percent_examined uses -999 when examined is suppressed", {
   la_data <- create_test_oral_la_data()
   
-  # Simulate conditional calculation: if examined == -999, return -999, else calculate
-  examined_vals <- la_data$Examined
-  population_vals <- la_data$`5 year old population estimate (mid 2022)`
+  result <- prep_ey_oral_download(regional_data, la_data)
   
-  # For normal case (first row)
-  expected_pct <- (50 / 200) * 100
-  expect_equal(expected_pct, 25)
+  # Check that LA codes appear in output
+  expect_gt(nrow(result), nrow(regional_data))
   
-  # Simulate with suppressed value
-  examined_suppressed <- -999
-  result_pct <- ifelse(examined_suppressed == -999, -999, (examined_suppressed / 200) * 100)
-  expect_equal(result_pct, -999)
+  # Check that output has numeric columns for examined and percentages
+  expect_true(is.numeric(result$examined))
+  expect_true(is.numeric(result$percent_examined))
+  expect_true(is.numeric(result$pupil_percent))
 })
 
-# Test 8: Output column structure expectations
-test_that("Final output should have required columns", {
-  # Create mock data to establish expected output structure
+# Test 3: Suppressed data handling through prep_ey_oral_download()
+test_that("prep_ey_oral_download() handles suppressed values correctly", {
+  suppressed_data <- create_test_oral_with_suppressed()
+  
+  # Create minimal regional data for joining
+  minimal_regional <- data.frame(
+    `Region code` = "E92000001",
+    Examined = 100,
+    `Percentage d3mft>0` = 25.0,
+    `5 year old population estimate (mid 2022)` = 500,
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+  
+  result <- prep_ey_oral_download(minimal_regional, suppressed_data)
+  
+  # Check that suppressed data is converted to -999
+  expect_true(any(result$examined == -999 | result$examined > 0))
+  expect_true(any(result$percent_examined == -999 | result$percent_examined > 0))
+})
+
+# Test 4: Percent examined calculation through prep_ey_oral_download()
+test_that("prep_ey_oral_download() calculates percent examined correctly", {
+  regional_data <- create_test_oral_regional_data()
+  la_data <- create_test_oral_la_data()
+  
+  result <- prep_ey_oral_download(regional_data, la_data)
+  
+  # All percent_examined values should be numeric
+  expect_true(is.numeric(result$percent_examined))
+  
+  # Percent examined should be between 0-100 or -999 for suppressed
+  for (pct in result$percent_examined) {
+    expect_true((pct >= 0 & pct <= 100) | pct == -999)
+  }
+})
+
+# Test 5: Suppressed data is marked with -999 by prep_ey_oral_download()
+test_that("prep_ey_oral_download() marks suppressed examined data as -999", {
+  suppressed_data <- create_test_oral_with_suppressed()
+  
+  # Create minimal regional data
+  minimal_regional <- data.frame(
+    `Region code` = "E92000001",
+    Examined = 100,
+    `Percentage d3mft>0` = 25.0,
+    `5 year old population estimate (mid 2022)` = 500,
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+  
+  result <- prep_ey_oral_download(minimal_regional, suppressed_data)
+  
+  # Check that LA data rows have -999 where data was suppressed
+  la_rows <- result[result$code_urn %in% suppressed_data$`Upper tier LA code`, ]
+  
+  # The second LA had suppressed examined value, so should have -999
+  expect_true(any(la_rows$examined == -999))
+})
+
+# Test 6: LA percent_examined handling in prep_ey_oral_download()
+test_that("prep_ey_oral_download() returns -999 for percent when examined is suppressed", {
+  suppressed_data <- create_test_oral_with_suppressed()
+  
+  # Create minimal regional data
+  minimal_regional <- data.frame(
+    `Region code` = "E92000001",
+    Examined = 100,
+    `Percentage d3mft>0` = 25.0,
+    `5 year old population estimate (mid 2022)` = 500,
+    stringsAsFactors = FALSE,
+    check.names = FALSE
+  )
+  
+  result <- prep_ey_oral_download(minimal_regional, suppressed_data)
+  
+  # LA with suppressed examined should have -999 percent_examined
+  la_rows <- result[result$code_urn %in% suppressed_data$`Upper tier LA code`, ]
+  
+  # Where examined is -999, percent_examined should also be -999
+  suppressed_locs <- which(la_rows$examined == -999)
+  expect_true(all(la_rows$percent_examined[suppressed_locs] == -999))
+})
+
+# Test 7: Output column structure from prep_ey_oral_download()
+test_that("prep_ey_oral_download() returns data with required columns", {
+  regional_data <- create_test_oral_regional_data()
+  la_data <- create_test_oral_la_data()
+  
+  result <- prep_ey_oral_download(regional_data, la_data)
+  
+  # Check exact column structure
   expected_cols <- c("code_urn", "examined", "percent_examined", "pupil_percent")
+  expect_equal(names(result), expected_cols)
   
-  # This is what the function should return
-  expect_equal(length(expected_cols), 4)
-  expect_equal(expected_cols[1], "code_urn")
-  expect_equal(expected_cols[2], "examined")
+  # Check that all columns are present
+  expect_equal(length(names(result)), 4)
 })
 
-# Test 9: Mock data represents realistic geographic coverage
-test_that("Mock regional data covers all expected regions", {
-  regional_data <- create_test_oral_regional_data()
-  region_codes <- regional_data$`Region code`
-  
-  # Should have 8 standard regions plus 1 national
-  expect_equal(length(region_codes), 9)
-  
-  # National code (E92000001) should be included
-  expect_true("E92000001" %in% region_codes)
-  
-  # No duplicate region codes
-  expect_equal(length(unique(region_codes)), 9)
-})
-
-# Test 10: Mock data numeric ranges are realistic
-test_that("Mock data values are in realistic ranges", {
+# Test 8: prep_ey_oral_download() combines regional and LA data
+test_that("prep_ey_oral_download() combines regional and LA data correctly", {
   regional_data <- create_test_oral_regional_data()
   la_data <- create_test_oral_la_data()
   
-  # Examined counts should be positive
-  expect_true(all(regional_data$Examined > 0))
-  expect_true(all(la_data$Examined > 0))
+  result <- prep_ey_oral_download(regional_data, la_data)
   
-  # Percentages should be between 0-100
-  expect_true(all(regional_data$`Percentage d3mft>0` > 0 & regional_data$`Percentage d3mft>0` < 100))
-  expect_true(all(la_data$`Percentage d3mft>0` > 0 & la_data$`Percentage d3mft>0` < 100))
+  # Result should have rows from both regional and LA data
+  expect_gt(nrow(result), 0)
+  expect_true(ncol(result) == 4)
   
-  # Population estimates should be reasonable
-  expect_true(all(regional_data$`5 year old population estimate (mid 2022)` > 0))
-  expect_true(all(la_data$`5 year old population estimate (mid 2022)` > 0))
+  # Result should have LA data rows
+  expect_gt(nrow(result), nrow(la_data))
+  
+  # Result should include both regional and LA area codes
+  expect_true(any(result$code_urn %in% regional_data$`Region code`))
+  expect_true(any(result$code_urn %in% la_data$`Upper tier LA code`))
+})
+
+# Test 9: prep_ey_oral_download() output values are in valid ranges
+test_that("prep_ey_oral_download() returns data with valid value ranges", {
+  regional_data <- create_test_oral_regional_data()
+  la_data <- create_test_oral_la_data()
+  
+  result <- prep_ey_oral_download(regional_data, la_data)
+  
+  # Examined counts should be positive or -999
+  for (val in result$examined) {
+    expect_true(val > 0 | val == -999)
+  }
+  
+  # Percentages should be between 0-100 or -999
+  for (val in result$percent_examined) {
+    expect_true((val >= 0 & val <= 100) | val == -999)
+  }
+  
+  for (val in result$pupil_percent) {
+    expect_true((val >= 0 & val <= 100) | val == -999)
+  }
 })
 

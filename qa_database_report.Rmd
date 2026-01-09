@@ -1707,8 +1707,11 @@ ey_oral <- tbl(
 ) |>
   collect()
 
+data_path <- "./data/NDEP_for_England_OH_Survey_5yr_2024_Results_v2.0.ods"
+oral_data_regional <- read_ods(data_path, sheet = 'COUNTRY_and_REGION', skip = 7)
+oral_data_la <- read_ods(data_path, sheet = 'UTLA', skip = 5) # includes national as well
 
-ey_oral_download <- prep_ey_oral_download()
+ey_oral_download <- prep_ey_oral_download(oral_data_regional, oral_data_la)
 
 ```
 

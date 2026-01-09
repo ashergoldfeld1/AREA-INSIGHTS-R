@@ -2080,7 +2080,7 @@ prep_ilacs_outcomes <- function(ilacs_data) {
 }
 
 
-prep_ey_oral_download <- function(oral_data) {
+prep_ey_oral_download <- function(oral_data_regional, oral_data_la) {
     #' Filters the gov uk oral health for 5 year olds data. It also combines
     #' NE and Y&H regions into one.
     #' It adds a -999 flag for suppressed data. 
@@ -2092,13 +2092,6 @@ prep_ey_oral_download <- function(oral_data) {
     #' Returns:
     #'   A data.frame with the area codes, number examined, percentage examined, and percentage with any sign of decay (`Percentage d3mft>0`).
     
-
-    # Load data
-    data_path <- "./data/NDEP_for_England_OH_Survey_5yr_2024_Results_v2.0.ods"
-    oral_data_regional <- read_ods(data_path, sheet = 'COUNTRY_and_REGION', skip = 7)
-    oral_data_la <- read_ods(data_path, sheet = 'UTLA', skip = 5) # includes national as well
-
-
     # sort out regional data
     oral_data_regional <- oral_data_regional |> 
         rename(
@@ -2115,7 +2108,7 @@ prep_ey_oral_download <- function(oral_data) {
         percent_examined = ifelse(
             is.na(population) | population == 0,
             -999,
-            round((examined / population) * 100, 2)
+            round_half_up((examined / population) * 100, 2)
         )
         ) |>
         group_by(code_urn) |>
@@ -2144,7 +2137,7 @@ prep_ey_oral_download <- function(oral_data) {
             percent_examined = ifelse(
                 examined == -999 | is.na(population) | population == 0,
                 -999,  # if data is suppressed dont calc the percentage leave as -999 flag
-                round((examined / population) * 100, 2)
+                round_half_up((examined / population) * 100, 2)
             )
         ) |>
         select(
