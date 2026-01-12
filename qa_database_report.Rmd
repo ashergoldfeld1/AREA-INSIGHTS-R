@@ -664,6 +664,8 @@ area_populations_row_result <- check_row_numbers(area_populations_data, number_a
 area_populations_blank_result <- check_no_nulls(area_populations_data, "~all")
 
 area_populations_data_match <- check_data_tables_match(area_populations_data, populations_download, "area_code")
+
+area_populations_missing_areas <- check_missing_area_codes(area_populations_data, "area_code", "msoa_la_national_region")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -693,6 +695,13 @@ display_check_no_nulls_result(area_populations_blank_result)
 display_table_mismatches(area_populations_data_match)
 ```
 
+4. Are there any missing or extra areas?
+```{r class.output = chunk_pass(area_populations_missing_areas)}
+#| label: print_area_populations_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(area_populations_missing_areas)
+```
 
 # Table `[_areasend]`
 
