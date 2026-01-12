@@ -703,6 +703,7 @@ display_table_mismatches(area_populations_data_match)
 display_missing_area_codes(area_populations_missing_areas)
 ```
 
+
 # Table `[_areasend]`
 
 Download most recent ods data file from [Area SEND statistics](https://www.gov.uk/government/collections/area-send-statistics).
