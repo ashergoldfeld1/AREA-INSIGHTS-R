@@ -1658,7 +1658,7 @@ ey_obesity_blank_result <- check_no_nulls(ey_obesity_db, "~all")
 
 ey_obesity_data_match <- check_data_tables_match(ey_obesity_db, ey_obesity_download, "code_urn")
 
-ey_obesity_missing_areas <- check_missing_area_codes(ey_obesity_db, "code_urn", "region, la, national")
+ey_obesity_missing_areas <- check_missing_area_codes(ey_obesity_db, "code_urn", "region_la_national")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1697,6 +1697,7 @@ display_table_mismatches(ey_obesity_data_match)
 display_missing_area_codes(ey_obesity_missing_areas)
 ```
 
+
 # Table `[_ey_oral_health]`
 
 ```{r}
@@ -1725,8 +1726,7 @@ ey_oral_data_match <- check_data_tables_match(ey_oral, ey_oral_download, "code_u
 
 ey_oral_null_results <- check_no_nulls(ey_oral, "~all")
 
-ey_oral_missing_areas <- check_missing_area_codes(ey_oral, "code_urn", "region, la, national")
-
+ey_oral_missing_areas <- check_missing_area_codes(ey_oral, "code_urn", "region_la_national")
 ```
 
 1. Does the number of records match the expected number of records?
