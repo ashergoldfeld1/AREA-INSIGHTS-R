@@ -23,7 +23,7 @@ pp_data_download <-
     ) |> 
     prep_pp_area_download()
     
-# Write the data out to a CSV file. This can be uploaded to the [area_insights_staging] database into [dbo].[_pupil_premium], or go to step 8.
+# Write the data out to a CSV file
 write_csv(pp_data_download, file = "output/pupil_premium.csv")
 
 # write to database

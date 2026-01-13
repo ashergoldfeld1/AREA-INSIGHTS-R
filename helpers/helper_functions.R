@@ -1,4 +1,4 @@
-#' Script of functions used t interact with databases and websites
+#' Script of functions used to interact with databases and websites
 #' 
 #' TOC:
 #' * get_population_data
@@ -8,6 +8,7 @@
 #' * web_scrape_check_successful_download
 #' * web_scrape_publication_date
 #' * send_webhook
+#' * get_la_codes
 
 # packages
 library(dplyr)
@@ -158,6 +159,7 @@ web_scrape_check_successful_download <- function(download_url, data_name, data_l
     return(list(data = data, data_log = data_log, outcome = outcome))
 }
 
+
 web_scrape_publication_date <- function(page) {
 #' Scrapes the DfE explore statistics page to get the pubication date for the specific publication
 #' Unlikely to work for anything other than a DfE site
@@ -196,6 +198,7 @@ send_webhook <- function(teams_webhook_url, error_message) {
         httr2::req_headers("Content-Type" = "application/json") |>
         httr2::req_perform()
 }
+
 
 get_la_codes <- function() {
     #' Retrieve LA codes from the database.
