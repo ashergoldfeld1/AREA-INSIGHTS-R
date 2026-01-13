@@ -1658,7 +1658,7 @@ ey_obesity_blank_result <- check_no_nulls(ey_obesity_db, "~all")
 
 ey_obesity_data_match <- check_data_tables_match(ey_obesity_db, ey_obesity_download, "code_urn")
 
-ey_obesity_missing_areas <- check_missing_area_codes(ey_obesity_db, "code_urn", "region, la, national")
+ey_obesity_missing_areas <- check_missing_area_codes(ey_obesity_db, "code_urn", "region_la_national")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1697,6 +1697,7 @@ display_table_mismatches(ey_obesity_data_match)
 display_missing_area_codes(ey_obesity_missing_areas)
 ```
 
+
 # Table `[_ey_oral_health]`
 
 ```{r}
@@ -1707,8 +1708,11 @@ ey_oral <- tbl(
 ) |>
   collect()
 
+data_path <- "./data/NDEP_for_England_OH_Survey_5yr_2024_Results_v2.0.ods"
+oral_data_regional <- read_ods(data_path, sheet = 'COUNTRY_and_REGION', skip = 7)
+oral_data_la <- read_ods(data_path, sheet = 'UTLA', skip = 5) # includes national as well
 
-ey_oral_download <- prep_ey_oral_download()
+ey_oral_download <- prep_ey_oral_download(oral_data_regional, oral_data_la)
 
 ```
 
@@ -1720,6 +1724,9 @@ ey_oral_row_result <- check_row_numbers(ey_oral, number_ey_oral)
 
 ey_oral_data_match <- check_data_tables_match(ey_oral, ey_oral_download, "code_urn")
 
+ey_oral_null_results <- check_no_nulls(ey_oral, "~all")
+
+ey_oral_missing_areas <- check_missing_area_codes(ey_oral, "code_urn", "region_la_national")
 ```
 
 1. Does the number of records match the expected number of records?
@@ -1731,7 +1738,6 @@ ey_oral_data_match <- check_data_tables_match(ey_oral, ey_oral_download, "code_u
 cat(ey_oral_row_result$message)
 ```
 
-
 2. Does the data match between the tables?
 
 ```{r class.output=chunk_pass(ey_oral_data_match)}
@@ -1741,6 +1747,23 @@ cat(ey_oral_row_result$message)
 display_table_mismatches(ey_oral_data_match)
 ```
 
+3. Are there unexpected Null values in the table?
+
+```{r class.output=chunk_pass(ey_oral_null_results)}
+#| label: print_ey_oral_null_results
+#| include: TRUE
+
+display_check_no_nulls_result(ey_oral_null_results)
+```
+
+4. Are there any missing or extra areas?
+
+```{r class.output = chunk_pass(ey_oral_missing_areas)}
+#| label: print_ey_oral_missing_areas_row_result
+#| include: TRUE
+
+display_missing_area_codes(ey_oral_missing_areas)
+```
 
 # Table `[_early_years_pupil_premium]`
 
