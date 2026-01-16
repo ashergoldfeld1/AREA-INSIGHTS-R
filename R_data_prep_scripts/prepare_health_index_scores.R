@@ -18,7 +18,7 @@ library(readxl)
 library(readr)
 
 source("./helpers/constants.R")
-source("./qa_data_functions.r")
+source("./helpers/prep_data_functions.R")
 
 # 2. Read and clean the raw Health Index data (Sheet 5, skip 2 rows)
 health_index <-

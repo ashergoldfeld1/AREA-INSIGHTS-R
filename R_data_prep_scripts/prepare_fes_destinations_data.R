@@ -26,7 +26,7 @@ library(readr)
 
 # Load functions
 source("./helpers/constants.R")
-source("qa_data_functions.r")
+source("./helpers/prep_data_functions.R")
 
 
 # 1. Read in the data.
@@ -43,7 +43,7 @@ dbWriteTable(daisy_area_insights_staging, "_fes_destinations", fes_destinations,
 
 # Adding FES Destinations
 publication_identifier="fes-destinations" 
-card_title = "16–18 destination measures" 
+card_title = "16 to 18 progression to higher education or training" 
 publication_name="Compare school and college performance in England" 
 publisher="Department for Education" 
 publication_url="https://www.compare-school-performance.service.gov.uk/" 

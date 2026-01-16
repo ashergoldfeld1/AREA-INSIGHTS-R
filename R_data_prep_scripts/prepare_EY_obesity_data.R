@@ -18,8 +18,8 @@ library(readODS)
 library(odbc)
 library(dbplyr)
 
-base::source("./qa_data_functions.r")
-base::source("./helpers/constants.R")
+source("./helpers/prep_data_functions.R")
+source("./helpers/constants.R")
 
 # data path
 data_path <- "data/NCMP-2024-2025-academic-year-data-tables_v2.ods"

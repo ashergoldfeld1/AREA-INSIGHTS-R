@@ -14,7 +14,7 @@ publication_date_str <- '12 December 2024'
 library(readr)
 library(odbc)
 
-source("qa_data_functions.r")
+source("./helpers/prep_data_functions.R")
 source("./helpers/constants.R")
 
 # 2. Read the data.

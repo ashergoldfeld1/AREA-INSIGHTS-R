@@ -11,13 +11,12 @@
 #
 # Publication date should be updated each year when a new survey is released.
 # The 'constants.R' file contains any numeric or configuration constants.
-# The 'qa_data_functions.r' file contains helper functions to process and 
-# arrange the data (e.g., prep_ey_oral_download()).
+
 
 publication_date_str <- '05 March 2025'
 
 # Load the required libraries and functions.
-source("./qa_data_functions.r")
+source("./helpers/prep_data_functions.R")
 source("./helpers/constants.R")
 
 # Load data
@@ -25,7 +24,7 @@ data_path <- "./data/NDEP_for_England_OH_Survey_5yr_2024_Results_v2.0.ods"
 oral_data_regional <- read_ods(data_path, sheet = 'COUNTRY_and_REGION', skip = 7)
 oral_data_la <- read_ods(data_path, sheet = 'UTLA', skip = 5) # includes national as well
 
-# Process and combine data using the function from qa_data_functions.R
+# Process and combine data using the function from prep_data_functions.R
 oral_data <- prep_ey_oral_download(oral_data_regional, oral_data_la)
 
 # Write the data to a CSV file

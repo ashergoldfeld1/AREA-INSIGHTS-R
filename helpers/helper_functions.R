@@ -3,12 +3,15 @@
 #' TOC:
 #' * get_population_data
 #' * NA_conversion
+#' * combine_yorkshire_NE_regions
 #' * web_scrap_new_page
 #' * web_scrap_download_url
 #' * web_scrape_check_successful_download
 #' * web_scrape_publication_date
 #' * send_webhook
 #' * get_la_codes
+#' * get_la_name_ons_codes
+
 
 # packages
 library(dplyr)
@@ -36,6 +39,7 @@ get_population_data <- function() {
     return(pop)
 }
 
+
 NA_conversion <- function(variable) {
     #' Converts supressed or missing data from DfE using standard notation and 
     #' returns a vector with NAs (signified by -999)
@@ -51,6 +55,30 @@ NA_conversion <- function(variable) {
         variable %in% c("z", "x", "c", "k") ~ -999,
         TRUE ~ suppressWarnings(as.numeric(variable))
         )
+}
+
+
+combine_yorkshire_NE_regions <- function(code_urn) {
+    #' Takes a vector of URN's and converts the URN for Yorkshire and the Humber (E12000003)
+    #' and the North East (E12000001) to equivalent codes (E12000099) to keep in line with 
+    #' Ofsted regional grouping
+    #' 
+    #' Args:
+    #'   - code_urn: A vector of URNs to be searched
+    #' 
+    #' Return:
+    #'   - A vector which has converted any URNs matching E12000003 and E12000001
+    #'     to E12000099
+    #' 
+    #' Example:
+    #'   - Let `regions` be a vector of all URN codes for each region in the UK.
+    #'     combine_yorkshire_NE_regions(regions), would return a vector of URNs
+    #'     with "E12000003" and "E12000001" swapped for "E12000099".
+
+    case_when(
+        code_urn %in% c("E12000003", "E12000001") ~ "E12000099",
+        TRUE ~ code_urn
+    )
 }
 
 
@@ -217,4 +245,28 @@ get_la_codes <- function() {
             dfe_code = as.character(dfe_code)
         )
     return(la_code)
+}
+
+
+get_la_name_ons_codes <- function() {
+    #' Connects to the staging database and retrieves the LA name and ONS code lookup table.
+    #' 
+    #' Returns:
+    #'  A data.frame with the LA names and ONS codes.
+    #' 
+    daisy_area_insights_staging <- dbConnect(
+        odbc::odbc(),
+        "daisy",
+        database = "area_insights_staging",
+        driver = "ODBC Driver 17 for SQL Server"
+    )
+
+    lookup_data <-
+        tbl(
+            daisy_area_insights_staging,
+            in_schema(sql("dbo"), "_common_la_names_ons_codes")
+        ) |>
+            collect()
+
+    return(lookup_data)
 }

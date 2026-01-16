@@ -2,9 +2,9 @@
 # urls for retrieving data from the dfe data catalogue https://explore-education-statistics.service.gov.uk/data-catalogue?themeId=ee1855ca-d1e1-4f04-a795-cbd61d326a1f&publicationId=9676af6b-d563-41f4-d071-08da8f468680&sortBy=newest&latestOnly=false
 
 # Load the required functions and variables
-source("qa_data_functions.R")
-source("env_variables.R")
-source("functions.R")
+source("./helpers/prep_data_functions.R")
+source("./helpers/env_variables.R")
+source("./helpers/functions.R")
 source("./helpers/constants.R")
 source("./helpers/helper_functions.R")
 

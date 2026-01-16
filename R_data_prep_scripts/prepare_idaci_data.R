@@ -1,5 +1,5 @@
 #' This code prepares a data file of population-weighted MSOA IDACI scores for upload to the Area Insights database.
-#' It reads in multiple data sources (see our documentation), processes them using a function defined in qa_data_functions.r,
+#' It reads in multiple data sources (see our documentation), processes them using a function defined in prep_data_functions.R,
 #' and then writes the resulting data frame to both a CSV file and directly to the database
 #' 
 #' Returns:
@@ -17,7 +17,7 @@ library(odbc)
 library(dbplyr)
 
 source("./helpers/constants.R")
-source("qa_data_functions.r")
+source("./helpers/prep_data_functions.R")
 
 # 2. Read the data.
 iod_scores <- read_csv("./data/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv")
@@ -29,7 +29,7 @@ idaci_la_data <-
     sheet = "IDACI"
   )
 
-# 3. Process the data function in qa_data_functions.r
+# 3. Process the data function in prep_data_functions.R
 idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) 
 
 # 4. Write the data out to a CSV file
