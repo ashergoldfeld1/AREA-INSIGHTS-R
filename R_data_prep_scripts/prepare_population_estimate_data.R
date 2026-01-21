@@ -16,8 +16,8 @@ publication_date_str_msoa <- '25 November 2024'
 publication_date_str_la <- '30 July 2025'
 
 # 1. Import functions
-source("qa_data_functions.r")
-source("helpers/constants.R")
+source("./helpers/prep_data_functions.R")
+source("./helpers/constants.R")
 
 # 2. Read all the data.
 

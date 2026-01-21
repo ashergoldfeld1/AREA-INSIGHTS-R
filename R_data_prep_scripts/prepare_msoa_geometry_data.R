@@ -9,7 +9,7 @@
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str <- '10 July 2024'
 
-source("./qa_data_functions.r")
+source("./helpers/prep_data_functions.R")
 source("./helpers/constants.R")
 source("./helpers/helper_functions.R")
 

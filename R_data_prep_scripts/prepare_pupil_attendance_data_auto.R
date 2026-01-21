@@ -11,8 +11,8 @@ library(glue)
 library(httr2)
 library(jsonlite)
 
-source("qa_data_functions.R")
-source("functions.R")
+source("./helpers/prep_data_functions.R")
+source("./helpers/functions.R")
 source("./helpers/constants.R")
 source("./helpers/helper_functions.R")
 

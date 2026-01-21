@@ -9,7 +9,6 @@
 #
 # Publication dates should be updated each year when new data is released.
 # The 'constants.R' file contains database connection details and numeric constants.
-# The 'qa_data_functions.r' file contains helper functions to arrange the data.
 
 # Load packages
 library(readr)
@@ -22,8 +21,8 @@ publication_date_str_ks2 <- '11 December 2025'
 publication_date_str_ks4 <- '16 October 2025'
 
 # import functions
-source("qa_data_functions.r")
-source("helpers/constants.R")
+source("./helpers/prep_data_functions.R")
+source("./helpers/constants.R")
 
 
 # Phonics

@@ -17,8 +17,8 @@ library(readr)
 publication_date_str_cbm <- '25 September 2025'
 
 # 3. Import functions 
-source("./qa_data_functions.r")
-source("helpers/constants.R")
+source("./helpers/prep_data_functions.R")
+source("./helpers/constants.R")
 
 # 4. Read in the data, prepare it for upload to the database
 #### Cross border movement data #####

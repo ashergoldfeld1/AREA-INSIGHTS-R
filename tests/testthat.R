@@ -4,8 +4,8 @@ library(testthat)
 
 source("./helpers/constants.R")
 source("./helpers/helper_functions.R")
-source("functions.R")
-source("qa_data_functions.R")
+source("./helpers/qa_functions.R")
+source("./helpers/prep_data_functions.R")
 
 
 test_dir("./tests/testthat/function_test_files")

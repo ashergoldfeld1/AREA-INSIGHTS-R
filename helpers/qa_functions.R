@@ -197,7 +197,10 @@ check_missing_area_codes <- function(data, id_col, mode) {
         stop("'mode' must contain one of 'la', 'national', 'region' or 'msoa'")
     }
 
-    actual_codes <- unique(data[[id_col]])
+    # Ensure both are character vectors and trim whitespace for proper comparison
+    actual_codes <- trimws(as.character(unique(data[[id_col]])))
+    expected_codes <- trimws(as.character(expected_codes))
+    
     missing_codes <- setdiff(expected_codes, actual_codes)
     extra_codes   <- setdiff(actual_codes, expected_codes)
 

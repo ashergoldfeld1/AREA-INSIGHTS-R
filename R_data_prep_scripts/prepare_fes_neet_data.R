@@ -12,8 +12,8 @@
 # Load packages
 library(readr)
 
-source("constants.R")
-source("qa_data_functions.r")
+source("./helpers/constants.R")
+source("./helpers/prep_data_functions.R")
 
 # Update this when there are new publications
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
