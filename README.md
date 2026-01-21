@@ -70,20 +70,21 @@ If you switch to a different branch without this .gitignore file, the package fi
 
 ```
 AREA-INSIGHTS-R/
-├── R_data_prep_scripts/     # Main R data preparation scripts
-├── python/                  # Python scripts and utilities
-│   ├── dcs_web_scraping/   # Web scraping for DCS data
-│   └── check_status/       # Database status checking script
+├── archive                  # Old codes we may want to keep
+├── data/                   # Input data files
 ├── helpers/                 # Shared helper functions
 │   ├── helper_functions.R  # General R helper functions
 │   ├── prep_data_functions.R  # Data preparation utilities
 │   ├── prep_data_functions_sql.R  # SQL/database functions
 │   ├── qa_functions.R      # Quality assurance functions
 │   └── constants.R         # Constant values and configurations
-├── data/                   # Input data files
 ├── output/                 # Generated output files
-├── tests/                  # Test suites
+├── python/                  # Python scripts and utilities
+│   ├── dcs_web_scraping/   # Web scraping for DCS data
+│   └── check_status/       # Database status checking script
+├── R_data_prep_scripts/     # Main R data preparation scripts
 ├── review_docs/           # Documentation and review materials
+├── tests/                  # Test suites
 └── qa_database_report.Rmd # QA reporting template
 ```
 
