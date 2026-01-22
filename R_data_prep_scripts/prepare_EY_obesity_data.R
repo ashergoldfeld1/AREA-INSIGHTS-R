@@ -11,7 +11,7 @@
 #' 
 #' Update this when theres a new publication
 #' needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '04 November 2025'
+publication_date_str <- '05 November 2025'
 
 # Load the required libraries.
 library(readODS)
@@ -45,8 +45,8 @@ publisher="NHS"
 publication_url="https://digital.nhs.uk/data-and-information/publications/statistical/national-child-measurement-programme" 
 publication_date = as.Date(publication_date_str, format = "%d %B %Y")
 update_date = as.POSIXct(Sys.time(), tz = "Europe/London")
-description_of_publication="Outcomes from the government's National Child Measurement Programme (NCMP) for England. It covers children in Reception (aged 4 to 5 years) and Year 6 (aged 10 to 11 years) in mainstream state-maintained schools in England. The report contains analyses of body mass index (BMI) classification rates by age, sex, deprivation and ethnicity, as well as geographic analyses.<br>
-We show counts for overweight and obese children combined." 
+description_of_publication='Outcomes from the National Child Measurement Programme (NCMP) in England. It covers children in Reception (aged 4 to 5 years) and Year 6 (aged 10 to 11 years) in mainstream state-maintained schools in England. The report contains analyses of body mass index (BMI) classification rates by age, sex, deprivation and ethnicity, as well as geographic analyses.<br>
+We show counts for overweight and obese children combined. For further information, please refer to our <a class="govuk-link" href="__METHODOLOGY_URL__">methodology page</a>.'
 geographies="National, regional, local authority (upper tier- and lower tier-)"
 
 data_sources_update(publication_identifier, card_title, publication_name, publisher,
