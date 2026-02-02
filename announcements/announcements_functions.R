@@ -50,7 +50,9 @@ add_announcement <- function(release_date, release_number, features, improvement
     if (length(features) == 0 & length(improvements) == 0 & length(bug_fixes) == 0) {
         stop("Please provide at least one change in features, improvements, or bug_fixes.")
     }
-    if (release_date != format(as.Date(release_date, format = "%d/%m/%Y"), "%d/%m/%Y")) {
+    # Validate date format
+    parsed_date <- as.Date(release_date, format = "%d/%m/%Y")
+    if (is.na(parsed_date) || release_date != format(parsed_date, "%d/%m/%Y")) {
         stop("Please provide release_date in 'dd/mm/yyyy' format.")
     }
     if (!grepl("^\\d+\\.\\d+\\.\\d+$", release_number)) {
