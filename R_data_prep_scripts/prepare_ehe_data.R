@@ -8,7 +8,7 @@
 
 # Update this when theres a new publication
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
-publication_date_str <- '12 December 2024'
+publication_date_str <- '15 January 2026'
 
 # 1. Load the required libraries.
 library(readr)
@@ -19,7 +19,7 @@ source("./helpers/constants.R")
 
 # 2. Read the data.
 ehe_data <- read_csv(unz(
-    "./data/elective-home-education_2024-25-autumn-term.zip",
+    "./data/elective-home-education_2025-26-autumn-term.zip",
     "data/ehe_census.csv"
   )) |> prep_ehe_data_download()
 

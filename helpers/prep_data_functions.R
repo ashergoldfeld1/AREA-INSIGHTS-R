@@ -2643,20 +2643,20 @@ prep_ehe_data_download <- function(ehe_data) {
         slice_max(time_period) |>
         mutate(
             code_urn = case_when(
-            geographic_level == "Local authority" ~ new_la_code,
-            geographic_level == "Regional" ~ region_code,
-            geographic_level == "National" ~ country_code
+                geographic_level == "Local authority" ~ new_la_code,
+                geographic_level == "Regional" ~ region_code,
+                geographic_level == "National" ~ country_code
             ),
             code_urn = combine_yorkshire_NE_regions(code_urn),
             number = case_when(
-                number == "low" ~ 0,
-                grepl("^[0-9.]+$", number) ~ as.numeric(number),
+                child_count == "low" ~ 0,
+                grepl("^[0-9.]+$", child_count) ~ as.numeric(child_count),
                 TRUE ~ NA_real_
             ),
             rate = round_half_up(
                 case_when(
-                    rate == "low" ~ 0,
-                    grepl("^[0-9.]+$", rate) ~ as.numeric(rate),
+                    rate_per_100 == "low" ~ 0,
+                    grepl("^[0-9.]+$", rate_per_100) ~ as.numeric(rate_per_100),
                     TRUE ~ NA_real_
                 ), 2)
         ) |>
@@ -2667,7 +2667,7 @@ prep_ehe_data_download <- function(ehe_data) {
     # Summarise total data
     ehe_data_total <- ehe_data_filtered |>
         filter(
-            filter_group == "Total"
+            breakdown_topic == "Total"
         ) |>
         select(
             time_period,
@@ -2685,25 +2685,25 @@ prep_ehe_data_download <- function(ehe_data) {
     # Summarise year group data
     ehe_data_year_group <- ehe_data_filtered |>
         filter(
-            filter_group == "Year group"
+            breakdown_topic == "Year group"
         ) |>
         mutate(
             phase = case_when(
-            str_starts(filter, "(?:Reception|Year (?:[1-6]))\\b")  ~ "primary",
-            str_starts(filter, "Year (?:7|8|9|10|11)\\b")  ~ "secondary",
-            TRUE ~ NA_character_,
+                str_starts(breakdown, "(?:Reception|Year (?:[1-6]))\\b")  ~ "primary",
+                str_starts(breakdown, "Year (?:7|8|9|10|11)\\b")  ~ "secondary",
+                TRUE ~ NA_character_,
             )
         ) |>
         select(
             time_period,
             time_identifier,
             code_urn,
-            filter, 
+            breakdown, 
             number,
             phase
         ) |>
         filter(
-            str_starts(filter, "Reception|Year")
+            str_starts(breakdown, "Reception|Year")
         ) |>
         group_by(time_period, time_identifier, code_urn, phase) |>
         summarise(
@@ -2755,7 +2755,14 @@ prep_ehe_data_download <- function(ehe_data) {
         mutate(
             across(c(starts_with("ehe"), starts_with("rate")),
                 \(x) as.numeric(ifelse(!grepl("^[0-9.]+$", x,), -999, x)))
-        )
+        ) |>
+        select(code_urn,
+               ehe_total = ehe_total,
+               ehe_primary = ehe_primary,
+               ehe_secondary = ehe_secondary,
+               rate_total = rate_total,
+               rate_primary = rate_primary,
+               rate_secondary = rate_secondary)
 
     # Manually add missing London rows
     missing_areas <- tibble(
