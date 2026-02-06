@@ -2755,14 +2755,7 @@ prep_ehe_data_download <- function(ehe_data) {
         mutate(
             across(c(starts_with("ehe"), starts_with("rate")),
                 \(x) as.numeric(ifelse(!grepl("^[0-9.]+$", x,), -999, x)))
-        ) |>
-        select(code_urn,
-               ehe_total = ehe_total,
-               ehe_primary = ehe_primary,
-               ehe_secondary = ehe_secondary,
-               rate_total = rate_total,
-               rate_primary = rate_primary,
-               rate_secondary = rate_secondary)
+        ) 
 
     # Manually add missing London rows
     missing_areas <- tibble(

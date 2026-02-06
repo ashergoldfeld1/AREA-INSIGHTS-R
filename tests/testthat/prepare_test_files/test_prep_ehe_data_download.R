@@ -53,8 +53,8 @@ test_that("Missing LA triggers error", {
 
 test_that("'low' values in number and rate convert to 0", {
   ehe_low <- ehe_data
-  ehe_low$number[1] <- "low"
-  ehe_low$rate[1] <- "low"
+  ehe_low$child_count[1] <- "low"
+  ehe_low$rate_per_100[1] <- "low"
 
   result <- suppressWarnings(prep_ehe_data_download(ehe_low))
 
@@ -64,8 +64,8 @@ test_that("'low' values in number and rate convert to 0", {
 
 test_that("Non-numeric strings become -999", {
   ehe_bad <- ehe_data
-  ehe_bad$number[1] <- "nonsense"
-  ehe_bad$rate[1] <- "nonsense"
+  ehe_bad$child_count[1] <- "nonsense"
+  ehe_bad$rate_per_100[1] <- "nonsense"
 
   result <- suppressWarnings(prep_ehe_data_download(ehe_bad))
 
