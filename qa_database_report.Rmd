@@ -1309,7 +1309,7 @@ ehe_data <- tbl(
   collect()
 
 ehe_download <- read_csv(unz(
-    "./data/elective-home-education_2024-25-autumn-term.zip",
+    "./data/elective-home-education_2025-26-autumn-term.zip",
     "data/ehe_census.csv"
   )) |> prep_ehe_data_download()
 
