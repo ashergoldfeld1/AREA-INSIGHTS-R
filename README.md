@@ -19,6 +19,7 @@ The repository provides:
 - [R Data Preparation Scripts](#r-data-preparation-scripts)
 - [Python Scripts](#python-scripts)
 - [Helper Functions](#helper-functions)
+- [Announcements Management](#announcements-management)
 - [Quality Assurance](#quality-assurance)
 - [Usage](#usage)
 - [Contributing](#contributing)
@@ -70,6 +71,10 @@ If you switch to a different branch without this .gitignore file, the package fi
 
 ```
 AREA-INSIGHTS-R/
+├── announcements/           # Release announcements management
+│   ├── announcements_functions.R  # Core functions for announcements
+│   ├── update_announcements_table.R  # Script to upload new releases
+│   └── CHANGELOG.md        # Automated changelog of all releases
 ├── archive                  # Old codes we may want to keep
 ├── data/                   # Input data files
 ├── helpers/                 # Shared helper functions
@@ -148,6 +153,105 @@ The `helpers/` directory contains reusable R functions:
 - **qa_functions.R** - Quality assurance and validation functions
 - **constants.R** - Configuration constants and environment variables
 - **env_variables.R** - Environment variable management
+
+## Announcements Management
+
+The `announcements/` directory contains tools for managing platform release announcements that appear on Ofsted: explore an area.
+
+### Overview
+
+The announcements system allows you to:
+- Track new features, improvements, and bug fixes for each release
+- Automatically upload announcements to the staging database
+- Maintain an automated changelog of all releases
+
+### Files
+
+- **update_announcements_table.R** - Main script for adding new release announcements
+- **announcements_functions.R** - Core functions for generating and uploading announcements
+- **CHANGELOG.md** - Automatically generated changelog of all releases
+
+### How to Add a New Release Announcement
+
+1. Open `announcements/update_announcements_table.R`
+
+2. Update the release parameters at the top of the file:
+   ```r
+   release_date <- '30/01/2026'      # Format: 'dd/mm/yyyy'
+   release_number <- '1.5.4'          # Format: 'X.Y.Z'
+   ```
+
+3. Add changes to the appropriate category vectors:
+   ```r
+   features <- c(
+       "New feature 1",
+       "New feature 2"
+   )
+   
+   improvements <- c(
+       "Improvement 1",
+       "Improvement 2"
+   )
+   
+   bug_fixes <- c(
+       "Bug fix 1",
+       "Bug fix 2"
+   )
+   ```
+   Leave any empty categories as `c()` if there are no changes in that category.
+
+4. Run the script:
+   ```r
+   source("./announcements/update_announcements_table.R")
+   ```
+
+5. The script will:
+   - Validate your inputs (date format, release number format, etc.)
+   - Check for duplicate release numbers
+   - Generate HTML-formatted content
+   - Upload the announcement to the `_announcements_table` in the Area Insights staging database
+   - Update the `CHANGELOG.md` file with the new release
+
+6. Commit the updated `CHANGELOG.md` and `update_announcements_table.R` files to the repository
+
+### Validation Rules
+
+The system validates:
+- **Release date** must be in 'dd/mm/yyyy' format
+- **Release number** must follow 'X.Y.Z' semantic versioning format
+- **At least one change** must be provided (feature, improvement, or bug fix)
+- **No duplicate releases** - each release number must be unique
+
+### Output Format
+
+Announcements are formatted in HTML with GOV.UK Design System styling:
+- Each category (Features, Improvements, Bug fixes) appears as a separate section
+- Items are displayed as bulleted lists
+- Content is automatically HTML-escaped for security
+
+### Example
+
+```r
+release_date <- '29/01/2026'
+release_number <- '1.5.3'
+
+features <- c()
+
+improvements <- c(
+    "Change 'Add to my list' button colour to show when a provider is saved",
+    "Make the map page easier to navigate using only a keyboard",
+    "Update the title of the further education and skills destinations table"
+)
+
+bug_fixes <- c(
+    "Fix display of childcare register inspection data for inspections before September 2019",
+    "Correct search bar text when accessing the site via direct URLs"
+)
+
+add_announcement(release_date, release_number, features, improvements, bug_fixes)
+```
+
+This will create an announcement titled "Release 1.5.3" with the specified improvements and bug fixes, upload it to the database, and update the changelog.
 
 ## Quality Assurance
 

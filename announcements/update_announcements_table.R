@@ -8,6 +8,8 @@
 #' 3. The announcement will also be added to the `CHANGELOG.md` file in the `announcements` directory.
 #' 
 #' Commit the changes to the repository after running the script.
+#' 
+#' See README.md for more details on how to run the script.
 
 
 source("./announcements/announcements_functions.R")
