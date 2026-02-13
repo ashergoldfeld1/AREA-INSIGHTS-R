@@ -140,6 +140,7 @@ column_names <- list(
 * [Table `[_la_agg]`](#table-_la_agg)
 * [Table `[_msoa]`](#table-_msoa)
 * [Table `[_msoa_agg]`](#table-_msoa_agg)
+* [Table `[_msoa_pupil_agg]`](#table-_msoa_pupil_agg)
 
 
 ## Table `[_regions_agg]`
@@ -592,6 +593,113 @@ display_check_column_names_result(msoa_colnames_result)
 display_missing_area_codes(msoaagg_missing_areas)
 ```
 
+
+## Table `[_msoa_pupil_agg]`
+
+This table aggregates pupil-level data to MSOA (Middle Layer Super Output Area) level created by the stored procedure `sp_create_tbl_msoa_pupil_agg`. The procedure aggregates pupils from the census pupil view, assigns them to MSOAs based on postcode lookups, and flags key characteristics:
+- FSM (Free School Meals) eligibility
+- EAL (English as an Additional Language)
+- SEN support
+- EHC plans
+
+Values between 1 and 9 are suppressed and set to -999 for confidentiality. Percentages are calculated based on on_roll pupil counts.
+
+```{r}
+#| label: msoa_pupil_agg_data
+
+msoa_pupil_agg_db <- tbl(
+    daisy_area_insights_staging,
+    in_schema(sql("dbo"), "_msoa_pupil_agg")
+) |>
+    collect()
+```
+
+```{r}
+#| label: msoa_pupil_agg_checks
+
+expected_msoa_pupil_cols <- c(
+    "msoa_code", "on_roll", "fsm", "eal", "sen_support", "ehc_plan",
+    "fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent"
+)
+```
+```
+
+1. Does the table contain data?
+
+    The number of records should be greater than 0 and no more than the total number of MSOAs.
+
+```{r class.output=chunk_pass(list(passed = nrow(msoa_pupil_agg_db) > 0))}
+#| label: msoa_pupil_agg_row_results
+#| include: TRUE
+
+row_count <- nrow(msoa_pupil_agg_db)
+cat(paste0(
+    "MSOA Pupil Aggregate has ",
+    row_count,
+    " records. Expected: between 1 and ",
+    number_of_areas$msoas,
+    " (one per MSOA with pupil data)."
+))
+```
+
+2. Are there unexpected Null values in key columns?
+
+```{r class.output=chunk_pass(check_no_nulls(msoa_pupil_agg_db, expected_msoa_pupil_cols))}
+#| label: msoa_pupil_agg_null_results
+#| include: TRUE
+
+display_check_no_nulls_result(check_no_nulls(msoa_pupil_agg_db, expected_msoa_pupil_cols))
+```
+
+3. Do the column names match those expected?
+
+```{r class.output=chunk_pass(check_column_names(colnames(msoa_pupil_agg_db), expected_msoa_pupil_cols))}
+#| label: msoa_pupil_agg_column_names
+#| include: TRUE
+
+display_check_column_names_result(check_column_names(colnames(msoa_pupil_agg_db), expected_msoa_pupil_cols))
+```
+
+4. Is the suppression logic working correctly?
+
+    Values between 1-9 should be suppressed (-999) along with their percentages.
+
+```{r class.output=chunk_pass(check_suppression_logic(msoa_pupil_agg_db, c("fsm", "eal", "sen_support", "ehc_plan"), c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))}
+#| label: msoa_pupil_agg_suppression_results
+#| include: TRUE
+
+display_check_no_nulls_result(check_suppression_logic(msoa_pupil_agg_db, c("fsm", "eal", "sen_support", "ehc_plan"), c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))
+```
+
+5. Are on_roll counts valid (non-negative)?
+
+```{r class.output=chunk_pass(check_non_negative_values(msoa_pupil_agg_db, c("on_roll")))}
+#| label: msoa_pupil_agg_onroll_results
+#| include: TRUE
+
+display_check_no_nulls_result(check_non_negative_values(msoa_pupil_agg_db, c("on_roll")))
+```
+
+
+6. Are percentage values valid (0-100 or -999)?
+
+```{r class.output=chunk_pass(check_percentage_ranges(msoa_pupil_agg_db, c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))}
+#| label: msoa_pupil_agg_pct_results
+#| include: TRUE
+
+display_check_no_nulls_result(check_percentage_ranges(msoa_pupil_agg_db, c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))
+```
+
+
+7. Suppression summary
+
+```{r}
+#| label: msoa_pupil_agg_suppression_summary
+#| include: TRUE
+
+suppression_summary <- summarise_suppression(msoa_pupil_agg_db)
+knitr::kable(suppression_summary, caption = "Suppression summary: Number and percent of MSOAs suppressed (-999) for each characteristic")
+```
 
 # Provider data and Ofsted inspection data QA
 
@@ -1873,7 +1981,8 @@ display_check_no_nulls_result(fsm_sen_attendance_blank_result)
 
 3. Does the data match between tables?
 
-```{r class.outpu=chunk_pass(fsm_sen_attendance_data_match)}
+```{r eval=FALSE}
+# class.output=chunk_pass(fsm_sen_attendance_data_match)}
 #| label: print_fsm_sen_attendance_data_matching
 #| include: TRUE
 

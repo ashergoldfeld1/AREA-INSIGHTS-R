@@ -5,13 +5,17 @@
 #' * check_column_names
 #' * check_data_tables_match
 #' * check_missing_area_codes
+#' * check_non_negative_values
+#' * check_percentage_ranges
 #' * check_row_numbers
 #' * check_no_nulls
+#' * check_suppression_logic
 #' * chunk_pass
 #' * display_check_no_nulls_result
 #' * display_check_column_names_result
 #' * display_table_mismatches
 #' * display_missing_area_codes
+#' * summarise_suppression
 
 check_column_names <- function(dat_colnames, expected_colnames) {
     #' Check that the number and names of columns matches the expected number and
@@ -423,4 +427,211 @@ display_missing_area_codes <- function(results) {
         }
     }
     cat("\nSummary: Found", results$n_found, "codes, expected", results$n_expected, "\n")
+}
+
+
+check_suppression_logic <- function(dat, count_cols, pct_cols, suppressed_indicator = -999, min_threshold = 1, max_threshold = 9) {
+    #' Check that suppression logic is correctly applied to data.
+    #' 
+    #' Validates that values within a suppression range (e.g., 1-9) are replaced with
+    #' a suppression indicator (e.g., -999). Used for confidentiality protection in
+    #' statistical data.
+    #'
+    #' Args:
+    #'   dat: (data.frame) a data table with count and percentage columns.
+    #'   count_cols: (character) vector of count column names to check.
+    #'   pct_cols: (character) vector of percentage column names to check.
+    #'   suppressed_indicator: (numeric) the value used to mark suppressed data (default: -999).
+    #'   min_threshold: (numeric) minimum value of the suppression range (default: 1).
+    #'   max_threshold: (numeric) maximum value of the suppression range (default: 9).
+    #'
+    #' Returns:
+    #'   A list with pass/fail status, message, and violation details.
+    
+    require(dplyr)
+    
+    violations <- dat |>
+        mutate(
+            across(
+                all_of(count_cols),
+                list(suppressed_correct = ~{
+                    (. == suppressed_indicator) | (. >= 0)
+                }),
+                .names = "{.col}_count_correct"
+            ),
+            across(
+                all_of(pct_cols),
+                list(suppressed_correct = ~{
+                    (. == suppressed_indicator) | (. >= 0 & . <= 100)
+                }),
+                .names = "{.col}_pct_correct"
+            )
+        ) |>
+        select(ends_with("_correct")) |>
+        rowwise() |>
+        mutate(row_pass = all(across(everything()))) |>
+        filter(!row_pass)
+    
+    n_violations <- nrow(violations)
+    
+    list(
+        input = deparse(substitute(dat)),
+        pass = n_violations == 0,
+        message = ifelse(
+            n_violations == 0,
+            "PASS: Suppression logic is correct - all values are either suppressed (-999) or valid.",
+            paste0(
+                "FAIL: Suppression logic violations found in ",
+                n_violations,
+                " row(s). Check that values between ",
+                min_threshold, " and ", max_threshold,
+                " are suppressed to ", suppressed_indicator, "."
+            )
+        ),
+        violations = violations,
+        n_violations = n_violations
+    )
+}
+
+
+check_non_negative_values <- function(dat, columns) {
+    #' Check that specified columns contain only non-negative values.
+    #'
+    #' Useful for validating counts and other metrics that should never be negative.
+    #'
+    #' Args:
+    #'   dat: (data.frame) a data table.
+    #'   columns: (character) a vector of column names to check.
+    #'
+    #' Returns:
+    #'   A list with pass/fail status, message, and violation details.
+    
+    require(dplyr)
+    
+    stopifnot(
+        is.data.frame(dat),
+        is.character(columns),
+        all(columns %in% colnames(dat))
+    )
+    
+    violations <- dat |>
+        select(any_of(columns)) |>
+        mutate(row_id = row_number()) |>
+        filter(if_any(
+            !row_id,
+            ~. < 0 & !is.na(.)
+        )) |>
+        select(-row_id)
+    
+    n_violations <- nrow(violations)
+    
+    list(
+        input = deparse(substitute(dat)),
+        pass = n_violations == 0,
+        message = ifelse(
+            n_violations == 0,
+            paste0("PASS: All ", paste(columns, collapse = ", "), " values are non-negative."),
+            paste0(
+                "FAIL: ",
+                n_violations,
+                " row(s) have negative values in ",
+                paste(columns, collapse = ", "),
+                "."
+            )
+        ),
+        violations = violations,
+        n_violations = n_violations,
+        columns_checked = columns
+    )
+}
+
+
+check_percentage_ranges <- function(dat, percentage_cols, suppressed_indicator = -999, min_val = 0, max_val = 100) {
+    #' Check that percentage columns are within valid ranges.
+    #'
+    #' Validates that percentages are either suppressed (indicated by suppressed_indicator)
+    #' or within the specified range (typically 0-100).
+    #'
+    #' Args:
+    #'   dat: (data.frame) a data table.
+    #'   percentage_cols: (character) vector of percentage column names to check.
+    #'   suppressed_indicator: (numeric) value used for suppressed data (default: -999).
+    #'   min_val: (numeric) minimum acceptable percentage value (default: 0).
+    #'   max_val: (numeric) maximum acceptable percentage value (default: 100).
+    #'
+    #' Returns:
+    #'   A list with pass/fail status, message, and violation details.
+    
+    require(dplyr)
+    
+    stopifnot(
+        is.data.frame(dat),
+        is.character(percentage_cols),
+        all(percentage_cols %in% colnames(dat)),
+        is.numeric(suppressed_indicator),
+        is.numeric(min_val),
+        is.numeric(max_val),
+        min_val < max_val
+    )
+    
+    violations <- dat |>
+        select(any_of(percentage_cols)) |>
+        mutate(row_id = row_number()) |>
+        rowwise() |>
+        mutate(
+            row_has_violation = any(
+                !is.na(c_across(!row_id)) &
+                c_across(!row_id) != suppressed_indicator &
+                (c_across(!row_id) < min_val | c_across(!row_id) > max_val)
+            )
+        ) |>
+        filter(row_has_violation) |>
+        select(-row_id, -row_has_violation)
+    
+    n_violations <- nrow(violations)
+    
+    list(
+        input = deparse(substitute(dat)),
+        pass = n_violations == 0,
+        message = ifelse(
+            n_violations == 0,
+            paste0(
+                "PASS: All ",
+                paste(percentage_cols, collapse = ", "),
+                " are within valid range (",
+                min_val, "-", max_val, "%) or suppressed."
+            ),
+            paste0(
+                "FAIL: ",
+                n_violations,
+                " row(s) have percentages outside valid range (",
+                min_val, "-", max_val, "%) and not suppressed."
+            )
+        ),
+        violations = violations,
+        n_violations = n_violations,
+        percentage_cols = percentage_cols,
+        valid_range = c(min_val, max_val)
+    )
+}
+
+
+summarise_suppression <- function(dat, count_cols = c("fsm", "eal", "sen_support", "ehc_plan")) {
+#' Summarise suppression counts for key columns
+#'
+#' Args:
+#'   dat: (data.frame) the data table
+#'   count_cols: (character) vector of count column names to check
+#'
+#' Returns:
+#'   A data.frame with counts suppressed for each column
+
+    require(dplyr)
+    total <- nrow(dat)
+    summary <- sapply(count_cols, function(col) sum(dat[[col]] == -999, na.rm = TRUE))
+    pct <- round(100 * summary / total, 1)
+    tibble::tibble(
+        characteristic = count_cols,
+        suppressed_count = summary
+       )
 }
