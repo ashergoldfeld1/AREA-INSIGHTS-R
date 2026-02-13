@@ -626,7 +626,7 @@ expected_msoa_pupil_cols <- c(
 
 1. Does the table contain data?
 
-    The number of records should be greater than 0 and no more than the total number of MSOAs.
+The number of records should match the total number of MSOAs.
 
 ```{r class.output=chunk_pass(check_row_numbers(msoa_pupil_agg_db, 6856))}
 #| label: msoa_pupil_agg_row_results
@@ -655,7 +655,7 @@ display_check_column_names_result(check_column_names(colnames(msoa_pupil_agg_db)
 
 4. Is the suppression logic working correctly?
 
-    Values between 1-9 should be suppressed (-999) along with their percentages.
+Values between 1-9 should be suppressed (-999) along with their percentages.
 
 ```{r class.output=chunk_pass(check_suppression_logic(msoa_pupil_agg_db, c("fsm", "eal", "sen_support", "ehc_plan"), c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))}
 #| label: msoa_pupil_agg_suppression_results
