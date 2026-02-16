@@ -2262,16 +2262,9 @@ data_sources_update <- function(publication_identifier, card_title, publication_
     #'        
 
     # get data sources from staging database
-    ai_staging_db <- dbConnect(
-        odbc::odbc(),
-        "daisy",
-        database = "area_insights_staging",
-        driver = "ODBC Driver 17 for SQL Server"
-    )
-    
     data_sources <-
         tbl(
-            ai_staging_db,
+            daisy_area_insights_staging,
             in_schema(sql("dbo"), "_data_sources")
         ) |>
             collect() |>
@@ -2304,7 +2297,22 @@ data_sources_update <- function(publication_identifier, card_title, publication_
     }
 
     # write to data sources table
-    dbWriteTable(ai_staging_db, "_data_sources", data_sources, overwrite = TRUE)
+    # If any operation fails, everything rolls back
+    # Nothing is committed until all succeed
+    dbWithTransaction(daisy_area_insights_staging, {
+        dbWriteTable(daisy_area_insights_staging, "_data_sources", data_sources, overwrite = TRUE,
+        field.types = c(
+            publication_identifier = "VARCHAR(255)",
+            card_title = "NVARCHAR(255)",
+            publication_name = "NVARCHAR(500)",
+            publisher = "NVARCHAR(255)",
+            publication_url = "VARCHAR(500)",
+            publication_date = "DATETIME2",
+            update_date = "DATETIME2",
+            description_of_publication = "NVARCHAR(MAX)",
+            geographies = "NVARCHAR(255)"
+        ))
+    })
 }
 
 
