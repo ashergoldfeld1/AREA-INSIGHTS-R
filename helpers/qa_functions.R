@@ -447,22 +447,21 @@ check_suppression_logic <- function(dat, count_cols, pct_cols, suppressed_indica
     #'
     #' Returns:
     #'   A list with pass/fail status, message, and violation details.
-    
-    require(dplyr)
-    
     violations <- dat |>
         mutate(
             across(
                 all_of(count_cols),
                 list(suppressed_correct = ~{
-                    (. == suppressed_indicator) | (. >= 0)
+                    (. == suppressed_indicator) | (. >= 0) 
+                    #checks if the value is either -999 or a valid non-negative count
                 }),
                 .names = "{.col}_count_correct"
             ),
             across(
                 all_of(pct_cols),
                 list(suppressed_correct = ~{
-                    (. == suppressed_indicator) | (. >= 0 & . <= 100)
+                    (. == suppressed_indicator) | (. >= 0 & . <= 100) 
+                    #checks if the value is either -999 or a valid percentage between 0 and 100
                 }),
                 .names = "{.col}_pct_correct"
             )
@@ -505,9 +504,6 @@ check_non_negative_values <- function(dat, columns) {
     #'
     #' Returns:
     #'   A list with pass/fail status, message, and violation details.
-    
-    require(dplyr)
-    
     stopifnot(
         is.data.frame(dat),
         is.character(columns),
@@ -561,9 +557,6 @@ check_percentage_ranges <- function(dat, percentage_cols, suppressed_indicator =
     #'
     #' Returns:
     #'   A list with pass/fail status, message, and violation details.
-    
-    require(dplyr)
-    
     stopifnot(
         is.data.frame(dat),
         is.character(percentage_cols),
@@ -625,8 +618,6 @@ summarise_suppression <- function(dat, count_cols = c("fsm", "eal", "sen_support
 #'
 #' Returns:
 #'   A data.frame with counts suppressed for each column
-
-    require(dplyr)
     total <- nrow(dat)
     summary <- sapply(count_cols, function(col) sum(dat[[col]] == -999, na.rm = TRUE))
     pct <- round(100 * summary / total, 1)

@@ -612,85 +612,107 @@ msoa_pupil_agg_db <- tbl(
     in_schema(sql("dbo"), "_msoa_pupil_agg")
 ) |>
     collect()
+
+msoa_pupil_colnames <- colnames(msoa_pupil_agg_db)
+
 ```
 
 ```{r}
-#| label: msoa_pupil_agg_checks
+#| label: check_msoa_pupil_agg
 
+msoa_pupil_row_result <- check_row_numbers(msoa_pupil_agg_db, number_of_areas$msoas)
+msoa_pupil_null_result <- check_no_nulls(msoa_pupil_agg_db, "~all")
 expected_msoa_pupil_cols <- c(
     "msoa_code", "on_roll", "fsm", "eal", "sen_support", "ehc_plan",
-    "fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent"
-)
+    "fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")
+msoa_pupil_colnames_result <- check_column_names(msoa_pupil_colnames, expected_msoa_pupil_cols)
+msoa_pupil_agg_missing_areas <- check_missing_area_codes(msoa_pupil_agg_db, 
+"msoa_code", "msoa")
+on_roll_result <- check_non_negative_values(msoa_pupil_agg_db, c("on_roll"))
+percentage_ranges_result <- check_percentage_ranges(msoa_pupil_agg_db, 
+    c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent"))
+suppression_logic_result <- check_suppression_logic(msoa_pupil_agg_db, c("fsm", "eal", 
+    "sen_support", "ehc_plan"), c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent"))
+suppression_summary <- summarise_suppression(msoa_pupil_agg_db)
 ```
-```
 
-1. Does the table contain data?
+1. Does the number of records match the expected number of MSOAs?
 
-The number of records should match the total number of MSOAs.
+This assumes there are `r number_of_areas$msoas` MSOAs (neighbourhoods).
 
-```{r class.output=chunk_pass(check_row_numbers(msoa_pupil_agg_db, 6856))}
+```{r class.output=chunk_pass(msoa_pupil_row_result)}
 #| label: msoa_pupil_agg_row_results
-#| include: TRUE
+#| include: true
 
-display_check_no_nulls_result(check_row_numbers(msoa_pupil_agg_db, 6856))
+cat(msoa_pupil_row_result$message)
 ```
 
-2. Are there unexpected Null values in key columns?
+2. Are there are unexpected Null values in the table?
 
-```{r class.output=chunk_pass(check_no_nulls(msoa_pupil_agg_db, expected_msoa_pupil_cols))}
+```{r class.output=chunk_pass(msoa_pupil_null_result)}
 #| label: msoa_pupil_agg_null_results
-#| include: TRUE
+#| include: true
 
-display_check_no_nulls_result(check_no_nulls(msoa_pupil_agg_db, expected_msoa_pupil_cols))
+display_check_no_nulls_result(msoa_pupil_null_result)
 ```
 
 3. Do the column names match those expected?
 
-```{r class.output=chunk_pass(check_column_names(colnames(msoa_pupil_agg_db), expected_msoa_pupil_cols))}
+```{r class.output=chunk_pass(msoa_pupil_colnames_result)}
 #| label: msoa_pupil_agg_column_names
-#| include: TRUE
+#| include: true
 
-display_check_column_names_result(check_column_names(colnames(msoa_pupil_agg_db), expected_msoa_pupil_cols))
+display_check_column_names_result(msoa_pupil_colnames_result)
 ```
 
-4. Is the suppression logic working correctly?
+4. Are there any missing or extra MSOAs?
+
+```{r class.output=chunk_pass(msoa_pupil_agg_missing_areas)}
+#| label: msoa_agg_tables_missing_areas
+#| include: true
+
+display_missing_area_codes(msoa_pupil_agg_missing_areas)
+```
+
+5. Is the suppression logic working correctly?
 
 Values between 1-9 should be suppressed (-999) along with their percentages.
 
-```{r class.output=chunk_pass(check_suppression_logic(msoa_pupil_agg_db, c("fsm", "eal", "sen_support", "ehc_plan"), c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))}
+```{r class.output=chunk_pass(suppression_logic_result)}
 #| label: msoa_pupil_agg_suppression_results
 #| include: TRUE
 
-display_check_no_nulls_result(check_suppression_logic(msoa_pupil_agg_db, c("fsm", "eal", "sen_support", "ehc_plan"), c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))
+display_check_no_nulls_result(suppression_logic_result)
 ```
 
-5. Are on_roll counts valid (non-negative)?
+6. Are on_roll counts valid (non-negative)?
 
-```{r class.output=chunk_pass(check_non_negative_values(msoa_pupil_agg_db, c("on_roll")))}
+```{r class.output=chunk_pass(on_roll_result)}
 #| label: msoa_pupil_agg_onroll_results
 #| include: TRUE
 
-display_check_no_nulls_result(check_non_negative_values(msoa_pupil_agg_db, c("on_roll")))
+display_check_no_nulls_result(on_roll_result)
 ```
 
-6. Are percentage values valid (0-100 or -999)?
+7. Are percentage values valid (0-100 or -999)?
 
-```{r class.output=chunk_pass(check_percentage_ranges(msoa_pupil_agg_db, c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))}
+```{r class.output=chunk_pass(percentage_ranges_result)}
 #| label: msoa_pupil_agg_pct_results
 #| include: TRUE
 
-display_check_no_nulls_result(check_percentage_ranges(msoa_pupil_agg_db, c("fsm_percent", "eal_percent", "sen_support_percent", "ehc_plan_percent")))
+display_check_no_nulls_result(percentage_ranges_result)
 ```
 
-7. Suppression summary
+8. Suppression summary
 
 ```{r}
 #| label: msoa_pupil_agg_suppression_summary
 #| include: TRUE
 
-suppression_summary <- summarise_suppression(msoa_pupil_agg_db)
-knitr::kable(suppression_summary, caption = "Suppression summary: Number of MSOAs suppressed (-999) for each characteristic")
+knitr::kable(suppression_summary, caption = "Suppression summary: 
+    Number of MSOAs suppressed (-999) for each characteristic")
 ```
+
 
 # Provider data and Ofsted inspection data QA
 
