@@ -4,6 +4,42 @@ All code for the releases will be automatically documented in this file.
 
 
 
+## Release 1.6.0 - 18/02/2026
+
+```R
+release_date <- "18/02/2026"
+release_number <- "1.6.0"
+```
+
+### Features
+```R
+"Announcements page to keep users informed of updates and improvements",
+"Popup redesign - snapped to top right corner with default distance changed to 1 mile",
+"Added new data layers to the map view for area insights"
+```
+
+### Improvements
+```R
+"Added feedback survey to Beta banner",
+"Changed colour of provider pin when displayed in my list",
+"Selected provider pin now appears larger than unselected pins on the map",
+"Package upgrades including Django upgraded to 5.2.10",
+"Added search term display to the provider results page",
+"Included childminders, FES and independent schools in "why no providers found" message",
+"Accessibility improvements to the report card popup",
+"Refined language provider count and data layer descriptions on the map page"
+```
+
+### Bug fixes
+```R
+"Fixed search bar button alignment on the map page",
+"Updated FSM and IDACI data handling following database field type changes"
+```
+
+
+---
+
+
 ## Release 1.5.4 - 30/01/2026
 
 ```R
