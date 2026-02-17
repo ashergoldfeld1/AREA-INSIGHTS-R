@@ -1,5 +1,6 @@
 #' This code prepares data files of pupil attendance termly data
-# urls for retrieving data from the dfe data catalogue https://explore-education-statistics.service.gov.uk/data-catalogue?themeId=ee1855ca-d1e1-4f04-a795-cbd61d326a1f&publicationId=9676af6b-d563-41f4-d071-08da8f468680&sortBy=newest&latestOnly=false
+#' urls for retrieving data from the dfe data catalogue 
+#' https://explore-education-statistics.service.gov.uk/data-catalogue?themeId=ee1855ca-d1e1-4f04-a795-cbd61d326a1f&publicationId=9676af6b-d563-41f4-d071-08da8f468680&sortBy=newest&latestOnly=false
 
 # Load the required functions and variables
 source("./helpers/prep_data_functions.R")
@@ -25,9 +26,9 @@ current_time <- as.POSIXct(Sys.time(), tz = "Europe/London")
 
 # setting up dataframe
 data_log <- data.frame(data_name = character(),
-        date = as.Date(character()),
-        outcome = character()
-        )
+  date = as.Date(character()),
+  outcome = character()
+  )
 
 #### FSM and SEND #####
 
