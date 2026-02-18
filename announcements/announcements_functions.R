@@ -32,7 +32,7 @@ generate_content <- function(content_snippet, content_type) {
 }
 
 
-add_announcement <- function(release_date, release_number, features, improvements, bug_fixes){
+add_announcement <- function(release_date, release_number, features, improvements, bug_fixes, data_updates) {
     #' Add a new announcement to the announcements table in the Area Insights staging database.
     #' If successful, also updates the changelog markdown file.
     #' 
@@ -42,13 +42,14 @@ add_announcement <- function(release_date, release_number, features, improvement
     #' - features: Character vector of new features.
     #' - improvements: Character vector of improvements.
     #' - bug_fixes: Character vector of bug fixes.
+    #' - data_updates: Character vector of data updates since last release.
 
     # Validate inputs
     if (release_date == '' | release_number == '') {
         stop("Please provide both release_date and release_number.")
     }
-    if (length(features) == 0 & length(improvements) == 0 & length(bug_fixes) == 0) {
-        stop("Please provide at least one change in features, improvements, or bug_fixes.")
+    if (length(features) == 0 & length(improvements) == 0 & length(bug_fixes) == 0 & length(data_updates) == 0) {
+        stop("Please provide at least one change in features, improvements, bug_fixes, or data_updates.")
     }
     # Validate date format
     parsed_date <- as.Date(release_date, format = "%d/%m/%Y")
@@ -63,11 +64,13 @@ add_announcement <- function(release_date, release_number, features, improvement
     features_content <- generate_content(features, "Features")
     improvements_content <- generate_content(improvements, "Improvements")
     bug_fixes_content <- generate_content(bug_fixes, "Bug fixes")
-    
+    data_updates_content <- generate_content(data_updates, "Data updates since last release")
+
     # Combine all content sections
     content <- glue('{features_content}
             {improvements_content}
             {bug_fixes_content}
+            {data_updates_content}
             ')
 
     # Connect to Area Insights staging database and read announcements table
@@ -107,14 +110,14 @@ add_announcement <- function(release_date, release_number, features, improvement
     )
     message("Announcement added successfully!")
     # If successful, update changelog
-    update_changelog(release_date, release_number, features, improvements, bug_fixes)
+    update_changelog(release_date, release_number, features, improvements, bug_fixes, data_updates)
     }, error = function(e) {
         stop("Failed to add announcement: ", e$message, "\nCheck database connection.")
     })
 }
 
 
-update_changelog <- function(release_date, release_number, features, improvements, bug_fixes) {
+update_changelog <- function(release_date, release_number, features, improvements, bug_fixes, data_updates) {
     #' Update the changelog markdown file with the new release information.
     #' 
     #' Parameters:
@@ -123,7 +126,8 @@ update_changelog <- function(release_date, release_number, features, improvement
     #' - features: Character vector of new features.
     #' - improvements: Character vector of improvements.
     #' - bug_fixes: Character vector of bug fixes.
-    #'  
+    #' - data_updates: Character vector of data updates.
+    
     changelog_path <- "./announcements/CHANGELOG.md"
 
     # Read existing changelog content
@@ -159,6 +163,14 @@ update_changelog <- function(release_date, release_number, features, improvement
             '```R',
             paste0('"', head(bug_fixes, -1), '",'),
             paste0('"', tail(bug_fixes, 1), '"'),
+            '```',
+            "") 
+            else NULL,
+        if (length(data_updates) > 0) c(
+            "### Data updates since last release", 
+            '```R',
+            paste0('"', head(data_updates, -1), '",'),
+            paste0('"', tail(data_updates, 1), '"'),
             '```',
             "") 
             else NULL,

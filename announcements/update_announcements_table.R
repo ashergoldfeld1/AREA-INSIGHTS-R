@@ -41,5 +41,9 @@ bug_fixes <- c(
 	"Updated FSM and IDACI data handling following database field type changes"
 )
 
+data_updates <- c(
+	"Elective home education publication",
+	"Pupil attendance (termly) updated to autumn term 2025 data"
+)
 
-add_announcement(release_date, release_number, features, improvements, bug_fixes)
+add_announcement(release_date, release_number, features, improvements, bug_fixes, data_updates)

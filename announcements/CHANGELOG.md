@@ -36,6 +36,11 @@ release_number <- "1.6.0"
 "Updated FSM and IDACI data handling following database field type changes"
 ```
 
+### Data updates since last release
+```R
+"Elective home education publication",
+"Pupil attendance (termly) updated to autumn term 2025 data"
+```
 
 ---
 
