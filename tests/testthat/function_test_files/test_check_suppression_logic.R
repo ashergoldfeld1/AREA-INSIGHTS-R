@@ -1,11 +1,3 @@
-library(testthat)
-library(dplyr)
-
-# Source the functions if not already sourced
-if (!exists("check_suppression_logic")) {
-    source("./helpers/qa_functions.R")
-}
-
 # Test data for validation functions
 valid_suppression_data <- data.frame(
     count_col = c(0, 15, -999, 100),  # Valid: 0+ or -999

@@ -1,11 +1,3 @@
-library(testthat)
-library(dplyr)
-
-# Source the functions if not already sourced
-if (!exists("check_percentage_ranges")) {
-    source("./helpers/qa_functions.R")
-}
-
 # Test data
 valid_data <- data.frame(
     pct1 = c(0, 50, 100, -999),        # Valid: 0-100 or suppressed

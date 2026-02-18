@@ -1,11 +1,3 @@
-library(testthat)
-library(dplyr)
-
-# Source the functions if not already sourced
-if (!exists("check_non_negative_values")) {
-    source("./helpers/qa_functions.R")
-}
-
 # Test data
 valid_data <- data.frame(
     count1 = c(0, 10, 25, 100),
