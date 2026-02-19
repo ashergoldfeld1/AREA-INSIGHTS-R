@@ -1,3 +1,10 @@
+#' Script of functions for managing announcements and changelog
+#' 
+#' TOC:
+#' * generate_content
+#' * add_announcement
+#' * update_changelog
+
 # Load functions and constants
 source("./helpers/constants.r")
 library(glue)
@@ -14,7 +21,8 @@ generate_content <- function(content_snippet, content_type) {
     #' - content_snippet: Character vector of changes.
     #' - content_type: Type of content (e.g., "Features", "Improvements", "Bug fixes").
     #' 
-    #' Returns: HTML formatted content section.
+    #' Returns:
+    #' - HTML formatted content section (or empty string if no content).
     #' 
     collapse <- paste0(htmlEscape(content_snippet), collapse = "</li><li>")
 
@@ -43,13 +51,17 @@ add_announcement <- function(release_date, release_number, features, improvement
     #' - improvements: Character vector of improvements.
     #' - bug_fixes: Character vector of bug fixes.
     #' - data_updates: Character vector of data updates since last release.
+    #' 
+    #' Returns:
+    #' - Displays success message if announcement added successfully.
+    #' - Stops with error message if insertion fails or validation errors occur.
 
     # Validate inputs
     if (release_date == '' | release_number == '') {
         stop("Please provide both release_date and release_number.")
     }
     if (length(features) == 0 & length(improvements) == 0 & length(bug_fixes) == 0 & length(data_updates) == 0) {
-        stop("Please provide at least one change in features, improvements, bug_fixes, or data_updates.")
+        stop("Please provide at least one change")
     }
     # Validate date format
     parsed_date <- as.Date(release_date, format = "%d/%m/%Y")
@@ -117,7 +129,7 @@ add_announcement <- function(release_date, release_number, features, improvement
 }
 
 
-update_changelog <- function(release_date, release_number, features, improvements, bug_fixes, data_updates) {
+update_changelog <- function(release_date, release_number, features, improvements, bug_fixes, data_updates, changelog_path = "./announcements/CHANGELOG.md") {
     #' Update the changelog markdown file with the new release information.
     #' 
     #' Parameters:
@@ -127,8 +139,10 @@ update_changelog <- function(release_date, release_number, features, improvement
     #' - improvements: Character vector of improvements.
     #' - bug_fixes: Character vector of bug fixes.
     #' - data_updates: Character vector of data updates.
-    
-    changelog_path <- "./announcements/CHANGELOG.md"
+    #' - changelog_path: Path to the changelog file (default: "./announcements/CHANGELOG.md").
+    #' 
+    #' Returns:
+    #' - Displays success message when changelog is updated.
 
     # Read existing changelog content
     changelog_content <- readLines(changelog_path, warn = FALSE)
@@ -189,4 +203,5 @@ update_changelog <- function(release_date, release_number, features, improvement
 
     # Write updated content back to the changelog file
     writeLines(updated_changelog, changelog_path)
+    message(glue("Changelog updated successfully for Release {release_number}!"))
 }
