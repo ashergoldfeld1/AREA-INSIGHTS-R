@@ -1,32 +1,34 @@
 #' This code prepares data files of pupil attendance termly data
-# urls for retrieving data from the dfe data catalogue https://explore-education-statistics.service.gov.uk/data-catalogue?themeId=ee1855ca-d1e1-4f04-a795-cbd61d326a1f&publicationId=9676af6b-d563-41f4-d071-08da8f468680&sortBy=newest&latestOnly=false
+#' urls for retrieving data from the dfe data catalogue 
+#' https://explore-education-statistics.service.gov.uk/data-catalogue?themeId=ee1855ca-d1e1-4f04-a795-cbd61d326a1f&publicationId=9676af6b-d563-41f4-d071-08da8f468680&sortBy=newest&latestOnly=false
 
 # Load the required functions and variables
 source("./helpers/prep_data_functions.R")
 source("./helpers/env_variables.R")
-source("./helpers/functions.R")
+source("./helpers/qa_functions.R")
 source("./helpers/constants.R")
 source("./helpers/helper_functions.R")
 
+library(glue)
 
 # variables which will change with the new termly publication
-fsm_file_name <- "Pupil attendance between 22 April and 18 July 2025 by FSM - Summer term"
-send_file_name <- "Pupil attendance between 22 April and 18 July 2025 by SEN - Summer term"
-term_identifier <- "Summer term"
+fsm_file_name <- "Pupil attendance between 08 September and 20 December 2025 by FSM - Autumn term"
+send_file_name <- "Pupil attendance between 08 September and 20 December 2025 by SEN - Autumn term"
+term_identifier <- "Autumn term"
 ## Get the dataset download url from the publication page
-fsm_download_url <- 'https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/f18b1a03-0c47-4f1c-bcb6-ba58f31aca37/csv'
-send_download_url <- 'https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/037edc46-e0cf-4871-adca-d90675559718/csv'
+fsm_download_url <- 'https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/143e7ba6-fa08-43a0-b8ea-e8830307434d/csv'
+send_download_url <- 'https://explore-education-statistics.service.gov.uk/data-catalogue/data-set/c4f3e40d-a038-464c-9740-062a2a1a420e/csv'
 
 # get the published date 
-published_date <- '07 August 2025'
+published_date <- '05 February 2026'
 
 current_time <- as.POSIXct(Sys.time(), tz = "Europe/London")
 
 # setting up dataframe
 data_log <- data.frame(data_name = character(),
-        date = as.Date(character()),
-        outcome = character()
-        )
+  date = as.Date(character()),
+  outcome = character()
+  )
 
 #### FSM and SEND #####
 
