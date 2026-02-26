@@ -626,3 +626,44 @@ summarise_suppression <- function(dat, count_cols = c("fsm", "eal", "sen_support
         suppressed_count = summary
        )
 }
+
+
+remove_special_characters <- function(x) {
+    #' Remove special characters from a string, replicating SQL Remove_SpecialCharacters function
+    #'
+    #' This function removes special characters from provider names following the logic
+    #' from the SQL Server function dbo.Remove_SpecialCharacters. It performs the following transformations:
+    #' - Replaces hyphens/dashes with spaces (including en-dash and minus sign)
+    #' - Replaces ampersand with "and"
+    #' - Removes other special characters: ~@#$%&*().!/"':,|–−
+    #'
+    #' Args:
+    #'   x: (character) a string or character vector to clean
+    #'
+    #' Returns:
+    #'   (character) the cleaned string(s) with special characters removed/replaced
+    #'
+    #' Examples:
+    #'   remove_special_characters("St. John's Primary School")
+    #'   remove_special_characters("Ark Schools @ London")
+    #'   remove_special_characters("King's Academy - Manchester")
+    
+    x |>
+        # Replace hyphens with spaces (with surrounding spaces first to preserve word boundaries)
+        str_replace_all(" - ", " ") |>
+        str_replace_all(" – ", " ") |>  # en-dash with spaces
+        str_replace_all(" − ", " ") |>  # minus sign with spaces
+        str_replace_all(" @ ", " ") |>  # at sign with spaces
+        str_replace_all(" & ", " and ") |>  # ampersand with spaces
+        str_replace_all(" \\| ", " ") |>  # pipe with spaces
+        str_replace_all(" / ", " ") |>  # slash with spaces
+        # Handle hyphens/dashes without surrounding spaces
+        str_replace_all("-", " ") |>  # hyphen
+        str_replace_all("–", " ") |>  # en-dash
+        str_replace_all("−", " ") |>  # minus sign
+        str_replace_all("@", " ") |>  # at sign
+        str_replace_all("&", " and ") |>  # ampersand
+        str_replace_all("/", " ") |>  # slash
+        # Remove special characters matching: ~@#$%&*().!/"':,|–−
+        str_replace_all("[~@#$%&*().!'\":,|–−]", "")
+}

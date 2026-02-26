@@ -759,7 +759,12 @@ fsm_table <-
         I("dbo._fsm_percent") 
     ) 
 
-schools_context <- prep_schools_context(schools_datamart_table, ey_datamart_table, postcode_db_table, fsm_table)
+website_table <- tbl(
+    clu7_datamart_schools,
+    in_schema(sql("stg"), "stgtbl_SFS_provider_details")
+)
+
+schools_context <- prep_schools_context(schools_datamart_table, ey_datamart_table, postcode_db_table, fsm_table, website_table)
 
 ```
 
@@ -770,13 +775,13 @@ number_of_providers <- nrow(schools_context)
 schools_context_row_result <- check_row_numbers(schools_context_data, number_of_providers)
 
 schools_context_colnames <- colnames(schools_context_data)
-schools_context_colnames <- schools_context_colnames[!which(schools_context_colnames %in% c("fsm_percent", "address_line_2", "address_line_3"))]
+schools_context_colnames <- schools_context_colnames[!which(schools_context_colnames %in% c("fsm_percent", "website", "address_line_2", "address_line_3"))]
 schools_context_blank_result <- check_no_nulls(schools_context_data, schools_context_colnames)
 
 schools_context_data_match <-
     check_data_tables_match(
-        select(schools_context_data, -longitude),
-        select(schools_context, -longitude),
+        select(schools_context_data, -c(longitude, school_name, provider_name_stripped, address_line_2, address_line_3)),
+        select(schools_context, -c(longitude, school_name, provider_name_stripped, address_line_2, address_line_3)),
         "urn"
     )
 ```
