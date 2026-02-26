@@ -2368,8 +2368,7 @@ display_check_no_nulls_result(sen_ey_age_percent_blank_result)
 
 3. Does the data match between tables?
 
-```{r eval=FALSE}
-# class.output=chunk_pass(sen_ey_age_percent_data_match)}
+```{r class.output=chunk_pass(sen_ey_age_percent_data_match)}
 #| label: print_sen_ey_age_percent_data_matching
 #| include: TRUE
 
