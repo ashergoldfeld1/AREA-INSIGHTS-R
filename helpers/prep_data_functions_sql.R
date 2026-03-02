@@ -18,7 +18,7 @@ library(DBI)
 library(dbplyr)
 
 
-prep_schools_context <- function(schools_context_data, ey_context_data, postcode_db_table, fsm_table) {
+prep_schools_context <- function(schools_context_data, ey_context_data, postcode_db_table, fsm_table, website_table) {
     #' Recreates the stored procedure creating the schools context table
     #'
     #' Args:
@@ -26,6 +26,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
     #'   ey_context_data: (data.frame) the data from  `ey_context_data` from EY external MI
     #'   postcode_db_table: table of postcodes and msoa information
     #'   fsm_table: table with fsm information at provider level
+    #'   website_table: table with website information at provider level
     #'
     #' Returns:
     #'   A data.frame with the area codes and school/EY context information
@@ -179,9 +180,15 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
     select(code_urn, fsm_percent) |>
     collect()
 
+    website_table <- website_table |>
+    collect() |>
+    rename_with(tolower) |>
+    select(urn, website)
+
     schools_joined <- schools_context_data |>
         left_join(postcode_db_table, by = "postcode") |>
         left_join(fsm_table, by = c("urn" = "code_urn")) |>
+        left_join(website_table, by = "urn") |>
         mutate(
             remit = "Schools"
         ) 
@@ -190,6 +197,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
         ey_context_data |>
         left_join(postcode_db_table, by = "postcode") |>
         mutate(
+            website = "0",
             urn = str_c("EY_", urn),
             remit = "EY"
         ) 
@@ -204,8 +212,7 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
             c(
                 type_of_education, sixth_form,
                 provider_faith_grouping, provider_faith_ethos,
-                #address_line_2, address_line_3,
-                town, county,
+                county,
                 combined_academy_trust_uid, combined_academy_trust_name,
                 single_academy_trust_uid, single_academy_trust_name,
                 multi_academy_trust_uid, multi_academy_trust_name
@@ -224,7 +231,16 @@ prep_schools_context <- function(schools_context_data, ey_context_data, postcode
     final_table <- source_tables_joined |>
         left_join(la_code_table, by = c("local_authority" = "la_name")) |>
         rename(la_code = ons_code) |>
-        filter(!is.na(latitude))
+        filter(!is.na(latitude)) |>
+        mutate(
+            website = coalesce(as.character(website), "0"),
+            fsm_percent = coalesce(as.numeric(fsm_percent), -999),
+            town = coalesce(
+                case_when(!is.na(town) & town != "0" ~ town, TRUE ~ NA_character_),
+                parliamentary_constituency
+            ),
+            provider_name_stripped = remove_special_characters(school_name)
+        )
 
     return(final_table)
 }
