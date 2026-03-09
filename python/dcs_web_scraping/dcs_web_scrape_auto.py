@@ -29,7 +29,7 @@ from sqlalchemy import create_engine
 import os
 import sys
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
-from helper_functions import get_ai_staging_engine, send_teams_webhook
+from helper_functions import get_ai_staging_engine, send_teams_webhook, check_missing_area_codes
 
 
 # URL of the website. 
@@ -135,44 +135,57 @@ try:
 
                 df_tidy = df_joined[['local_authority_name', 'gss_code', 'dcs_name', 'job_title', 'email']]
 
-                output_path = r'dcs_web_scrape.xlsx'
-                df_tidy.to_excel(output_path, sheet_name='Info', index=False, na_rep='Not provided')
-                
-                # Prepare a notes sheet with the current date
-                notes_sheet = {'Date updated': [datetime.now()]}
-                notes_df = pd.DataFrame(data=notes_sheet)
-                
-                # Append the notes to the same Excel file in a separate sheet
-                with pd.ExcelWriter(output_path, engine='openpyxl', mode='a') as writer:
-                    notes_df.to_excel(writer, sheet_name='Notes', index=False)
-                
-                # send to sql
-                df_tidy.to_sql('_dcs_information', con=engine, if_exists='replace', index=False)
+                # Check all area codes are present
+                if check_missing_area_codes(df_tidy['gss_code'].tolist()):
+                    output_path = r'dcs_web_scrape.xlsx'
+                    df_tidy.to_excel(output_path, sheet_name='Info', index=False, na_rep='Not provided')
+                    
+                    # Prepare a notes sheet with the current date
+                    notes_sheet = {'Date updated': [datetime.now()]}
+                    notes_df = pd.DataFrame(data=notes_sheet)
+                    
+                    # Append the notes to the same Excel file in a separate sheet
+                    with pd.ExcelWriter(output_path, engine='openpyxl', mode='a') as writer:
+                        notes_df.to_excel(writer, sheet_name='Notes', index=False)
+                    
+                    # send to sql
+                    df_tidy.to_sql('_dcs_information', con=engine, if_exists='replace', index=False)
 
-                # Update data sources page
-                data_sources = pd.read_sql("select * from _data_sources;", engine)
+                    # Update data sources page
+                    data_sources = pd.read_sql("select * from _data_sources;", engine)
 
-                if (data_sources['publication_identifier'] == 'dcs').any():
-                    #update information publication and update date time info
-                    data_sources.loc[data_sources['publication_identifier'] == 'dcs', 'publication_date'] = run_time
-                    data_sources.loc[data_sources['publication_identifier'] == 'dcs', 'update_date'] = run_time 
+                    if (data_sources['publication_identifier'] == 'dcs').any():
+                        #update information publication and update date time info
+                        data_sources.loc[data_sources['publication_identifier'] == 'dcs', 'publication_date'] = run_time
+                        data_sources.loc[data_sources['publication_identifier'] == 'dcs', 'update_date'] = run_time 
+                    else:
+                        new_row = {
+                            'publication_identifier': 'dcs',
+                            'publication_name': 'ADCS: Directory list',
+                            'publisher': 'The Association of Directors of Children''s Services',
+                            'publication_url': 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/',
+                            'publication_date': run_time,
+                            'update_date': run_time,
+                            'description_of_publication': 'Name, job title, and email addresses for the director of children''s services for each local authority and trust. <br>This data has been web scraped.',
+                            'geographies': 'Local authority and trusts' 
+                        }
+                        new_row_df = pd.DataFrame([new_row])
+                        # Concatenate the dfs
+                        data_sources = pd.concat([data_sources, new_row_df], ignore_index=True)
+
+                    #send data back to sql
+                    data_sources.to_sql("_data_sources", engine, if_exists="replace", index=False)
+
                 else:
-                    new_row = {
-                        'publication_identifier': 'dcs',
-                        'publication_name': 'ADCS: Directory list',
-                        'publisher': 'The Association of Directors of Children''s Services',
-                        'publication_url': 'https://www.adcs.org.uk/directory/directory_list/directors-of-childrens-services/',
-                        'publication_date': run_time,
-                        'update_date': run_time,
-                        'description_of_publication': 'Name, job title, and email addresses for the director of children''s services for each local authority and trust. <br>This data has been web scraped.',
-                        'geographies': 'Local authority and trusts' 
-                    }
-                    new_row_df = pd.DataFrame([new_row])
-                    # Concatenate the dfs
-                    data_sources = pd.concat([data_sources, new_row_df], ignore_index=True)
+                    print(f"Missing area codes")
+                    missing_row = pd.DataFrame([{
+                        "identifier": "area_codes",
+                        "date": run_time,
+                        "message": "Missing area codes"
+                    }])
 
-                #send data back to sql
-                data_sources.to_sql("_data_sources", engine, if_exists="replace", index=False)
+                    data_log = pd.concat([data_log, missing_row], ignore_index=True)
+                    send_failure = 1
 
             except Exception as e:
                 print(f"Connection to social care failed: {e}")
@@ -186,7 +199,6 @@ try:
                 send_failure = 1
 
             data_log.to_sql('_dcs_audit_log', con=engine, if_exists='append', index=False)
-
 
         else:     
             df_row = pd.DataFrame([{

@@ -3,6 +3,7 @@ import os
 from dotenv import load_dotenv
 import requests 
 import json
+import pandas as pd
 
 
 # setting proxies so this can be run from VMs
@@ -61,3 +62,36 @@ def send_teams_webhook(message):
         )
     
     return response.status_code
+
+
+def check_missing_area_codes(actual_codes):
+    ''' This function checks for missing area codes by comparing the actual area codes with the 
+    expected area codes from the AI staging database. 
+    It returns True if all area codes are present, and False if there are any missing area codes.
+
+    param actual_codes: A list of area codes that were actually found in the data.
+    return: A boolean value indicating whether all area codes are present (True) 
+    or if there are missing area codes (False).
+    '''
+
+    # get the AI staging database engine
+    engine = get_ai_staging_engine()
+
+    with engine.connect() as connection:
+        print("Connection to area insights database using Windows Authentication successful!")
+
+    la_region_nat_codes = pd.read_sql_table('_la_region_national_ons_codes', con=engine)
+    la_codes = la_region_nat_codes[la_region_nat_codes['type'] == 'LA']
+
+    expected_codes = la_codes['ons_code'].tolist()
+
+    missing_codes = set(expected_codes) - set(actual_codes)
+
+    if missing_codes:
+        print(f"Missing area codes: {missing_codes}")
+        check_pass = False
+    else:
+        print("All area codes are present.")
+        check_pass = True
+
+    return check_pass
