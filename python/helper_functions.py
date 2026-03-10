@@ -69,7 +69,8 @@ def check_missing_area_codes(actual_codes):
     expected area codes from the AI staging database. 
     It returns True if all area codes are present, and False if there are any missing area codes.
 
-    param actual_codes: A list of area codes that were actually found in the data.
+    params:
+    actual_codes: A list of area codes that were actually found in the data.
     return: A boolean value indicating whether all area codes are present (True) 
     or if there are missing area codes (False).
     '''
