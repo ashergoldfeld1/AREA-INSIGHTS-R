@@ -4,6 +4,34 @@ All code for the releases will be automatically documented in this file.
 
 
 
+## Release 1.7.0 - 12/03/2026
+
+```R
+release_date <- "12/03/2026"
+release_number <- "1.7.0"
+```
+
+### Features
+```R
+"Mobile-optimised popup redesign - popups now appear below the map for improved usability on mobile devices",
+"Postcode search results page displaying all postcodes matching partial search terms",
+"Fuzzy matching on provider search to find providers even with spelling variations or typos"
+```
+
+### Improvements
+```R
+"Added 'clear all' button to quickly reset all selected filters and overlays",
+"Package upgrade to Django 5.2.11",
+"Added school website links to provider information",
+"Updated childcare terminology to explicitly state 'registered childcare'",
+"Search bar now generates specific URLs with provider or postcode details instead of generic map links)",
+"'Search this area' button only shows after the map has been moved"
+```
+
+
+---
+
+
 ## Release 1.6.0 - 18/02/2026
 
 ```R
