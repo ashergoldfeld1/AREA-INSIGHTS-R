@@ -24,7 +24,7 @@ release_number <- "1.7.0"
 "Package upgrade to Django 5.2.11",
 "Added school website links to provider information",
 "Updated childcare terminology to explicitly state 'registered childcare'",
-"Search bar now generates specific URLs with provider or postcode details instead of generic map links)",
+"Search bar now generates specific URLs with provider or postcode details instead of generic map links",
 "'Search this area' button only shows after the map has been moved"
 ```
 
