@@ -15,35 +15,29 @@
 source("./announcements/announcements_functions.R")
 
 # Parameters
-release_date <- '18/02/2026'
-release_number <- '1.6.0'
+release_date <- '12/03/2026'
+release_number <- '1.7.0'
 
 # Define changes
 features <- c(
-	"Announcements page to keep users informed of updates and improvements",
-	"Popup redesign - snapped to top right corner with default distance changed to 1 mile",
-	"Added new data layers to the map view for area insights"
+	"Mobile-optimised popup redesign - popups now appear below the map for improved usability on mobile devices",
+	"Postcode search results page displaying all postcodes matching partial search terms",
+	"Fuzzy matching on provider search to find providers even with spelling variations or typos"
 )
 
 improvements <- c(
-    "Added feedback survey to Beta banner",
-	"Changed colour of provider pin when displayed in my list",
-	"Selected provider pin now appears larger than unselected pins on the map",
-	"Package upgrades including Django upgraded to 5.2.10",
-	"Added search term display to the provider results page", 
-	"Included childminders, FES and independent schools in \"why no providers found\" message", 
-	"Accessibility improvements to the report card popup",
-	"Refined language provider count and data layer descriptions on the map page"
+    "Added 'clear all' button to quickly reset all selected filters and overlays",
+	"Package upgrade to Django 5.2.11",
+	"Added school website links to provider information",
+	"Updated childcare terminology to explicitly state 'registered childcare'",
+	"Search bar now generates specific URLs with provider or postcode details instead of generic map links",
+	"'Search this area' button only shows after the map has been moved"
 )
 
 bug_fixes <- c(
-    "Fixed search bar button alignment on the map page",
-	"Updated FSM and IDACI data handling following database field type changes"
 )
 
 data_updates <- c(
-	"Elective home education publication",
-	"Pupil attendance (termly) updated to autumn term 2025 data"
 )
 
 add_announcement(release_date, release_number, features, improvements, bug_fixes, data_updates)
