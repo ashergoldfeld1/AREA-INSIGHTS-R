@@ -10,7 +10,7 @@
 # needs to be in the format %d %B %Y aka DD month in words then YYYY
 publication_date_str <- "30 October 2025"
 
-# 1. Load the required libraries.
+# Load the required libraries.
 library(readr)
 library(readxl)
 library(odbc)
@@ -19,7 +19,7 @@ library(dbplyr)
 source("./helpers/constants.R")
 source("./helpers/prep_data_functions.R")
 
-# 2. Read the data.
+# Read the data.
 iod_scores <- read_csv("./data/File_7_IoD2025_All_Ranks_Scores_Deciles_Population_Denominators.csv")
 lsoa_msoa_lookup <- read_csv("./data/Output_Area_to_Lower_layer_Super_Output_Area_to_Middle_layer_Super_Output_Area_to_Local_Authority_District_(December_2021)_Lookup_in_England_and_Wales_v3.csv")
 population <- read_csv("./data/population.csv", skip = 4)
@@ -28,14 +28,21 @@ idaci_la_data <-
     "./data/File_11_-_IoD2025_Local_Authority_District_Summaries__upper-tier_.xlsx",
     sheet = "IDACI"
   )
+msoa_la_lookup <- read_csv("./data/Middle_Layer_Super_Output_Area_(2021)_to_Upper_Tier_Local_Authorities_(2023)_Lookup_in_England_and_Wales.csv") |>
+    select(MSOA21CD, UTLA23CD, UTLA23NM)
 
-# 3. Process the data function in prep_data_functions.R
-idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_lookup, population, idaci_la_data) 
+# Join LA codes to msoa lookup
+lsoa_msoa_la_lookup <- lsoa_msoa_lookup |>
+    left_join(msoa_la_lookup, by = "MSOA21CD")
 
-# 4. Write the data out to a CSV file
+# Process the data function in prep_data_functions.R
+idaci_score <- prep_idaci_score_download(iod_scores, lsoa_msoa_la_lookup, 
+    population, idaci_la_data) 
+
+# Write the data out to a CSV file
 write_csv(idaci_score, file = "output/idaci_score.csv")
 
-# 5. Write the table directly to the database.
+# Write the table directly to the database.
 dbWriteTable(daisy_area_insights_staging, "_idaci_score", idaci_score, overwrite = TRUE)
 
 # Update data sources table

@@ -1,6 +1,7 @@
 library(odbc)
 
 # Constants
+LSOA_COUNT <- 33755
 MSOA_COUNT <- 6856
 LA_COUNT <- 153
 REGION_COUNT <- 8
