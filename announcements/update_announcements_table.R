@@ -15,23 +15,19 @@
 source("./announcements/announcements_functions.R")
 
 # Parameters
-release_date <- '12/03/2026'
-release_number <- '1.7.0'
+release_date <- '02/04/2026'
+release_number <- '1.8.0'
 
 # Define changes
 features <- c(
-	"Mobile-optimised popup redesign - popups now appear below the map for improved usability on mobile devices",
-	"Postcode search results page displaying all postcodes matching partial search terms",
-	"Fuzzy matching on provider search to find providers even with spelling variations or typos"
+	"Local authority map search -  find and view all providers within a specific local authority's boundaries",
+	"Accessible data table view - view map layer information in an accessible table format with the ability to select and navigate between different areas",
+	"Advanced search functionality - pre-filter the map before searching to show only childcare, primary-age, or secondary-age providers"
 )
 
 improvements <- c(
-    "Added 'clear all' button to quickly reset all selected filters and overlays",
-	"Package upgrade to Django 5.2.11",
-	"Added school website links to provider information",
-	"Updated childcare terminology to explicitly state 'registered childcare'",
-	"Search bar now generates specific URLs with provider or postcode details instead of generic map links",
-	"'Search this area' button only shows after the map has been moved"
+    "New subtitle information - popups now include age range and childcare subtype to help identify suitable providers",
+	"Removed blue fill from search radius - the search radius is now indicated by a blue outline only"
 )
 
 bug_fixes <- c(
