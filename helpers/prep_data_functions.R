@@ -305,7 +305,7 @@ prep_area_send_download <- function(area_send_data) {
 }
 
 
-prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,idaci_la_data) {
+prep_idaci_score_download <- function(iod_scores,lsoa_msoa_la_lookup,population,idaci_la_data) {
     #' Aggregates IDACI values across national, Local Authority and MSOA geography
     #' 
     #' This function calculates and extracts IDACI values from LSAO output of the IoD statistical release.
@@ -314,13 +314,13 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     #' https://www.gov.uk/government/statistics/english-indices-of-deprivation-2025
     #' 
     #' @param iod_scores Dataframe from the IoD 2025 statistical release including IDACI data at LSOA resolution.
-    #' @param lsoa_msoa_lookup Dataframe indicating which LSOA's are contained in each MSOA.
+    #' @param lsoa_msoa_la_lookup Dataframe indicating which LSOA's are contained in each MSOA and LA.
     #' @param population Dataframe of published child populations across each MSOA
     #' @param idaci_la_data Dataframe from IoD 2025 statistical release including IDACI data at local authority resolution
     #' 
     #' @return Dataframe of IDACI rates for each layer of geography, MSOA, LA and national.
-    n_lsoa <- 33755
-    n_msoa <- 6856
+    n_lsoa <- LSOA_COUNT
+    n_msoa <- MSOA_COUNT
 
     iod_scores <- iod_scores |>
     select(
@@ -331,13 +331,13 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     if (any(is.na(iod_scores))) stop("The Indices of Deprivation data has NAs: check the source data file.")
 
 
-    lsoa_msoa_lookup <- lsoa_msoa_lookup |>
+    lsoa_msoa_la_lookup <- lsoa_msoa_la_lookup |>
     select(
-        LSOA21CD, MSOA21CD, LAD22CD
+        LSOA21CD, MSOA21CD, UTLA23CD
     ) |>
     distinct(LSOA21CD, .keep_all = TRUE) |>
     filter(str_detect(LSOA21CD, "^E"))
-    if (any(is.na(lsoa_msoa_lookup))) stop("The LSOA-MSOA lookup has NAs: check the source data file.")
+    if (any(is.na(lsoa_msoa_la_lookup))) stop("The LSOA-MSOA lookup has NAs: check the source data file.")
 
     population <- population |>
     mutate(
@@ -353,7 +353,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     idaci_lsoa_msoa <-
         left_join(
             iod_scores,
-            lsoa_msoa_lookup,
+            lsoa_msoa_la_lookup,
             by = "LSOA21CD"
         )
     if (nrow(idaci_lsoa_msoa) != n_lsoa) stop("Number of LSOAs in idaci_lsoa_msoa is incorrect: check the joins.")
@@ -376,14 +376,14 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
     idaci_msoa <-
         idaci_lsoa_msoa_pop |>
         mutate(weighted_score = idaci_score * child_population) |>
-        group_by(MSOA21CD, LAD22CD) |>
+        group_by(MSOA21CD, UTLA23CD) |>
         summarise(
             idaci_score = round_half_up(sum(weighted_score) / unique(child_population_NOMIS)*100, 2),
             .groups = "drop"
         ) |> 
         mutate(geography_level = "MSOA") |>
         ungroup() |>
-        group_by(LAD22CD) |> 
+        group_by(UTLA23CD) |> 
         arrange(idaci_score) |>
         mutate(rank_within_LA_percentile = 1 - round_half_up(percent_rank(idaci_score),4),
                rank_within_LA_integer = row_number()) 
@@ -438,7 +438,7 @@ prep_idaci_score_download <- function(iod_scores,lsoa_msoa_lookup,population,ida
         arrange(desc(idaci_score)) |>
         mutate(rank_national_percentile = 1 - round_half_up(percent_rank(idaci_score), 4),
                rank_national_integer = row_number(idaci_score)) |>
-        select(-LAD22CD) |>
+        select(-UTLA23CD) |>
         arrange(desc(idaci_score), .by_group = TRUE)
     
     idaci_score <- replace(idaci_score, is.na(idaci_score), -999)
