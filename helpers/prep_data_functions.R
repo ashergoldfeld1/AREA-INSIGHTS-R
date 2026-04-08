@@ -33,6 +33,7 @@
 #' * data_sources_update - needs to move to helper functions
 #' * prep_fes_neet_download
 #' * prep_fes_destinations_download
+#' * prep_fes_providers_la_download
 #' * prep_la_geometry_download
 #' * prep_ehe_data_download
 #' * combine_yorkshire_NE_regions - needs to move to helper functions
@@ -2895,4 +2896,30 @@ prep_msoa_geometry <- function(boundary_data, lookup_msoa, lookup_la,
     if(nrow(csv_table) != MSOA_COUNT) stop("some MSOA's missing")
     if(any(is.na(csv_table))) stop("NAs present in data")
     return(csv_table)
+}
+
+prep_fes_providers_la_download <- function(fes_providers_la_data) {
+    #' Prepares FES providers data aggregated at Local Authority level
+    #' Cleans provider type names and aggregates counts by provider type and LA
+    #'
+    #' Args:
+    #'   fes_providers_la_data: (data.frame) raw FES providers data with delivery_la_code and provider_type columns
+    #'
+    #' Returns:
+    #'   A data.frame with FES providers data aggregated at LA level with provider type counts
+    #'   Columns are pivoted wider with provider types as column names
+    
+    fes_providers_la <- fes_providers_la_data |>
+        select(code = delivery_la_code, provider_type) |>
+        filter(code != "z") |>
+        mutate(provider_type = tolower(str_replace_all(provider_type, " ", "_"))) |>
+        group_by(code, provider_type) |>
+        summarise(count = n(), .groups = 'drop') |>
+        pivot_wider(
+            names_from = provider_type,
+            values_from = count,
+            values_fill = 0
+        )
+    
+    return(fes_providers_la)
 }
