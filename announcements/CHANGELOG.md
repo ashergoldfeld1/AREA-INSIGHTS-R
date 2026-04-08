@@ -4,6 +4,30 @@ All code for the releases will be automatically documented in this file.
 
 
 
+## Release 1.8.0 - 02/04/2026
+
+```R
+release_date <- "02/04/2026"
+release_number <- "1.8.0"
+```
+
+### Features
+```R
+"Local authority map search -  find and view all providers within a specific local authority's boundaries",
+"Accessible data table view - view map layer information in an accessible table format with the ability to select and navigate between different areas",
+"Advanced search functionality - pre-filter the map before searching to show only childcare, primary-age, or secondary-age providers"
+```
+
+### Improvements
+```R
+"New subtitle information - popups now include age range and childcare subtype to help identify suitable providers",
+"Removed blue fill from search radius - the search radius is now indicated by a blue outline only"
+```
+
+
+---
+
+
 ## Release 1.7.0 - 12/03/2026
 
 ```R
