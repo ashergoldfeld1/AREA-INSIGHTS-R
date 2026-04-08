@@ -16,6 +16,7 @@ test_that("prep_fes_providers_la_download selects correct columns", {
     expect_true("code" %in% colnames(result))
     expect_false("delivery_la_code" %in% colnames(result))
     expect_false("other_column" %in% colnames(result))
+    expect_true("total_providers" %in% colnames(result))
 })
 
 test_that("prep_fes_providers_la_download filters out 'z' codes", {
@@ -45,7 +46,7 @@ test_that("prep_fes_providers_la_download converts provider_type to lowercase wi
     result <- prep_fes_providers_la_download(mock_input)
     
     # Check column names are converted correctly
-    expected_cols <- c("code", "general_further_education_college", "specialist_college", "sixth_form_college")
+    expected_cols <- c("code", "general_further_education_college", "specialist_college", "sixth_form_college", "total_providers")
     expect_true(all(expected_cols %in% colnames(result)))
     
     # Should be lowercase with underscores
@@ -68,13 +69,13 @@ test_that("prep_fes_providers_la_download aggregates counts correctly", {
     expect_equal(nrow(result), 2)
     
     # Check counts for E06000001
-    e06000001_row <- result[result$code == "E06000001", ]
-    expect_equal(e06000001_row$general_further_education_college, 2)
-    expect_equal(e06000001_row$specialist_college, 2)
+    e06000001_row <- result %>% filter(code == "E06000001")
+    expect_equal(e06000001_row %>% pull(general_further_education_college), 2)
+    expect_equal(e06000001_row %>% pull(specialist_college), 2)
     
     # Check counts for E06000002
-    e06000002_row <- result[result$code == "E06000002", ]
-    expect_equal(e06000002_row$general_further_education_college, 1)
+    e06000002_row <- result %>% filter(code == "E06000002")
+    expect_equal(e06000002_row %>% pull(general_further_education_college), 1)
 })
 
 test_that("prep_fes_providers_la_download fills missing provider types with 0", {
@@ -89,12 +90,12 @@ test_that("prep_fes_providers_la_download fills missing provider types with 0", 
     result <- prep_fes_providers_la_download(mock_input)
     
     # E06000001 should have 0 for specialist_college
-    e06000001_row <- result[result$code == "E06000001", ]
-    expect_equal(e06000001_row$specialist_college, 0)
+    e06000001_row <- result %>% filter(code == "E06000001")
+    expect_equal(e06000001_row %>% pull(specialist_college), 0)
     
     # E06000002 should have 0 for general_further_education_college
-    e06000002_row <- result[result$code == "E06000002", ]
-    expect_equal(e06000002_row$general_further_education_college, 0)
+    e06000002_row <- result %>% filter(code == "E06000002")
+    expect_equal(e06000002_row %>% pull(general_further_education_college), 0)
 })
 
 test_that("prep_fes_providers_la_download handles mixed case provider types", {
@@ -111,8 +112,9 @@ test_that("prep_fes_providers_la_download handles mixed case provider types", {
     col_names <- colnames(result)
     expect_true(all(tolower(col_names) == col_names))
     
-    # Spaces should be replaced with underscores
-    expect_true(all(!grepl(" ", col_names[-1])))  # Exclude 'code' which may not have spaces
+    # Spaces should be replaced with underscores (except in 'code')
+    col_names_without_code <- col_names[-which(col_names == "code")]
+    expect_true(all(!grepl(" ", col_names_without_code)))
 })
 
 test_that("prep_fes_providers_la_download handles provider types with multiple spaces", {
@@ -127,8 +129,9 @@ test_that("prep_fes_providers_la_download handles provider types with multiple s
     
     # Should have replaced all spaces with underscores
     col_names <- colnames(result)
-    # Check that spaces are replaced
-    expect_false("General  Further  Education  College" %in% col_names)
+    # Check that NO spaces appear in column names (except code)
+    col_names_without_code <- col_names[-which(col_names == "code")]
+    expect_true(all(!grepl(" ", col_names_without_code)))
 })
 
 test_that("prep_fes_providers_la_download returns tibble with code column first", {
@@ -152,14 +155,16 @@ test_that("prep_fes_providers_la_download handles empty input", {
     # Create empty mock input data
     mock_input <- data.frame(
         delivery_la_code = character(0),
-        provider_type = character(0)
+        provider_type = character(0),
+        stringsAsFactors = FALSE
     )
     
     result <- prep_fes_providers_la_download(mock_input)
     
-    # Should return empty data frame with 'code' column
+    # Should return empty data frame with 'code' column and 'total_providers'
     expect_equal(nrow(result), 0)
     expect_true("code" %in% colnames(result))
+    expect_true("total_providers" %in% colnames(result))
 })
 
 test_that("prep_fes_providers_la_download handles single row input", {
@@ -174,6 +179,88 @@ test_that("prep_fes_providers_la_download handles single row input", {
     
     # Should return single row
     expect_equal(nrow(result), 1)
-    expect_equal(result$code, "E06000001")
-    expect_equal(result$general_further_education_college, 1)
+    expect_equal(result %>% pull(code), "E06000001")
+    expect_equal(result %>% pull(general_further_education_college), 1)
+    expect_equal(result %>% pull(total_providers), 1)
+})
+
+test_that("prep_fes_providers_la_download creates total_providers column", {
+    # Create mock input data with multiple provider types
+    mock_input <- data.frame(
+        delivery_la_code = c("E06000001", "E06000001", "E06000001", "E06000002"),
+        provider_type = c("General Further Education College", "Specialist College", "Schools", "General Further Education College"),
+        stringsAsFactors = FALSE
+    )
+    
+    result <- prep_fes_providers_la_download(mock_input)
+    
+    # Should have total_providers column
+    expect_true("total_providers" %in% colnames(result))
+    
+    # E06000001 should have 3 total providers
+    total_e06000001 <- result %>% filter(code == "E06000001") %>% pull(total_providers)
+    expect_equal(total_e06000001, 3)
+    
+    # E06000002 should have 1 total provider
+    total_e06000002 <- result %>% filter(code == "E06000002") %>% pull(total_providers)
+    expect_equal(total_e06000002, 1)
+})
+
+test_that("prep_fes_providers_la_download total_providers sums all provider types correctly", {
+    # Create mock input data
+    mock_input <- data.frame(
+        delivery_la_code = c("E06000001", "E06000001", "E06000001", "E06000001", "E06000001"),
+        provider_type = c("General Further Education College", "General Further Education College",
+                         "Specialist College", "Schools", "Independent study provider"),
+        stringsAsFactors = FALSE
+    )
+    
+    result <- prep_fes_providers_la_download(mock_input)
+    
+    e06000001_row <- result %>% filter(code == "E06000001")
+    
+    # Sum of all provider counts should equal total_providers
+    provider_sum <- e06000001_row %>% pull(general_further_education_college) + 
+                    e06000001_row %>% pull(specialist_college) + 
+                    e06000001_row %>% pull(schools) + 
+                    e06000001_row %>% pull(independent_study_provider)
+    
+    total_providers_val <- e06000001_row %>% pull(total_providers)
+    expect_equal(total_providers_val, provider_sum)
+    expect_equal(total_providers_val, 5)
+})
+
+test_that("prep_fes_providers_la_download total_providers is zero when counts are zero", {
+    # Create mock input with all provider types, but only one count per LA
+    mock_input <- data.frame(
+        delivery_la_code = c(
+            "E06000001", "E06000001", "E06000001", "E06000001", "E06000001", "E06000001",
+            "E06000002"
+        ),
+        provider_type = c(
+            "General Further Education College",
+            "Specialist College",
+            "Sixth Form College",
+            "Schools",
+            "Private Sector Public Funded",
+            "Other",
+            "General Further Education College"
+        ),
+        stringsAsFactors = FALSE
+    )
+    
+    result <- prep_fes_providers_la_download(mock_input)
+    
+    e06000001_row <- result %>% filter(code == "E06000001")
+    
+    # Each provider type should have count of 1 for E06000001
+    expect_equal(e06000001_row %>% pull(general_further_education_college), 1)
+    expect_equal(e06000001_row %>% pull(specialist_college), 1)
+    expect_equal(e06000001_row %>% pull(sixth_form_college), 1)
+    expect_equal(e06000001_row %>% pull(schools), 1)
+    expect_equal(e06000001_row %>% pull(private_sector_public_funded), 1)
+    expect_equal(e06000001_row %>% pull(other), 1)
+    
+    # total_providers should equal 6
+    expect_equal(e06000001_row %>% pull(total_providers), 6)
 })

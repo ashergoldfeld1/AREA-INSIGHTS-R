@@ -33,11 +33,11 @@
 #' * data_sources_update - needs to move to helper functions
 #' * prep_fes_neet_download
 #' * prep_fes_destinations_download
-#' * prep_fes_providers_la_download
 #' * prep_la_geometry_download
 #' * prep_ehe_data_download
 #' * combine_yorkshire_NE_regions - needs to move to helper functions
 #' * prep_msoa_geometry
+#' * prep_fes_providers_la_download
 
 # packages
 library(dplyr)
@@ -2919,7 +2919,10 @@ prep_fes_providers_la_download <- function(fes_providers_la_data) {
             names_from = provider_type,
             values_from = count,
             values_fill = 0
-        )
+        ) |>
+        rowwise() |>
+        mutate(total_providers = sum(c_across(-code))) |>
+        ungroup()
     
     return(fes_providers_la)
 }
