@@ -69,13 +69,13 @@ test_that("prep_fes_providers_la_download aggregates counts correctly", {
     expect_equal(nrow(result), 2)
     
     # Check counts for E06000001
-    e06000001_row <- result %>% filter(code == "E06000001")
-    expect_equal(e06000001_row %>% pull(general_further_education_college), 2)
-    expect_equal(e06000001_row %>% pull(specialist_college), 2)
+    e06000001_row <- result |> filter(code == "E06000001")
+    expect_equal(e06000001_row |> pull(general_further_education_college), 2)
+    expect_equal(e06000001_row |> pull(specialist_college), 2)
     
     # Check counts for E06000002
-    e06000002_row <- result %>% filter(code == "E06000002")
-    expect_equal(e06000002_row %>% pull(general_further_education_college), 1)
+    e06000002_row <- result |> filter(code == "E06000002")
+    expect_equal(e06000002_row |> pull(general_further_education_college), 1)
 })
 
 test_that("prep_fes_providers_la_download fills missing provider types with 0", {
@@ -90,12 +90,12 @@ test_that("prep_fes_providers_la_download fills missing provider types with 0", 
     result <- prep_fes_providers_la_download(mock_input)
     
     # E06000001 should have 0 for specialist_college
-    e06000001_row <- result %>% filter(code == "E06000001")
-    expect_equal(e06000001_row %>% pull(specialist_college), 0)
+    e06000001_row <- result |> filter(code == "E06000001")
+    expect_equal(e06000001_row |> pull(specialist_college), 0)
     
     # E06000002 should have 0 for general_further_education_college
-    e06000002_row <- result %>% filter(code == "E06000002")
-    expect_equal(e06000002_row %>% pull(general_further_education_college), 0)
+    e06000002_row <- result |> filter(code == "E06000002")
+    expect_equal(e06000002_row |> pull(general_further_education_college), 0)
 })
 
 test_that("prep_fes_providers_la_download handles mixed case provider types", {
@@ -179,9 +179,9 @@ test_that("prep_fes_providers_la_download handles single row input", {
     
     # Should return single row
     expect_equal(nrow(result), 1)
-    expect_equal(result %>% pull(code), "E06000001")
-    expect_equal(result %>% pull(general_further_education_college), 1)
-    expect_equal(result %>% pull(total_providers), 1)
+    expect_equal(result |> pull(code), "E06000001")
+    expect_equal(result |> pull(general_further_education_college), 1)
+    expect_equal(result |> pull(total_providers), 1)
 })
 
 test_that("prep_fes_providers_la_download creates total_providers column", {
@@ -198,11 +198,11 @@ test_that("prep_fes_providers_la_download creates total_providers column", {
     expect_true("total_providers" %in% colnames(result))
     
     # E06000001 should have 3 total providers
-    total_e06000001 <- result %>% filter(code == "E06000001") %>% pull(total_providers)
+    total_e06000001 <- result |> filter(code == "E06000001") |> pull(total_providers)
     expect_equal(total_e06000001, 3)
     
     # E06000002 should have 1 total provider
-    total_e06000002 <- result %>% filter(code == "E06000002") %>% pull(total_providers)
+    total_e06000002 <- result |> filter(code == "E06000002") |> pull(total_providers)
     expect_equal(total_e06000002, 1)
 })
 
@@ -217,15 +217,15 @@ test_that("prep_fes_providers_la_download total_providers sums all provider type
     
     result <- prep_fes_providers_la_download(mock_input)
     
-    e06000001_row <- result %>% filter(code == "E06000001")
+    e06000001_row <- result |> filter(code == "E06000001")
     
     # Sum of all provider counts should equal total_providers
-    provider_sum <- e06000001_row %>% pull(general_further_education_college) + 
-                    e06000001_row %>% pull(specialist_college) + 
-                    e06000001_row %>% pull(schools) + 
-                    e06000001_row %>% pull(independent_study_provider)
+    provider_sum <- e06000001_row |> pull(general_further_education_college) + 
+                    e06000001_row |> pull(specialist_college) + 
+                    e06000001_row |> pull(schools) + 
+                    e06000001_row |> pull(independent_study_provider)
     
-    total_providers_val <- e06000001_row %>% pull(total_providers)
+    total_providers_val <- e06000001_row |> pull(total_providers)
     expect_equal(total_providers_val, provider_sum)
     expect_equal(total_providers_val, 5)
 })
@@ -251,16 +251,16 @@ test_that("prep_fes_providers_la_download total_providers is zero when counts ar
     
     result <- prep_fes_providers_la_download(mock_input)
     
-    e06000001_row <- result %>% filter(code == "E06000001")
+    e06000001_row <- result |> filter(code == "E06000001")
     
     # Each provider type should have count of 1 for E06000001
-    expect_equal(e06000001_row %>% pull(general_further_education_college), 1)
-    expect_equal(e06000001_row %>% pull(specialist_college), 1)
-    expect_equal(e06000001_row %>% pull(sixth_form_college), 1)
-    expect_equal(e06000001_row %>% pull(schools), 1)
-    expect_equal(e06000001_row %>% pull(private_sector_public_funded), 1)
-    expect_equal(e06000001_row %>% pull(other), 1)
+    expect_equal(e06000001_row |> pull(general_further_education_college), 1)
+    expect_equal(e06000001_row |> pull(specialist_college), 1)
+    expect_equal(e06000001_row |> pull(sixth_form_college), 1)
+    expect_equal(e06000001_row |> pull(schools), 1)
+    expect_equal(e06000001_row |> pull(private_sector_public_funded), 1)
+    expect_equal(e06000001_row |> pull(other), 1)
     
     # total_providers should equal 6
-    expect_equal(e06000001_row %>% pull(total_providers), 6)
+    expect_equal(e06000001_row |> pull(total_providers), 6)
 })
