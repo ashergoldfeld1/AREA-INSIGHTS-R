@@ -289,13 +289,15 @@ extract_nested_zip <- function(zip_file, pattern, temp_dir = tempdir()) {
     unzip(zip_file, exdir = temp_dir)
     
     # Find the nested ZIP matching the pattern
-    nested_zip <- list.files(file.path(temp_dir, "supporting-files"), 
-                             pattern = pattern, 
-                             full.names = TRUE)[1]
+    nested_zips <- list.files(file.path(temp_dir, "supporting-files"), 
+                              pattern = pattern, 
+                              full.names = TRUE)
     
-    if (length(nested_zip) == 0) {
+    if (length(nested_zips) == 0 || is.na(nested_zips[1])) {
         stop(paste("No ZIP file found matching pattern:", pattern))
     }
+    
+    nested_zip <- nested_zips[1]
     
     # Extract nested ZIP
     unzip(nested_zip, exdir = temp_dir)

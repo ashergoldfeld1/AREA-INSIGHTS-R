@@ -1774,9 +1774,9 @@ fes_providers_la_data <- tbl(
 ) |>
   collect()
 
-fes_providers_la_download <- read_csv("./data/fes_u09_underlying_data_aims_achievements_202526_6.csv") |>
+temp_dir <- extract_nested_zip("./data/further-education-and-skills_2025-26.zip", "fes_u09.*\\.zip$")
+fes_providers_la_download <- read_csv(file.path(temp_dir, "fes_u09_underlying_data_aims_achievements_202526_6.csv")) |> 
   prep_fes_providers_la_download()
-
 ```
 
 ```{r}
