@@ -13,10 +13,10 @@ test_that("prep_fes_providers_la_download selects correct columns", {
     result <- prep_fes_providers_la_download(mock_input)
     
     # Should have code and provider_type columns (renamed and transformed)
-    expect_true("code" |> colnames(result))
-    expect_false("delivery_la_code" |> colnames(result))
-    expect_false("other_column" |> colnames(result))
-    expect_true("total_providers" |> colnames(result))
+    expect_true("code" %in% colnames(result))
+    expect_false("delivery_la_code" %in% colnames(result))
+    expect_false("other_column" %in% colnames(result))
+    expect_true("total_providers" %in% colnames(result))
 })
 
 test_that("prep_fes_providers_la_download filters out 'z' codes", {
@@ -30,7 +30,7 @@ test_that("prep_fes_providers_la_download filters out 'z' codes", {
     result <- prep_fes_providers_la_download(mock_input)
     
     # Should not contain any 'z' codes
-    expect_false("z" |> result$code)
+    expect_false("z" %in% result$code)
     # Should only have E06000001
     expect_equal(unique(result$code), "E06000001")
 })
@@ -47,11 +47,11 @@ test_that("prep_fes_providers_la_download converts provider_type to lowercase wi
     
     # Check column names are converted correctly
     expected_cols <- c("code", "general_further_education_college", "specialist_college", "sixth_form_college", "total_providers")
-    expect_true(all(expected_cols |> colnames(result)))
+    expect_true(all(expected_cols %in% colnames(result)))
     
     # Should be lowercase with underscores
-    expect_false("General Further Education College" |> colnames(result))
-    expect_false("Specialist College" |> colnames(result))
+    expect_false("General Further Education College" %in% colnames(result))
+    expect_false("Specialist College" %in% colnames(result))
 })
 
 test_that("prep_fes_providers_la_download aggregates counts correctly", {
@@ -163,8 +163,8 @@ test_that("prep_fes_providers_la_download handles empty input", {
     
     # Should return empty data frame with 'code' column and 'total_providers'
     expect_equal(nrow(result), 0)
-    expect_true("code" |> colnames(result))
-    expect_true("total_providers" |> colnames(result))
+    expect_true("code" %in% colnames(result))
+    expect_true("total_providers" %in% colnames(result))
 })
 
 test_that("prep_fes_providers_la_download handles single row input", {
@@ -195,7 +195,7 @@ test_that("prep_fes_providers_la_download creates total_providers column", {
     result <- prep_fes_providers_la_download(mock_input)
     
     # Should have total_providers column
-    expect_true("total_providers" |> colnames(result))
+    expect_true("total_providers" %in% colnames(result))
     
     # E06000001 should have 3 total providers
     total_e06000001 <- result %>% filter(code == "E06000001") %>% pull(total_providers)
