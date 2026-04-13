@@ -44,7 +44,7 @@ try:
     if today.date() != last_log_date.date():
         send_teams_webhook(f"Auto update was not ran today, investigate.") 
         
-    if audit_log.iloc[0,3] == 'Success':
+    if audit_log.iloc[0,3] != 'Success':
         send_teams_webhook(f"Warning or error present in daily update, investigate.")   
     
 except:
