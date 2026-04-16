@@ -11,6 +11,7 @@
 #' * send_webhook
 #' * get_la_codes
 #' * get_la_name_ons_codes
+#' * extract_nested_zip
 
 
 # packages
@@ -269,4 +270,37 @@ get_la_name_ons_codes <- function() {
             collect()
 
     return(lookup_data)
+}
+
+
+
+extract_nested_zip <- function(zip_file, pattern, temp_dir = tempdir()) {
+    #' Extract a nested ZIP file from a parent ZIP
+    #'
+    #' Args:
+    #'   zip_file: (character) path to the parent ZIP file
+    #'   pattern: (character) regex pattern to find the nested ZIP file
+    #'   temp_dir: (character) temporary directory for extraction
+    #'
+    #' Returns:
+    #'   The path to the extracted CSV file
+    
+    # Extract parent ZIP
+    unzip(zip_file, exdir = temp_dir)
+    
+    # Find the nested ZIP matching the pattern
+    nested_zips <- list.files(file.path(temp_dir, "supporting-files"), 
+                              pattern = pattern, 
+                              full.names = TRUE)
+    
+    if (length(nested_zips) == 0 || is.na(nested_zips[1])) {
+        stop(paste("No ZIP file found matching pattern:", pattern))
+    }
+    
+    nested_zip <- nested_zips[1]
+    
+    # Extract nested ZIP
+    unzip(nested_zip, exdir = temp_dir)
+    
+    return(temp_dir)
 }
