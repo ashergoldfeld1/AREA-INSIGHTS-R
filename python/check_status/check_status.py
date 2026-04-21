@@ -5,6 +5,7 @@ Check the status of the Area Insights staging daily update and send a Teams webh
 
 
 import pandas as pd
+from datetime import datetime
 import os
 import sys
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
@@ -32,18 +33,25 @@ try:
         print("Connection to area insights staging database using Windows Authentication successful!")
 
     # get the last run from the auto audit log
-    auto_log = pd.read_sql("select TOP 1 * from _auto_audit_log ORDER BY StartTime DESC;", engine)
+    auto_log = pd.read_sql_table('_auto_audit_log', con=engine).sort_values('StartTime', ascending=False)  
     last_run = auto_log['StartTime'].iloc[0]
+    
+    today = pd.Timestamp.today().normalize()
+    today_log = auto_log[auto_log["StartTime"] >= today]
 
     # check if the last run was successful and on time
     if last_run < expected_run_time:
         print("The last daily update did not start on time - sending failure message to Teams")
         failure_string = "The last daily update did not start on time"
         send_failure = 1
-    elif auto_log['Status'].iloc[0] != 'Success':
+    elif 'Success' not in today_log['Status'].values:
         print("The last daily update did not complete successfully - sending failure message to Teams")
         failure_string = "The last daily update did not complete successfully"
-        send_failure = 1
+        send_failure = 1 
+    elif 'Warning' in today_log['Status'].values:
+        print("The last daily completed successfully but warnings present, notify teams")
+        failure_string = "Daily update completed with warnings"
+        send_failure = 1 
     else:
         print("Area Insights staging daily update completed successfully")
 
