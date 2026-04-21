@@ -17,7 +17,8 @@ Outputs:
 
 Notes:
     Initially this was written using fuzzy matching to join to get the ons code. 
-    It's been updated to use the lut_LocalAuthorities table from social care because it has the ADCS name in
+    It's been updated to use the lut_LocalAuthorities table from social care because it has the ADCS name in. 
+    Sometimes the names change on the website and this should be manually changed in the LUT
     See the non auto py code to get this code (commented out)
 """
 
