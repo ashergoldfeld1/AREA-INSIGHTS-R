@@ -56,7 +56,7 @@ proxies = {
 engine = get_ai_staging_engine()
 
 # set up data_log df
-schema={"identifier": "str", "date": "datetime64[ns]", "message": "str"}
+schema={"identifier": "str", "date": "datetime64[ns]", "message": "str", "class": "str"}
 data_log = pd.DataFrame(columns=schema.keys()).astype(schema)
 
 run_time = pd.Timestamp.now()
@@ -116,7 +116,8 @@ try:
             df_row = pd.DataFrame([{
                 "identifier": "scrape_output", 
                 "date": run_time,
-                "message": f"Scrape was successful with {len(df)} rows"
+                "message": f"Scrape was successful with {len(df)} rows",
+                "class": "Success"
             }])
 
             data_log = pd.concat([data_log, df_row], ignore_index=True)
@@ -182,7 +183,8 @@ try:
                     missing_row = pd.DataFrame([{
                         "identifier": "area_codes",
                         "date": run_time,
-                        "message": "Missing area codes"
+                        "message": "Missing area codes",
+                        "class": "Failure"
                     }])
 
                     data_log = pd.concat([data_log, missing_row], ignore_index=True)
@@ -194,6 +196,7 @@ try:
                     "identifier": "social_care_connection",
                     "date": run_time,
                     "message": f"Connection to social care failed: {e}"
+                    "class": "Failure"
                 }])
 
                 data_log = pd.concat([data_log, sc_row], ignore_index=True)
@@ -205,7 +208,8 @@ try:
             df_row = pd.DataFrame([{
                 "identifier": "scrape_output", 
                 "date": run_time,
-                "message": f"Scrape was not successful with {len(df)} rows"
+                "message": f"Scrape was not successful with {len(df)} rows",
+                "class": "Failure"
             }])   
             
             data_log = pd.concat([data_log, df_row], ignore_index=True)
@@ -217,7 +221,8 @@ try:
         scraping_row = {
             "identifier": "scraping_connection",
             "date": run_time,
-            "message": f"Failed to retrieve the webpage. Status code: {response.status_code}"
+            "message": f"Failed to retrieve the webpage. Status code: {response.status_code}",
+            "class": "Failure"
         }
         data_log = pd.concat([data_log, scraping_row], ignore_index=True)
         
