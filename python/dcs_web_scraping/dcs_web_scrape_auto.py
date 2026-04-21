@@ -195,7 +195,7 @@ try:
                 sc_row = pd.DataFrame([{
                     "identifier": "social_care_connection",
                     "date": run_time,
-                    "message": f"Connection to social care failed: {e}"
+                    "message": f"Connection to social care failed: {e}",
                     "class": "Failure"
                 }])
 
