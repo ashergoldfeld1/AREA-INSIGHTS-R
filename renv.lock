@@ -1,6 +1,6 @@
 {
   "R": {
-    "Version": "4.4.2",
+    "Version": "4.4.3",
     "Repositories": [
       {
         "Name": "CRAN",
@@ -656,6 +656,17 @@
         "tzdb"
       ],
       "Hash": "3fe20e661e6ce59e604cb8d470744e79"
+    },
+    "mockery": {
+      "Package": "mockery",
+      "Version": "0.4.5",
+      "Source": "Repository",
+      "Repository": "CRAN",
+      "Requirements": [
+        "R",
+        "testthat"
+      ],
+      "Hash": "444deb51983b81e5e61d4cdb46ec5f49"
     },
     "odbc": {
       "Package": "odbc",
