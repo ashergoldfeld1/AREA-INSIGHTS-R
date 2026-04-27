@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Check the status of Area Insights staging daily update, DCS web scrape update
+Check the status of Area Insights staging daily update, DCS weekly web scrape update
 and pupil attendance fortnightly update. Then sends a Teams webhook if any has failed.
 
 Data sources:
@@ -15,7 +15,6 @@ Returns:
 
 
 import pandas as pd
-from datetime import datetime
 import os
 import sys
 sys.path.append(os.path.dirname(os.path.dirname(__file__)))
@@ -31,14 +30,12 @@ proxies = {
 # get the AI staging database engine
 engine = get_ai_staging_engine()
 
-# set variables
 def main():
-    
+    # set variables
     run_time = pd.Timestamp.now()
     expected_run_time = run_time.normalize() + pd.Timedelta(hours=8, minutes=50)  # expected to be started by 8.50am each day
     today = pd.Timestamp.today().normalize()
     send_failure=[] # if any failure occurs this becomes 1 and then sends an error message to teams
-
 
     # Try the connection to AI staging - if it doesnt work then doesnt do anything else
     try:
@@ -91,8 +88,8 @@ def main():
             failure_string = "DCS webscrape has not ran in over a week"
             send_failure = 1
         elif 'Failure' in dcs_latest_log['class'].values:
-            print('Failure occured during DCS webscrape')
-            failure_string = "Failure occured during DCS webscrape"
+            print('Failure occurred during DCS webscrape')
+            failure_string = "Failure occurred during DCS webscrape"
             send_failure = 1
         else:
             print('DCS is up to date')
