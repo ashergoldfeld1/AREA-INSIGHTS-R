@@ -4,6 +4,24 @@ All code for the releases will be automatically documented in this file.
 
 
 
+## Release 1.8.2 - 29/04/2026
+
+```R
+release_date <- "29/04/2026"
+release_number <- "1.8.2"
+```
+
+### Improvements
+```R
+"Multiple improvements to help with search engine optimisation",
+"Local authority search results page displaying all that match partial search terms",
+"Package upgrades"
+```
+
+
+---
+
+
 ## Release 1.8.0 - 02/04/2026
 
 ```R

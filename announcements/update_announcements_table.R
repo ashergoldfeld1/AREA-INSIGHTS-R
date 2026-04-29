@@ -15,19 +15,17 @@
 source("./announcements/announcements_functions.R")
 
 # Parameters
-release_date <- '02/04/2026'
-release_number <- '1.8.0'
+release_date <- '29/04/2026'
+release_number <- '1.8.2'
 
 # Define changes
 features <- c(
-	"Local authority map search -  find and view all providers within a specific local authority's boundaries",
-	"Accessible data table view - view map layer information in an accessible table format with the ability to select and navigate between different areas",
-	"Advanced search functionality - pre-filter the map before searching to show only childcare, primary-age, or secondary-age providers"
 )
 
 improvements <- c(
-    "New subtitle information - popups now include age range and childcare subtype to help identify suitable providers",
-	"Removed blue fill from search radius - the search radius is now indicated by a blue outline only"
+    "Multiple improvements to help with search engine optimisation",
+	"Local authority search results page displaying all that match partial search terms",
+	"Package upgrades"
 )
 
 bug_fixes <- c(
