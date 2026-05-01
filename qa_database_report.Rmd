@@ -141,6 +141,7 @@ column_names <- list(
 * [Table `[_msoa]`](#table-_msoa)
 * [Table `[_msoa_agg]`](#table-_msoa_agg)
 * [Table `[_msoa_pupil_agg]`](#table-_msoa_pupil_agg)
+* [Table `[_rural_urban]`](#table-_rural_urban)
 
 
 ## Table `[_regions_agg]`
@@ -713,6 +714,74 @@ knitr::kable(suppression_summary, caption = "Suppression summary:
     Number of MSOAs suppressed (-999) for each characteristic")
 ```
 
+
+## Table `[_rural_urban]`
+
+```{r}
+#| label: rural_urban_data
+
+rural_urban_db_data <-
+    tbl(
+        daisy_area_insights_staging,
+        in_schema(sql("dbo"), "_rural_urban")
+    ) |>
+        collect()
+
+rural_urban_download <-
+    read_excel(
+        "./data/260331rucallsupplementarytables.xlsx",
+        sheet = 6,
+        skip = 2
+    ) |>
+    prep_ruc_download()
+```
+
+```{r}
+#| label: check_rural_urban
+
+rural_urban_row_result <- check_row_numbers(rural_urban_db_data, number_of_areas$msoas)
+rural_urban_null_result <- check_no_nulls(rural_urban_db_data, "~all")
+rural_urban_data_match <- check_data_tables_match(rural_urban_db_data, rural_urban_download, "msoa_region_code")
+rural_urban_missing_areas <- check_missing_area_codes(rural_urban_db_data, "msoa_region_code", "msoa")
+```
+
+1. Does the number of records match the expected number of MSOAs?
+
+```{r class.output=chunk_pass(rural_urban_row_result)}
+#| label: rural_urban_row_results
+#| include: true
+
+cat(rural_urban_row_result$message)
+```
+
+2. Are there are unexpected Null values in the table?
+
+```{r class.output=chunk_pass(rural_urban_null_result)}
+#| label: rural_urban_null_results
+#| include: true
+
+display_check_no_nulls_result(rural_urban_null_result)
+```
+
+3. Does the data match between the tables?
+
+```{r class.output=chunk_pass(rural_urban_data_match)}
+#| label: print_rural_urban_data_matching
+#| include: TRUE
+
+display_table_mismatches(rural_urban_data_match)
+```
+
+4. Are there any missing or extra MSOAs?
+
+```{r class.output=chunk_pass(rural_urban_missing_areas)}
+#| label: rural_urban_tables_missing_areas
+#| include: true
+
+display_missing_area_codes(rural_urban_missing_areas)
+```
+
+---
 
 # Provider data and Ofsted inspection data QA
 

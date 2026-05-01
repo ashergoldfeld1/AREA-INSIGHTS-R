@@ -1472,6 +1472,31 @@ prep_lookedafter_agegroup_download <- function(lookedafter_data_ag_dfe) {
 }
 
 
+prep_ruc_download <- function(ruc_data){
+    #' Filters and renames the columns from the ONS rural urban classification data.
+    #' 
+    #' Args:
+    #'  ruc_data: (data.frame) the data from  `rural_urban_classification.csv` file.
+    #' 
+    #' Returns:
+    #'  A data.frame with the area codes and rural urban classification.
+    
+    ruc_data <- ruc_data |>
+    filter(startsWith(MSOA21CD, "E")) |> # filter to England only MSOAs
+    select(
+        msoa_region_code = MSOA21CD,
+        ruc_name = RUC21NM,
+        ruc_flag = `Rural Urban flag`,
+        ruc_settlement_class = `RUC21 settlement class`,
+        proportion_population_settlement_class = `Proportion of population in settlement class (%)`,
+        ruc_relative_access = `RUC21 relative access`,
+        proportion_population_relative_access = `Proportion of population in relative access category (%)`
+    )
+    
+    return(ruc_data)
+}
+
+
 prep_ey_obesity_download <- function(ob_data) {
     #' Filters the NHS obesity data. It also combines
     #' NE and Y&H regions into one.
@@ -1487,14 +1512,14 @@ prep_ey_obesity_download <- function(ob_data) {
     ob_data[c(1:10),"Local authority code"] <- ob_data[c(1:10),"Geographic region code"]
     
     ob_data <- ob_data |>
-        select(
+    select(
             code_urn = `Local authority code`,
             pupil_count = `Overweight and obesity count`,
             #Have to include the breakline in column name as that is how DfE supplied there data
             pupil_percent = `Overweight and obesity combined prevalence,
 %`
         ) |>
-        mutate(
+    mutate(
         code_urn = combine_yorkshire_NE_regions(code_urn)
         ) |>
     group_by(code_urn) |>
