@@ -18,6 +18,7 @@
 #' * prep_ehcp_agegroup_area_download
 #' * prep_lookedafter_area_download
 #' * prep_lookedafter_agegroup_download
+#' * prep_ruc_download
 #' * prep_ey_obesity_download
 #' * prep_ey_oral_download
 #' * prep_attendance_weekly

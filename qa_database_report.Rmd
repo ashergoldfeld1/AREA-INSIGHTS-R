@@ -748,7 +748,7 @@ rural_urban_missing_areas <- check_missing_area_codes(rural_urban_db_data, "msoa
 1. Does the number of records match the expected number of MSOAs?
 
 ```{r class.output=chunk_pass(rural_urban_row_result)}
-#| label: rural_urban_row_results
+#| label: print_rural_urban_row_results
 #| include: true
 
 cat(rural_urban_row_result$message)
@@ -757,7 +757,7 @@ cat(rural_urban_row_result$message)
 2. Are there are unexpected Null values in the table?
 
 ```{r class.output=chunk_pass(rural_urban_null_result)}
-#| label: rural_urban_null_results
+#| label: print_rural_urban_null_results
 #| include: true
 
 display_check_no_nulls_result(rural_urban_null_result)
@@ -775,7 +775,7 @@ display_table_mismatches(rural_urban_data_match)
 4. Are there any missing or extra MSOAs?
 
 ```{r class.output=chunk_pass(rural_urban_missing_areas)}
-#| label: rural_urban_tables_missing_areas
+#| label: print_rural_urban_tables_missing_areas
 #| include: true
 
 display_missing_area_codes(rural_urban_missing_areas)
