@@ -29,6 +29,7 @@ source("./helpers/qa_functions.R")
 source("./helpers/prep_data_functions.R")
 source("./helpers/prep_data_functions_sql.R")
 source("./helpers/constants.R")
+source("./insights/insights_functions.R")
 
 # Load packages
 library(dplyr)
@@ -141,7 +142,7 @@ column_names <- list(
 * [Table `[_msoa]`](#table-_msoa)
 * [Table `[_msoa_agg]`](#table-_msoa_agg)
 * [Table `[_msoa_pupil_agg]`](#table-_msoa_pupil_agg)
-* [Table `[_rural_urban]`](#table-_rural_urban)
+* [Table `[_msoa_agg_with_statistics]`](#table-msoa_agg_with_statistics)
 
 
 ## Table `[_regions_agg]`
@@ -714,74 +715,79 @@ knitr::kable(suppression_summary, caption = "Suppression summary:
     Number of MSOAs suppressed (-999) for each characteristic")
 ```
 
-
-## Table `[_rural_urban]`
+## Table `[_msoa_agg_with_statistics]`
 
 ```{r}
-#| label: rural_urban_data
+#| label: _msoa_agg_with_statistics-data
 
-rural_urban_db_data <-
-    tbl(
-        daisy_area_insights_staging,
-        in_schema(sql("dbo"), "_rural_urban")
+# Read in DAISY table
+msoa_agg_with_statistics_daisy <- tbl(
+    daisy_area_insights_staging,
+    in_schema(sql("dbo"), "_msoa_agg_with_statistics")
     ) |>
-        collect()
+    collect()
 
-rural_urban_download <-
-    read_excel(
-        "./data/260331rucallsupplementarytables.xlsx",
-        sheet = 6,
-        skip = 2
+# Read in base msoa_agg table
+msoa_agg_daisy <- tbl(
+    daisy_area_insights_staging,
+    in_schema(sql("dbo"), "_msoa_agg")
     ) |>
-    prep_ruc_download()
+    collect()
+
+# download from https://geoportal.statistics.gov.uk/datasets/middle-layer-super-output-areas-december-2021-boundaries-ew-bgc-v3-2/
+msoa_boundries <- read_csv("data/Middle_layer_Super_Output_Areas_December_2021_Boundaries_EW_BGC_V3_-1170596711832480347.csv")
+
+# Population estimates from area_insights_staging
+msoa_pop <- get_population_data()
+
+msoa_agg_statistics_download <- msoa_statistics(msoa_agg_daisy, msoa_pop)
 ```
 
 ```{r}
-#| label: check_rural_urban
+#| label: check_msoas
 
-rural_urban_row_result <- check_row_numbers(rural_urban_db_data, number_of_areas$msoas)
-rural_urban_null_result <- check_no_nulls(rural_urban_db_data, "~all")
-rural_urban_data_match <- check_data_tables_match(rural_urban_db_data, rural_urban_download, "msoa_region_code")
-rural_urban_missing_areas <- check_missing_area_codes(rural_urban_db_data, "msoa_region_code", "msoa")
+msoa_statistics_row_result <- check_row_numbers(msoa_agg_with_statistics_daisy, MSOA_COUNT)
+msoa_statistics_null_result <- check_no_nulls(msoa_agg_with_statistics_daisy, "~all")
+msoa_statistics_data_match <- check_data_tables_match(msoa_agg_with_statistics_daisy,
+    msoa_agg_statistics_download, "region_code")
+msoa_statistics_missing_areas <- check_missing_area_codes(msoa_agg_with_statistics_daisy,
+    "region_code", "msoa")
 ```
 
 1. Does the number of records match the expected number of MSOAs?
-
-```{r class.output=chunk_pass(rural_urban_row_result)}
-#| label: print_rural_urban_row_results
+```{r class.output=chunk_pass(msoa_statistics_row_result)}
+#| label: msoa_statistics_row_result
 #| include: true
 
-cat(rural_urban_row_result$message)
+cat(msoa_statistics_row_result$message)
 ```
 
 2. Are there are unexpected Null values in the table?
 
-```{r class.output=chunk_pass(rural_urban_null_result)}
-#| label: print_rural_urban_null_results
+```{r class.output=chunk_pass(msoa_statistics_null_result)}
+#| label: msoa_statistics_null_result
 #| include: true
 
-display_check_no_nulls_result(rural_urban_null_result)
+display_check_no_nulls_result(msoa_statistics_null_result)
 ```
 
-3. Does the data match between the tables?
+3. Do the tables match?
 
-```{r class.output=chunk_pass(rural_urban_data_match)}
-#| label: print_rural_urban_data_matching
-#| include: TRUE
+```{r class.output=chunk_pass(msoa_statistics_data_match)}
+#| label: msoa_statistics_data_match
+#| include: true
 
-display_table_mismatches(rural_urban_data_match)
+display_table_mismatches(msoa_statistics_data_match)
 ```
 
 4. Are there any missing or extra MSOAs?
 
-```{r class.output=chunk_pass(rural_urban_missing_areas)}
-#| label: print_rural_urban_tables_missing_areas
+```{r class.output=chunk_pass(msoa_statistics_missing_areas)}
+#| label: msoa_statistics_missing_areas
 #| include: true
 
-display_missing_area_codes(rural_urban_missing_areas)
+display_missing_area_codes(msoa_statistics_missing_areas)
 ```
-
----
 
 # Provider data and Ofsted inspection data QA
 

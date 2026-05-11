@@ -17,6 +17,8 @@
 #' * display_missing_area_codes
 #' * summarise_suppression
 
+library(purrr)
+
 check_column_names <- function(dat_colnames, expected_colnames) {
     #' Check that the number and names of columns matches the expected number and
     #' names.
